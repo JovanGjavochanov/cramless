@@ -1,0 +1,121 @@
+// Domain types for Cramless. Types only, no logic: the stores, the planner and
+// the preset validator all build on these.
+//
+// Dates and times are plain strings in a fixed format, not `Date` objects:
+// - they survive JSON (localStorage, export/import) unchanged;
+// - a local date like "2027-01-18" has no time zone, so it can't shift by a day.
+// The aliases below only document the format; the runtime validator checks it.
+
+/** A local calendar date, "YYYY-MM-DD". */
+export type IsoDate = string;
+
+/** A local time of day on a 24-hour clock, "HH:MM". */
+export type LocalTime = string;
+
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+/** A 1–5 rating from the self-assessment. */
+export type Rating = 1 | 2 | 3 | 4 | 5;
+
+/** "How well do I know this?" and "how hard is it for me?", both 1–5. */
+export interface SelfAssessment {
+  knowledge: Rating;
+  difficulty: Rating;
+}
+
+export type WorkStatus = 'not-started' | 'learning' | 'confident';
+
+export interface Topic {
+  id: string;
+  title: string;
+  estimatedHours: number;
+  status: WorkStatus;
+  /** Missing until the user rates the topic; the planner then uses the course's rating. */
+  assessment?: SelfAssessment;
+}
+
+/** One graded part of a course, e.g. "Project", 40 %. */
+export interface GradeComponent {
+  id: string;
+  name: string;
+  /** Share of the final grade in percent. A course's weights add up to 100. */
+  weight: number;
+  /** The percentage achieved (0–100), or null while it isn't graded yet. */
+  score: number | null;
+}
+
+export interface Exam {
+  date: IsoDate;
+  start: LocalTime;
+}
+
+export interface Course {
+  id: string;
+  /** The UACS course code, e.g. "CSCI-3701". */
+  code: string;
+  name: string;
+  ects: number;
+  /** Null when the exam date isn't announced yet. */
+  exam: Exam | null;
+  topics: Topic[];
+  gradeComponents: GradeComponent[];
+  assessment: SelfAssessment;
+}
+
+/** Work with its own deadline, separate from the exam (e.g. the Internet Programming project). */
+export interface Project {
+  id: string;
+  courseId: string;
+  title: string;
+  deadline: IsoDate;
+  estimatedHours: number;
+  status: WorkStatus;
+}
+
+/** A free-time block that repeats every week, e.g. Tuesday 16:00–18:00. */
+export interface AvailabilityBlock {
+  id: string;
+  weekday: Weekday;
+  start: LocalTime;
+  /** Must be after `start`: a block can't run past midnight. */
+  end: LocalTime;
+}
+
+/** A one-off day the user can't study, e.g. a family event. */
+export interface BusyDay {
+  date: IsoDate;
+  reason?: string;
+}
+
+export type CalendarPeriodKind = 'holiday' | 'break' | 'reading-week' | 'exam-period';
+
+/** A dated period from the academic calendar, e.g. the winter break. */
+export interface CalendarPeriod {
+  name: string;
+  kind: CalendarPeriodKind;
+  start: IsoDate;
+  /** Inclusive: a one-day holiday has `start === end`. */
+  end: IsoDate;
+}
+
+/**
+ * What a study session works on. A discriminated union on `kind` (Lecture 04):
+ * TypeScript only allows `topicId` after checking `kind === 'topic'`.
+ */
+export type SessionTarget =
+  | { kind: 'topic'; courseId: string; topicId: string }
+  | { kind: 'project'; projectId: string };
+
+export type SessionStatus = 'planned' | 'done' | 'missed';
+
+/** One block of study time in the generated plan. */
+export interface StudySession {
+  id: string;
+  target: SessionTarget;
+  date: IsoDate;
+  start: LocalTime;
+  minutes: number;
+  status: SessionStatus;
+  /** A session the user placed by hand; re-planning must not move it. */
+  pinned: boolean;
+}

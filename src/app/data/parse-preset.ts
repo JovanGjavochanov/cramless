@@ -1,0 +1,381 @@
+// Runtime check for a preset file. TypeScript types are erased at runtime and
+// JSON.parse returns whatever is in the file, so data from outside the code is
+// `unknown` until it has been checked here (Lecture 05: validate what you load).
+//
+// How it works: every reader checks one value, and on a problem it records a
+// message with the path ("courses[2].topics[0].estimatedHours: ...") and
+// returns a placeholder, so the check can go on and report every problem at
+// once. parsePreset only returns the value when there were no problems, so a
+// placeholder never reaches the app.
+//
+// Pure TypeScript with no Angular imports, so it can be unit-tested on its own.
+
+import {
+  CalendarPeriod,
+  CalendarPeriodKind,
+  ClassKind,
+  ClassMeeting,
+  Course,
+  Exam,
+  GradeComponent,
+  IsoDate,
+  LocalTime,
+  Preset,
+  Project,
+  Rating,
+  SelfAssessment,
+  Topic,
+  Weekday,
+  WorkStatus,
+} from '../core/models';
+
+export type ParseResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
+
+type JsonObject = Record<string, unknown>;
+
+const WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const RATINGS: readonly Rating[] = [1, 2, 3, 4, 5];
+const WORK_STATUSES: readonly WorkStatus[] = ['not-started', 'learning', 'confident'];
+const CLASS_KINDS: readonly ClassKind[] = ['lecture', 'exercises'];
+const PERIOD_KINDS: readonly CalendarPeriodKind[] = [
+  'holiday',
+  'break',
+  'reading-week',
+  'exam-period',
+];
+
+export function parsePreset(data: unknown): ParseResult<Preset> {
+  const errors: string[] = [];
+  const root = asObject(data, 'preset', errors);
+  if (root === null) {
+    return { ok: false, errors };
+  }
+
+  if (root['version'] !== 1) {
+    errors.push('version: expected 1');
+  }
+
+  const preset: Preset = {
+    version: 1,
+    name: readString(root, 'name', '', errors),
+    courses: readList(root, 'courses', '', errors, parseCourse),
+    projects: readList(root, 'projects', '', errors, parseProject),
+    timetable: readList(root, 'timetable', '', errors, parseClassMeeting),
+    calendar: readList(root, 'calendar', '', errors, parseCalendarPeriod),
+  };
+
+  checkReferences(preset, errors);
+
+  return errors.length === 0 ? { ok: true, value: preset } : { ok: false, errors };
+}
+
+// ---------------------------------------------------------------- formats
+
+const DATE_FORMAT = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** "YYYY-MM-DD" and a day that exists: "2027-02-30" fails, "2028-02-29" passes. */
+export function isIsoDate(value: unknown): value is IsoDate {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const match = DATE_FORMAT.exec(value);
+  if (match === null) {
+    return false;
+  }
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month);
+}
+
+/** "HH:MM" on a 24-hour clock, from "00:00" to "23:59". */
+export function isLocalTime(value: unknown): value is LocalTime {
+  return typeof value === 'string' && TIME_FORMAT.test(value);
+}
+
+function daysInMonth(year: number, month: number): number {
+  if (month === 2) {
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    return leap ? 29 : 28;
+  }
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+// ---------------------------------------------------------------- readers
+
+function at(path: string, key: string): string {
+  return path === '' ? key : `${path}.${key}`;
+}
+
+function asObject(value: unknown, path: string, errors: string[]): JsonObject | null {
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    // Safe: we just checked it's a plain object, and every field is read as unknown.
+    return value as JsonObject;
+  }
+  errors.push(`${path}: expected an object`);
+  return null;
+}
+
+function readString(obj: JsonObject, key: string, path: string, errors: string[]): string {
+  const value = obj[key];
+  if (typeof value === 'string' && value.trim() !== '') {
+    return value;
+  }
+  errors.push(`${at(path, key)}: expected a non-empty string`);
+  return '';
+}
+
+function readNumber(
+  obj: JsonObject,
+  key: string,
+  path: string,
+  errors: string[],
+  min: number,
+  max: number,
+): number {
+  const value = obj[key];
+  if (typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max) {
+    return value;
+  }
+  errors.push(`${at(path, key)}: expected a number from ${min} to ${max}`);
+  return min;
+}
+
+/** A value from a fixed list, e.g. a weekday or a status. */
+function readOneOf<T extends string | number>(
+  obj: JsonObject,
+  key: string,
+  path: string,
+  errors: string[],
+  allowed: readonly T[],
+): T {
+  const value = obj[key];
+  const match = allowed.find((option) => option === value);
+  if (match !== undefined) {
+    return match;
+  }
+  errors.push(`${at(path, key)}: expected one of ${allowed.join(', ')}`);
+  return allowed[0];
+}
+
+function readDate(obj: JsonObject, key: string, path: string, errors: string[]): IsoDate {
+  const value = obj[key];
+  if (isIsoDate(value)) {
+    return value;
+  }
+  errors.push(`${at(path, key)}: expected a date like "2027-01-18"`);
+  return '';
+}
+
+function readTime(obj: JsonObject, key: string, path: string, errors: string[]): LocalTime {
+  const value = obj[key];
+  if (isLocalTime(value)) {
+    return value;
+  }
+  errors.push(`${at(path, key)}: expected a time like "16:00"`);
+  return '';
+}
+
+/** A list where every item is checked by `parseItem`; items that aren't objects are left out. */
+function readList<T>(
+  obj: JsonObject,
+  key: string,
+  path: string,
+  errors: string[],
+  parseItem: (value: unknown, path: string, errors: string[]) => T | null,
+): T[] {
+  const value = obj[key];
+  if (!Array.isArray(value)) {
+    errors.push(`${at(path, key)}: expected a list`);
+    return [];
+  }
+  return value
+    .map((item, index) => parseItem(item, `${at(path, key)}[${index}]`, errors))
+    .filter((item) => item !== null);
+}
+
+// ---------------------------------------------------------------- domain objects
+
+function parseCourse(value: unknown, path: string, errors: string[]): Course | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  // `exam` may be null on purpose: the date isn't announced yet.
+  const exam = obj['exam'] === null ? null : parseExam(obj['exam'], at(path, 'exam'), errors);
+  const assessment = parseAssessment(obj['assessment'], at(path, 'assessment'), errors);
+
+  const course: Course = {
+    id: readString(obj, 'id', path, errors),
+    code: readString(obj, 'code', path, errors),
+    name: readString(obj, 'name', path, errors),
+    ects: readNumber(obj, 'ects', path, errors, 1, 30),
+    hoursPerDay: readNumber(obj, 'hoursPerDay', path, errors, 0.5, 12),
+    exam,
+    topics: readList(obj, 'topics', path, errors, parseTopic),
+    gradeComponents: readList(obj, 'gradeComponents', path, errors, parseGradeComponent),
+    assessment: assessment ?? { knowledge: 1, difficulty: 1 },
+  };
+
+  checkUniqueIds(course.topics, at(path, 'topics'), errors);
+  checkUniqueIds(course.gradeComponents, at(path, 'gradeComponents'), errors);
+  checkWeights(course.gradeComponents, at(path, 'gradeComponents'), errors);
+  return course;
+}
+
+function parseExam(value: unknown, path: string, errors: string[]): Exam | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  return { date: readDate(obj, 'date', path, errors), start: readTime(obj, 'start', path, errors) };
+}
+
+function parseAssessment(value: unknown, path: string, errors: string[]): SelfAssessment | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  return {
+    knowledge: readOneOf(obj, 'knowledge', path, errors, RATINGS),
+    difficulty: readOneOf(obj, 'difficulty', path, errors, RATINGS),
+  };
+}
+
+function parseTopic(value: unknown, path: string, errors: string[]): Topic | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  const topic: Topic = {
+    id: readString(obj, 'id', path, errors),
+    title: readString(obj, 'title', path, errors),
+    estimatedHours: readNumber(obj, 'estimatedHours', path, errors, 0.5, 200),
+    status: readOneOf(obj, 'status', path, errors, WORK_STATUSES),
+  };
+  // Optional: only read it when the file has one.
+  if (obj['assessment'] !== undefined) {
+    const assessment = parseAssessment(obj['assessment'], at(path, 'assessment'), errors);
+    if (assessment !== null) {
+      topic.assessment = assessment;
+    }
+  }
+  return topic;
+}
+
+function parseGradeComponent(value: unknown, path: string, errors: string[]): GradeComponent | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  // `score` is null until the component is graded.
+  const score = obj['score'] === null ? null : readNumber(obj, 'score', path, errors, 0, 100);
+  return {
+    id: readString(obj, 'id', path, errors),
+    name: readString(obj, 'name', path, errors),
+    weight: readNumber(obj, 'weight', path, errors, 0, 100),
+    score,
+  };
+}
+
+function parseProject(value: unknown, path: string, errors: string[]): Project | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  return {
+    id: readString(obj, 'id', path, errors),
+    courseId: readString(obj, 'courseId', path, errors),
+    title: readString(obj, 'title', path, errors),
+    deadline: readDate(obj, 'deadline', path, errors),
+    estimatedHours: readNumber(obj, 'estimatedHours', path, errors, 0.5, 500),
+    status: readOneOf(obj, 'status', path, errors, WORK_STATUSES),
+  };
+}
+
+function parseClassMeeting(value: unknown, path: string, errors: string[]): ClassMeeting | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  const meeting: ClassMeeting = {
+    courseId: readString(obj, 'courseId', path, errors),
+    kind: readOneOf(obj, 'kind', path, errors, CLASS_KINDS),
+    weekday: readOneOf(obj, 'weekday', path, errors, WEEKDAYS),
+    start: readTime(obj, 'start', path, errors),
+    end: readTime(obj, 'end', path, errors),
+  };
+  checkTimeOrder(meeting, path, errors);
+  return meeting;
+}
+
+function parseCalendarPeriod(value: unknown, path: string, errors: string[]): CalendarPeriod | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  const period: CalendarPeriod = {
+    name: readString(obj, 'name', path, errors),
+    kind: readOneOf(obj, 'kind', path, errors, PERIOD_KINDS),
+    start: readDate(obj, 'start', path, errors),
+    end: readDate(obj, 'end', path, errors),
+  };
+  // "YYYY-MM-DD" strings sort like the dates they stand for, so `<` compares
+  // them correctly. A one-day period has start === end.
+  if (period.start !== '' && period.end !== '' && period.end < period.start) {
+    errors.push(`${path}: end is before start`);
+  }
+  return period;
+}
+
+// ---------------------------------------------------------------- rules across fields
+
+function checkTimeOrder(
+  block: { start: LocalTime; end: LocalTime },
+  path: string,
+  errors: string[],
+): void {
+  // Same trick as dates: zero-padded "HH:MM" strings compare correctly.
+  // `<=` also rejects an empty block (start === end).
+  if (block.start !== '' && block.end !== '' && block.end <= block.start) {
+    errors.push(`${path}: end must be after start (a block can't run past midnight)`);
+  }
+}
+
+function checkUniqueIds(items: { id: string }[], path: string, errors: string[]): void {
+  const seen = new Set<string>();
+  for (const { id } of items) {
+    if (seen.has(id)) {
+      errors.push(`${path}: duplicate id "${id}"`);
+    }
+    seen.add(id);
+  }
+}
+
+/** A course's grade weights must add up to 100 %. An empty list means "not published yet". */
+function checkWeights(components: GradeComponent[], path: string, errors: string[]): void {
+  if (components.length === 0) {
+    return;
+  }
+  const total = components.reduce((sum, component) => sum + component.weight, 0);
+  if (total !== 100) {
+    errors.push(`${path}: weights add up to ${total}, expected 100`);
+  }
+}
+
+/** Projects and classes must point at a course that is in the file. */
+function checkReferences(preset: Preset, errors: string[]): void {
+  checkUniqueIds(preset.courses, 'courses', errors);
+  checkUniqueIds(preset.projects, 'projects', errors);
+
+  const courseIds = new Set(preset.courses.map((course) => course.id));
+  preset.projects.forEach((project, index) => {
+    if (!courseIds.has(project.courseId)) {
+      errors.push(`projects[${index}].courseId: no course with id "${project.courseId}"`);
+    }
+  });
+  preset.timetable.forEach((meeting, index) => {
+    if (!courseIds.has(meeting.courseId)) {
+      errors.push(`timetable[${index}].courseId: no course with id "${meeting.courseId}"`);
+    }
+  });
+}

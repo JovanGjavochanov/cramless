@@ -120,3 +120,37 @@ Quality points = course credits × GPA value. All five of my 5th-semester course
 
 **Lesson**
 - A "free" host can have a deploy budget that doesn't fit a commit-often workflow. Next time I'll check the pricing model before connecting the repo, not after two deploys.
+
+## 2026-11-29: Approved; domain types and the UACS preset
+
+**Approved**
+- The professor approved the proposal as it is, no changes. He said the gap before approval is fine, so I'm starting Week 1 two days late and catching up.
+- Plan changes: I'll submit on **Dec 25**, two days before the deadline, so there's time to check everything. The defense is optional, so I'm not signing up unless he calls me.
+
+**Moved to my PC**
+- Cloned the repo on my desktop PC instead of copying the laptop folder (`node_modules` and the build caches get recreated anyway).
+- Stuck: Windows wouldn't rename the folder because the Claude session was running inside it. I copied the project to `C:\` under its full name instead. OneDrive turned out not to be installed at all, so nothing was syncing it.
+- Surprise: the newer npm blocks packages' install scripts until you approve them. esbuild needs its script, so I approved it, which added `allowScripts` to `package.json`.
+
+**Domain types** (`src/app/core/models.ts`)
+- Dates and times are strings (`"2027-01-18"`, `"16:00"`), not `Date` objects. They survive JSON unchanged, and a local date has no time zone, so it can't move by a day.
+- A study session points at either a topic or a project: a discriminated union on `kind` (Lecture 04).
+- Dropped the `Assessment` type I had planned: the exam date on the course and the grade components already cover it.
+- Added `hoursPerDay` per course. My rule of thumb is 2.5–4 hours a day on a subject, and at least 2, but everyone studies differently, so the app will ask. This is the *pace*; a topic's estimated hours are the *total* work. I'd mixed the two up at first.
+
+**The preset** (`public/presets/uacs-cs-sem5.json`)
+- The 5 courses with their topics, the grading weights from my.uacs, the weekly timetable, the academic calendar and the Internet Programming project (due Dec 27).
+- It's in `public/`, not imported into the code, so the app will load it over HTTP during onboarding. That's a real async step with loading and error states.
+- Gaps in the real data: no exam dates yet (set to `null` until they're announced), no grading published for Data Security and ADSS (empty lists), and the Data Security lessons have no titles yet ("Lesson 1–8").
+- Hours per topic are my first guesses (2–4 h each); the user can change them.
+- Found while typing the calendar: Epiphany (Jan 19) is inside finals week.
+
+**The validator** (`src/app/data/parse-preset.ts`)
+- `parsePreset(unknown)` checks every field and returns either the preset or a list of errors with paths, like `courses[2].topics[0].estimatedHours: expected a number from 0.5 to 200`. It reports every problem at once, not just the first.
+- It also checks rules across fields: dates that exist (no Feb 30), end after start, grade weights adding up to 100, unique ids, and timetable entries pointing at real courses.
+- Comparing `"YYYY-MM-DD"` and `"HH:MM"` strings with `<` works because they're zero-padded, so I don't need `Date` for that.
+- 31 new tests: the real file passes; then each test breaks one thing and checks the exact message. 34 tests in total.
+
+**AI**
+- Claude's first validator draft typed a helper "for availability blocks later". Nothing uses those yet, so I took it out: no code for features that don't exist.
+- The dev server didn't serve the new JSON until I restarted it, because files added to `public/` while it's running aren't picked up.

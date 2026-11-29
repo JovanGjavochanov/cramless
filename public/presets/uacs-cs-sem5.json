@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "name": "UACS Computer Science, 5th semester (Fall 2026)",
+  "courses": [
+    {
+      "id": "csci-3401",
+      "code": "CSCI-3401",
+      "name": "Data Security",
+      "ects": 6,
+      "hoursPerDay": 2,
+      "exam": null,
+      "assessment": { "knowledge": 3, "difficulty": 3 },
+      "gradeComponents": [],
+      "topics": [
+        { "id": "ds-lesson-1", "title": "Lesson 1", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ds-lesson-2", "title": "Lesson 2", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ds-lesson-3", "title": "Lesson 3", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ds-lesson-4", "title": "Lesson 4", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ds-lesson-5", "title": "Lesson 5", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ds-lesson-6", "title": "Lesson 6", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ds-lesson-7", "title": "Lesson 7", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ds-lesson-8", "title": "Lesson 8", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ds-practical", "title": "Practical exercises", "estimatedHours": 4, "status": "not-started" }
+      ]
+    },
+    {
+      "id": "csci-3511",
+      "code": "CSCI-3511",
+      "name": "Databases 2",
+      "ects": 6,
+      "hoursPerDay": 2,
+      "exam": null,
+      "assessment": { "knowledge": 3, "difficulty": 3 },
+      "gradeComponents": [
+        { "id": "db2-midterm", "name": "Midterm", "weight": 30, "score": null },
+        { "id": "db2-final", "name": "Final", "weight": 30, "score": null },
+        { "id": "db2-attendance", "name": "Attendance", "weight": 10, "score": null },
+        { "id": "db2-participation", "name": "Participation", "weight": 10, "score": null },
+        { "id": "db2-assignments", "name": "Assignments", "weight": 20, "score": null }
+      ],
+      "topics": [
+        { "id": "db2-intro", "title": "Introduction", "estimatedHours": 2, "status": "not-started" },
+        { "id": "db2-er", "title": "Advanced ER modelling", "estimatedHours": 3, "status": "not-started" },
+        { "id": "db2-integration", "title": "Database integration and multidatabase systems", "estimatedHours": 3, "status": "not-started" },
+        { "id": "db2-distributed", "title": "Distributed and parallel databases", "estimatedHours": 3, "status": "not-started" },
+        { "id": "db2-p2p", "title": "Peer-to-peer data systems", "estimatedHours": 3, "status": "not-started" },
+        { "id": "db2-web", "title": "Web data management", "estimatedHours": 3, "status": "not-started" },
+        { "id": "db2-big-data", "title": "Big data processing", "estimatedHours": 3, "status": "not-started" },
+        { "id": "db2-nosql", "title": "NoSQL, NewSQL and polystores", "estimatedHours": 3, "status": "not-started" },
+        { "id": "db2-practical", "title": "Practical exercises", "estimatedHours": 4, "status": "not-started" }
+      ]
+    },
+    {
+      "id": "csci-3701",
+      "code": "CSCI-3701",
+      "name": "Internet Programming",
+      "ects": 6,
+      "hoursPerDay": 2,
+      "exam": null,
+      "assessment": { "knowledge": 3, "difficulty": 3 },
+      "gradeComponents": [
+        { "id": "ip-project", "name": "Project", "weight": 40, "score": null },
+        { "id": "ip-midterm", "name": "Midterm", "weight": 25, "score": null },
+        { "id": "ip-final", "name": "Final", "weight": 25, "score": null },
+        { "id": "ip-attendance", "name": "Attendance", "weight": 10, "score": null }
+      ],
+      "topics": [
+        { "id": "ip-js", "title": "JavaScript basics", "estimatedHours": 2, "status": "not-started" },
+        { "id": "ip-dom", "title": "DOM and events", "estimatedHours": 2, "status": "not-started" },
+        { "id": "ip-functions", "title": "Functions and data structures", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ip-typescript", "title": "TypeScript", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ip-async", "title": "Async and fetch", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ip-oop-fp", "title": "OOP and functional programming", "estimatedHours": 2, "status": "not-started" },
+        { "id": "ip-angular", "title": "Angular basics", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ip-signals", "title": "Components, templates and signals", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ip-services", "title": "Services, DI and routing", "estimatedHours": 3, "status": "not-started" },
+        { "id": "ip-observables", "title": "Observables", "estimatedHours": 3, "status": "not-started" }
+      ]
+    },
+    {
+      "id": "csci-3711",
+      "code": "CSCI-3711",
+      "name": "Introduction to Virtualization and Container Systems",
+      "ects": 6,
+      "hoursPerDay": 2,
+      "exam": null,
+      "assessment": { "knowledge": 3, "difficulty": 3 },
+      "gradeComponents": [
+        { "id": "virt-project", "name": "Project", "weight": 20, "score": null },
+        { "id": "virt-midterm", "name": "Midterm", "weight": 30, "score": null },
+        { "id": "virt-final", "name": "Final", "weight": 30, "score": null },
+        { "id": "virt-attendance", "name": "Attendance", "weight": 10, "score": null },
+        { "id": "virt-participation", "name": "Participation", "weight": 10, "score": null }
+      ],
+      "topics": [
+        { "id": "virt-intro", "title": "Introduction to virtualization", "estimatedHours": 2, "status": "not-started" },
+        { "id": "virt-fundamentals", "title": "Virtualization fundamentals", "estimatedHours": 3, "status": "not-started" },
+        { "id": "virt-vm", "title": "Virtual machine management", "estimatedHours": 3, "status": "not-started" },
+        { "id": "virt-containers", "title": "Introduction to containers", "estimatedHours": 2, "status": "not-started" },
+        { "id": "virt-docker", "title": "Docker in depth", "estimatedHours": 4, "status": "not-started" },
+        { "id": "virt-k8s", "title": "Kubernetes overview", "estimatedHours": 3, "status": "not-started" },
+        { "id": "virt-k8s-advanced", "title": "Advanced Kubernetes", "estimatedHours": 4, "status": "not-started" }
+      ]
+    },
+    {
+      "id": "csci-3801",
+      "code": "CSCI-3801",
+      "name": "Architecture and Design of Software Systems",
+      "ects": 6,
+      "hoursPerDay": 2,
+      "exam": null,
+      "assessment": { "knowledge": 3, "difficulty": 3 },
+      "gradeComponents": [],
+      "topics": [
+        { "id": "adss-intro", "title": "What software architecture is and why it matters", "estimatedHours": 2, "status": "not-started" },
+        { "id": "adss-uml", "title": "UML and architecture description languages", "estimatedHours": 3, "status": "not-started" },
+        { "id": "adss-styles", "title": "Architectural styles and patterns", "estimatedHours": 3, "status": "not-started" },
+        { "id": "adss-qa-availability", "title": "Quality attributes: availability and usability", "estimatedHours": 3, "status": "not-started" },
+        { "id": "adss-qa-deployability", "title": "Quality attributes: integrability, deployability and testability", "estimatedHours": 3, "status": "not-started" },
+        { "id": "adss-qa-security", "title": "Quality attributes: safety and security", "estimatedHours": 3, "status": "not-started" },
+        { "id": "adss-solid", "title": "SOLID principles", "estimatedHours": 2, "status": "not-started" }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "ip-cramless",
+      "courseId": "csci-3701",
+      "title": "Internet Programming project",
+      "deadline": "2026-12-27",
+      "estimatedHours": 40,
+      "status": "learning"
+    }
+  ],
+  "timetable": [
+    { "courseId": "csci-3511", "kind": "lecture", "weekday": "mon", "start": "15:30", "end": "18:30" },
+    { "courseId": "csci-3701", "kind": "lecture", "weekday": "mon", "start": "19:00", "end": "21:00" },
+    { "courseId": "csci-3701", "kind": "exercises", "weekday": "tue", "start": "16:00", "end": "18:00" },
+    { "courseId": "csci-3801", "kind": "lecture", "weekday": "wed", "start": "16:00", "end": "18:00" },
+    { "courseId": "csci-3711", "kind": "lecture", "weekday": "wed", "start": "18:00", "end": "20:00" },
+    { "courseId": "csci-3801", "kind": "exercises", "weekday": "thu", "start": "09:00", "end": "11:00" },
+    { "courseId": "csci-3711", "kind": "exercises", "weekday": "thu", "start": "11:30", "end": "13:30" },
+    { "courseId": "csci-3401", "kind": "lecture", "weekday": "fri", "start": "17:00", "end": "21:00" }
+  ],
+  "calendar": [
+    { "name": "St. Clement of Ohrid", "kind": "holiday", "start": "2026-12-08", "end": "2026-12-08" },
+    { "name": "Winter break", "kind": "break", "start": "2026-12-25", "end": "2027-01-08" },
+    { "name": "New Year", "kind": "holiday", "start": "2027-01-01", "end": "2027-01-01" },
+    { "name": "Christmas Eve", "kind": "holiday", "start": "2027-01-06", "end": "2027-01-06" },
+    { "name": "Christmas", "kind": "holiday", "start": "2027-01-07", "end": "2027-01-07" },
+    { "name": "Reading week", "kind": "reading-week", "start": "2027-01-11", "end": "2027-01-15" },
+    { "name": "Final exam week", "kind": "exam-period", "start": "2027-01-18", "end": "2027-01-25" },
+    { "name": "Epiphany", "kind": "holiday", "start": "2027-01-19", "end": "2027-01-19" },
+    { "name": "Make-up exams", "kind": "exam-period", "start": "2027-02-08", "end": "2027-02-13" }
+  ]
+}

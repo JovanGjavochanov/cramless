@@ -104,6 +104,32 @@ export interface CalendarPeriod {
   end: IsoDate;
 }
 
+export type ClassKind = 'lecture' | 'exercises';
+
+/** A weekly class from the university timetable. The planner keeps these hours free. */
+export interface ClassMeeting {
+  courseId: string;
+  kind: ClassKind;
+  weekday: Weekday;
+  start: LocalTime;
+  end: LocalTime;
+}
+
+/**
+ * A ready-made starting point, e.g. "UACS CS, 5th semester": the courses,
+ * timetable and academic calendar that are the same for everyone in a year.
+ * Personal data (availability, scores, progress) is never part of a preset.
+ */
+export interface Preset {
+  /** Bumped when the file's shape changes, so old files can be recognised. */
+  version: 1;
+  name: string;
+  courses: Course[];
+  projects: Project[];
+  timetable: ClassMeeting[];
+  calendar: CalendarPeriod[];
+}
+
 /**
  * What a study session works on. A discriminated union on `kind` (Lecture 04):
  * TypeScript only allows `topicId` after checking `kind === 'topic'`.

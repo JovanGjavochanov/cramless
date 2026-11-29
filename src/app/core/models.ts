@@ -55,6 +55,12 @@ export interface Course {
   code: string;
   name: string;
   ects: number;
+  /**
+   * How many hours a day the user wants to study this course, asked when the
+   * course is added. The planner won't put more than this on one day.
+   * This is the daily pace; a topic's `estimatedHours` is the total work.
+   */
+  hoursPerDay: number;
   /** Null when the exam date isn't announced yet. */
   exam: Exam | null;
   topics: Topic[];

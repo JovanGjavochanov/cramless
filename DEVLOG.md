@@ -154,3 +154,27 @@ Quality points = course credits × GPA value. All five of my 5th-semester course
 **AI**
 - Claude's first validator draft typed a helper "for availability blocks later". Nothing uses those yet, so I took it out: no code for features that don't exist.
 - The dev server didn't serve the new JSON until I restarted it, because files added to `public/` while it's running aren't picked up.
+
+## 2026-12-01: Storage, the course store, backup files
+
+I couldn't get home on Nov 30, so this is that day's work, one day late.
+
+**Worked on**
+- `StorageService` (`src/app/core/storage.ts`): the only code that touches localStorage. Keys are versioned (`cramless.v1.courses`), so if the saved shape changes later, old data won't be read as the new shape.
+- Reading returns one of four states instead of throwing: `missing` (first visit), `ok`, `corrupt` (with the validator's errors) or `unavailable` (the browser blocks storage). The UI will need these for its empty and error states.
+- `CourseStore` (`src/app/courses/course-store.ts`), the Lecture 09 pattern: a private signal, a read-only `courses` view, and `add` / `update` / `remove` / `replaceAll`, which always build a new array.
+- `toBackupFile` / `readBackupFile`: export and import as JSON. A backup has the same shape as a preset, so there's one file format and one validator. The download button and file picker come with the settings page.
+- 19 new tests (53 in total): storage states, including a full and a blocked storage (faked with `vi.spyOn`), the store's immutable updates, a backup round trip, and broken files.
+
+**Decisions**
+- **Corrupt data isn't thrown away.** If the saved courses fail the check, the store starts empty and reports why, but the bad text is copied to `cramless.v1.courses.broken` first. Otherwise the next change would overwrite the only copy.
+- **Saving in each method, not in an `effect`.** I'd planned an `effect` that saves whenever the signal changes. Calling save inside the update methods is simpler to follow and to test: the data is saved by the time the method returns, without `TestBed.tick()`. It also doesn't write back the data it just loaded.
+- **A failed save doesn't fail silently.** The change stays in memory, and `saveFailed` becomes true so the UI can warn.
+- New courses get their id from `crypto.randomUUID()`.
+
+**Mistake caught**
+- My first version kept `ParseResult` in `data/parse-preset.ts`. The storage service in `core/` then had to import from `data/`, which is backwards: the basic layer shouldn't depend on a feature file. I moved the type to `core/parse-result.ts`.
+- To check saved courses, I reused the preset's course checker (`parseCourses`) instead of writing a second one, so both places follow the same rules.
+
+**Not done yet**
+- Nothing in the UI uses the store yet; it's checked by tests only. Onboarding and the course list come next, after the routes.

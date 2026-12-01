@@ -1,0 +1,110 @@
+import { TestBed } from '@angular/core/testing';
+import presetFile from '../../../public/presets/uacs-cs-sem5.json';
+import { Course } from '../core/models';
+import { parsePreset } from '../data/parse-preset';
+import { CourseStore } from './course-store';
+
+const SAVED_KEY = 'cramless.v1.courses';
+
+/** The real preset's courses, checked, so the tests use real data. */
+function presetCourses(): Course[] {
+  const result = parsePreset(presetFile);
+  if (!result.ok) {
+    throw new Error(result.errors.join('\n'));
+  }
+  return result.value.courses;
+}
+
+function savedCourses(): unknown {
+  return JSON.parse(localStorage.getItem(SAVED_KEY) ?? 'null');
+}
+
+describe('CourseStore', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('starts empty on a first visit', () => {
+    const store = TestBed.inject(CourseStore);
+
+    expect(store.courses()).toEqual([]);
+    expect(store.loadStatus).toBe('missing');
+  });
+
+  it('loads the courses saved in an earlier visit', () => {
+    localStorage.setItem(SAVED_KEY, JSON.stringify(presetCourses()));
+
+    const store = TestBed.inject(CourseStore);
+
+    expect(store.loadStatus).toBe('ok');
+    expect(store.courses()).toHaveLength(5);
+  });
+
+  it('starts empty and reports why when the saved courses are corrupt', () => {
+    localStorage.setItem(SAVED_KEY, JSON.stringify([{ id: 'x', name: 'No code' }]));
+
+    const store = TestBed.inject(CourseStore);
+
+    expect(store.courses()).toEqual([]);
+    expect(store.loadStatus).toBe('corrupt');
+    expect(store.loadErrors).toContain('courses[0].code: expected a non-empty string');
+  });
+
+  it('adds a course with a new id and saves it', () => {
+    const store = TestBed.inject(CourseStore);
+    const { id: _ignored, ...withoutId } = presetCourses()[0];
+
+    const id = store.add(withoutId);
+
+    expect(store.byId(id)?.name).toBe('Data Security');
+    expect(savedCourses()).toEqual(store.courses());
+  });
+
+  it('updates immutably: a new array, a new object for the changed course, the rest reused', () => {
+    const store = TestBed.inject(CourseStore);
+    store.replaceAll(presetCourses());
+    const before = store.courses();
+
+    store.update('csci-3511', { hoursPerDay: 3 });
+    const after = store.courses();
+
+    expect(after).not.toBe(before);
+    expect(after[1]).not.toBe(before[1]);
+    expect(after[1].hoursPerDay).toBe(3);
+    expect(after[0]).toBe(before[0]);
+    expect(before[1].hoursPerDay).toBe(2); // the old array wasn't changed
+  });
+
+  it('removes a course and saves the shorter list', () => {
+    const store = TestBed.inject(CourseStore);
+    store.replaceAll(presetCourses());
+
+    store.remove('csci-3701');
+
+    expect(store.byId('csci-3701')).toBeUndefined();
+    expect(store.courses()).toHaveLength(4);
+    expect(savedCourses()).toHaveLength(4);
+  });
+
+  it('keeps the change in memory and reports it when saving fails', () => {
+    const store = TestBed.inject(CourseStore);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    store.replaceAll(presetCourses());
+
+    expect(store.courses()).toHaveLength(5);
+    expect(store.saveFailed()).toBe(true);
+  });
+
+  it('exposes a read-only view', () => {
+    const store = TestBed.inject(CourseStore);
+
+    expect('set' in store.courses).toBe(false);
+  });
+});

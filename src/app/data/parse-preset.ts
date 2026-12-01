@@ -28,8 +28,7 @@ import {
   Weekday,
   WorkStatus,
 } from '../core/models';
-
-export type ParseResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
+import { ParseResult } from '../core/parse-result';
 
 type JsonObject = Record<string, unknown>;
 
@@ -67,6 +66,16 @@ export function parsePreset(data: unknown): ParseResult<Preset> {
   checkReferences(preset, errors);
 
   return errors.length === 0 ? { ok: true, value: preset } : { ok: false, errors };
+}
+
+/** Checks a list of courses on its own, e.g. the courses saved in localStorage. */
+export function parseCourses(data: unknown): ParseResult<Course[]> {
+  const errors: string[] = [];
+  // readList reads a field of an object, so wrap the list in one. That also
+  // makes the error paths read "courses[0].name", the same as in a preset.
+  const courses = readList({ courses: data }, 'courses', '', errors, parseCourse);
+  checkUniqueIds(courses, 'courses', errors);
+  return errors.length === 0 ? { ok: true, value: courses } : { ok: false, errors };
 }
 
 // ---------------------------------------------------------------- formats

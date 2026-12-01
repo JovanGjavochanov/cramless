@@ -178,3 +178,31 @@ I couldn't get home on Nov 30, so this is that day's work, one day late.
 
 **Not done yet**
 - Nothing in the UI uses the store yet; it's checked by tests only. Onboarding and the course list come next, after the routes.
+
+## 2026-12-01: Routes and the nav
+
+Later the same day, the step that was actually planned for Dec 1.
+
+**Worked on**
+- Routes in `src/app/app.routes.ts`: `/` (today), `/courses`, `/courses/:id`, `/availability`, `/settings`, and `**` for any other address, which shows a "Page not found" page. `**` has to be last, because routes are matched in order.
+- The courses feature has its own `courses.routes.ts`, mounted under `/courses` with `loadChildren`.
+- Every page is lazy-loaded (`loadComponent` / `loadChildren`). The build output shows each page as its own small file, which the browser downloads only on the first visit.
+- Each route sets the tab title ("Courses · Cramless"), which screen readers announce when the page changes.
+- `withComponentInputBinding()` in `app.config.ts`: the `:id` from the address arrives as the course page's `id` input. The page looks the course up in `CourseStore` with a `computed`, and shows "Course not found" for an unknown id.
+- The pages are placeholders for now (a heading and a sentence each). The real content comes in the next steps.
+- A nav in the shell (`app.ts`), labelled "Main". The current page's link gets `aria-current="page"` and is bold and underlined, so it isn't marked by colour alone. On a phone the nav wraps below the app name.
+- 12 new tests (65 in total): every address shows the right page and title, unknown addresses show "Page not found", the `:id` reaches the course page, an unknown course id shows "Course not found", the nav links, `aria-current`, and the focus move.
+
+**Decisions**
+- **Focus moves to the page content after each navigation.** Otherwise a keyboard user who follows a link stays in the header and has to tab through it again. Not on the first page load, because there focus should stay where the browser puts it.
+- **`pathMatch: 'full'` on the empty path.** Every address starts with `''`, so without it the today route would match everything.
+- **Today's link needs exact matching** for `routerLinkActive`, or it would be marked active on every page. The other links aren't exact, so `/courses/csci-3511` still marks "Courses".
+- **No hamburger menu.** Four short links fit on a 375px screen, so a toggle button would only add a click and more ARIA to get right.
+
+**Mistakes caught**
+- The first build failed: Angular can't set a `viewChild` on a `#private` field (`NG1053`). I used TypeScript's `private` for that one field.
+- Claude's first test helper used a testing class that doesn't exist (`ApplicationRefWaiter`). The type check would have caught it; it was replaced with `fixture.whenStable()` before running anything.
+- A test expected "CSCI 3511", but the preset uses "CSCI-3511". I checked the file and fixed the test, not the data.
+
+**Not checked**
+- In the browser I clicked through the nav, checked the titles, `aria-current`, the focus move, the not-found page and the phone width. I haven't done a full keyboard tab-through, an AXE scan, or a check in light mode yet.

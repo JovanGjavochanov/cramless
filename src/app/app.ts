@@ -1,19 +1,34 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, skip } from 'rxjs';
 
-/**
- * Root component: the page frame every route renders inside.
- * Navigation is added once the feature routes exist.
- */
+/** Root component: the page frame every route renders inside. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="app-header">
-      <span class="brand">Cramless</span>
+      <a class="brand" routerLink="/">Cramless</a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          @for (link of links; track link.path) {
+            <li>
+              <!-- ariaCurrentWhenActive sets aria-current="page" on the active link. -->
+              <a
+                [routerLink]="link.path"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="{ exact: link.path === '/' }"
+                >{{ link.label }}</a
+              >
+            </li>
+          }
+        </ul>
+      </nav>
     </header>
-    <main id="main" class="app-main" tabindex="-1">
+    <main #main id="main" class="app-main" tabindex="-1">
       <router-outlet />
     </main>
     <footer class="app-footer">
@@ -31,11 +46,41 @@ import { RouterOutlet } from '@angular/router';
       padding: 0.75rem 1rem;
     }
     .app-header {
+      display: flex;
+      flex-wrap: wrap; /* on a phone the nav drops below the name */
+      align-items: center;
+      gap: 0.5rem 1.5rem;
       border-bottom: 1px solid var(--border);
     }
     .brand {
       font-weight: 700;
       font-size: 1.25rem;
+      color: inherit;
+      text-decoration: none;
+    }
+    .nav-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .nav-list a {
+      display: block;
+      padding: 0.5rem 0.75rem; /* at least 24px tall, the WCAG target size */
+      border-radius: 0.25rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-list a:hover {
+      background: var(--bg);
+    }
+    /* Not colour alone: the active link is also bold and underlined. */
+    .nav-list a.active {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 0.3em;
     }
     .app-main {
       flex: 1;
@@ -68,4 +113,27 @@ import { RouterOutlet } from '@angular/router';
     }
   `,
 })
-export class App {}
+export class App {
+  readonly links = [
+    { path: '/', label: 'Today' },
+    { path: '/courses', label: 'Courses' },
+    { path: '/availability', label: 'Availability' },
+    { path: '/settings', label: 'Settings' },
+  ];
+
+  // `private`, not `#main`: Angular can't set queries on #private fields.
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  constructor() {
+    // After a link is followed, move focus to the new page's content, so keyboard
+    // and screen reader users start there instead of at the top of the header.
+    // skip(1): the first navigation is the page load, where focus should stay put.
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.main().nativeElement.focus());
+  }
+}

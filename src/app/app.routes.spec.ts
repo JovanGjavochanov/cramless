@@ -1,0 +1,61 @@
+import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import presetFile from '../../public/presets/uacs-cs-sem5.json';
+import { routes } from './app.routes';
+import { CourseStore } from './courses/course-store';
+import { parsePreset } from './data/parse-preset';
+
+describe('routes', () => {
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      // The same router setup as app.config.ts.
+      providers: [provideRouter(routes, withComponentInputBinding())],
+    });
+    harness = await RouterTestingHarness.create();
+  });
+
+  function heading(): string | undefined {
+    return (harness.routeNativeElement as HTMLElement).querySelector('h1')?.textContent?.trim();
+  }
+
+  it.each([
+    ['/', 'Today', 'Today · Cramless'],
+    ['/courses', 'Courses', 'Courses · Cramless'],
+    ['/availability', 'Availability', 'Availability · Cramless'],
+    ['/settings', 'Settings', 'Settings · Cramless'],
+  ])('%s shows the %s page and sets the tab title', async (url, expectedHeading, expectedTitle) => {
+    await harness.navigateByUrl(url);
+
+    expect(heading()).toBe(expectedHeading);
+    expect(TestBed.inject(Title).getTitle()).toBe(expectedTitle);
+  });
+
+  it.each(['/nope', '/courses/a/b', '/settings/extra'])('%s shows the not found page', async (url) => {
+    await harness.navigateByUrl(url);
+
+    expect(heading()).toBe('Page not found');
+  });
+
+  it('passes the :id from the URL to the course page', async () => {
+    const preset = parsePreset(presetFile);
+    if (!preset.ok) {
+      throw new Error(preset.errors.join('\n'));
+    }
+    TestBed.inject(CourseStore).replaceAll(preset.value.courses);
+
+    await harness.navigateByUrl('/courses/csci-3511');
+
+    expect(heading()).toBe('CSCI-3511 Databases 2');
+  });
+
+  it('says so when the course id is unknown', async () => {
+    await harness.navigateByUrl('/courses/no-such-course');
+
+    expect(heading()).toBe('Course not found');
+  });
+});

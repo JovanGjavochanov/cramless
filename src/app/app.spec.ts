@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { App } from './app';
+import { routes } from './app.routes';
 
 describe('App shell', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter(routes, withComponentInputBinding())],
     }).compileComponents();
   });
 
@@ -12,6 +15,21 @@ describe('App shell', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
+  }
+
+  /** Renders the shell attached to the page (focus only works there) and returns go(url). */
+  async function renderAttached() {
+    const fixture = TestBed.createComponent(App);
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.append(el);
+    onTestFinished(() => el.remove());
+
+    async function go(url: string): Promise<void> {
+      await TestBed.inject(Router).navigateByUrl(url);
+      await fixture.whenStable();
+    }
+    await go('/'); // the first navigation, like the page load
+    return { el, go };
   }
 
   it('shows the app name in the header', () => {
@@ -29,5 +47,42 @@ describe('App shell', () => {
     const skip = el.querySelector<HTMLAnchorElement>('a.skip-link');
     expect(skip?.getAttribute('href')).toBe('#main');
     expect(el.querySelector('main')?.id).toBe('main');
+  });
+
+  it('has a labelled main nav with a link to every page', () => {
+    const nav = render().querySelector('nav[aria-label="Main"]');
+    const links = [...(nav?.querySelectorAll('a') ?? [])].map((a) => [
+      a.textContent?.trim(),
+      a.getAttribute('href'),
+    ]);
+
+    expect(links).toEqual([
+      ['Today', '/'],
+      ['Courses', '/courses'],
+      ['Availability', '/availability'],
+      ['Settings', '/settings'],
+    ]);
+  });
+
+  it('marks only the current page link with aria-current', async () => {
+    const { el, go } = await renderAttached();
+
+    await go('/courses/csci-3511'); // a page under Courses still counts as Courses
+
+    const current = [...el.querySelectorAll('nav a[aria-current="page"]')].map((a) =>
+      a.textContent?.trim(),
+    );
+    expect(current).toEqual(['Courses']);
+  });
+
+  it('leaves focus alone on the page load, then moves it to main after each navigation', async () => {
+    const { el, go } = await renderAttached();
+    const main = el.querySelector('main');
+
+    expect(document.activeElement).not.toBe(main);
+
+    await go('/settings');
+
+    expect(document.activeElement).toBe(main);
   });
 });

@@ -1,0 +1,98 @@
+// The first-run offer: start from the UACS preset. Shown on the course list while it's empty.
+import { httpResource } from '@angular/common/http';
+import { Component, computed, inject, output } from '@angular/core';
+import { Preset } from '../core/models';
+import { CourseStore } from '../courses/course-store';
+import { parsePreset } from '../data/parse-preset';
+import { PresetInvalidError } from './preset-error';
+
+export const PRESET_URL = '/presets/uacs-cs-sem5.json';
+
+/** Checks the downloaded JSON. Throwing here puts the resource in its error state. */
+function parsePresetOrThrow(data: unknown): Preset {
+  const result = parsePreset(data);
+  if (!result.ok) {
+    throw new PresetInvalidError(result.errors);
+  }
+  return result.value;
+}
+
+@Component({
+  selector: 'app-onboarding-panel',
+  template: `
+    <section class="panel" aria-labelledby="onboarding-title">
+      <h2 id="onboarding-title">Start from a preset</h2>
+      <p>
+        Load the courses of the UACS Computer Science 5th semester, with their topics and grading.
+        You can change all of it later.
+      </p>
+
+      <!-- One live region for every state, so screen readers hear each change. -->
+      <div aria-live="polite">
+        @if (preset.isLoading()) {
+          <p>Loading the preset…</p>
+        } @else if (preset.error()) {
+          <div class="error">
+            <p><strong>The preset couldn't be loaded.</strong></p>
+            @if (problems().length > 0) {
+              <p>The file has these problems:</p>
+              <ul>
+                @for (problem of problems(); track problem) {
+                  <li>{{ problem }}</li>
+                }
+              </ul>
+            } @else {
+              <p>Check your connection and try again.</p>
+            }
+            <button type="button" (click)="preset.reload()">Try again</button>
+          </div>
+        } @else if (preset.hasValue()) {
+          <p>{{ preset.value().name }}:</p>
+          <ul>
+            @for (course of preset.value().courses; track course.id) {
+              <li>{{ course.code }} {{ course.name }}</li>
+            }
+          </ul>
+          <button type="button" (click)="start(preset.value())">
+            Start with these {{ preset.value().courses.length }} courses
+          </button>
+        }
+      </div>
+    </section>
+  `,
+  styles: `
+    .panel {
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--surface);
+    }
+    h2 {
+      margin-top: 0;
+    }
+    .error strong {
+      color: var(--danger);
+    }
+  `,
+})
+export class OnboardingPanel {
+  readonly #store = inject(CourseStore);
+
+  /** Fetched as soon as the panel is shown; it's a small file. */
+  readonly preset = httpResource<Preset>(() => PRESET_URL, { parse: parsePresetOrThrow });
+
+  /** The validator's messages when the file is broken; empty for network errors. */
+  readonly problems = computed(() => {
+    const error = this.preset.error();
+    return error instanceof PresetInvalidError ? error.problems : [];
+  });
+
+  /** Tells the page the courses were added, so it can move focus (this panel disappears). */
+  readonly started = output();
+
+  start(preset: Preset): void {
+    // Only the courses for now: projects, the timetable and the calendar get their stores later.
+    this.#store.replaceAll(preset.courses);
+    this.started.emit();
+  }
+}

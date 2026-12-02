@@ -53,6 +53,39 @@ describe('routes', () => {
     expect(heading()).toBe('CSCI-3511 Databases 2');
   });
 
+  it('shows the topics and the grading of the course', async () => {
+    const preset = parsePreset(presetFile);
+    if (!preset.ok) {
+      throw new Error(preset.errors.join('\n'));
+    }
+    TestBed.inject(CourseStore).replaceAll(preset.value.courses);
+
+    await harness.navigateByUrl('/courses/csci-3511');
+    const page = harness.routeNativeElement as HTMLElement;
+
+    expect(page.querySelectorAll('ul li.topic-row')).toHaveLength(
+      preset.value.courses[1].topics.length,
+    );
+    const rows = [...page.querySelectorAll('tbody tr')].map((row) => row.textContent?.trim());
+    expect(rows[0]).toContain('Midterm');
+    expect(rows[0]).toContain('30%');
+    expect(rows[0]).toContain('Not graded yet');
+  });
+
+  it('says when a course has no published grading', async () => {
+    const preset = parsePreset(presetFile);
+    if (!preset.ok) {
+      throw new Error(preset.errors.join('\n'));
+    }
+    TestBed.inject(CourseStore).replaceAll(preset.value.courses);
+
+    await harness.navigateByUrl('/courses/csci-3401'); // Data Security: no grading yet
+
+    expect(harness.routeNativeElement?.textContent).toContain(
+      "The grading for this course hasn't been published yet.",
+    );
+  });
+
   it('says so when the course id is unknown', async () => {
     await harness.navigateByUrl('/courses/no-such-course');
 

@@ -206,3 +206,31 @@ Later the same day, the step that was actually planned for Dec 1.
 
 **Not checked**
 - In the browser I clicked through the nav, checked the titles, `aria-current`, the focus move, the not-found page and the phone width. I haven't done a full keyboard tab-through, an AXE scan, or a check in light mode yet.
+
+## 2026-12-02: Onboarding, the course list and the course page
+
+**Worked on**
+- **Onboarding** (`src/app/onboarding/onboarding-panel.ts`): while there are no courses, the Courses page offers the UACS 5th-semester preset. It's fetched from `public/presets/` with `httpResource` (Lecture 10), so it's a real async step with three states: "Loading the preset…", an error with a **Try again** button, and the list of the 5 courses with a **Start with these 5 courses** button.
+- The validator is the resource's `parse` step. If the file downloads but fails the checks, `parse` throws a `PresetInvalidError` carrying every problem, and the page lists them. A network error shows "check your connection" instead.
+- **Course list**: a grid of `CourseCard`s (one column on a phone). Above it, warnings that screen readers announce (`role="alert"`) when the saved courses were corrupt, when the browser blocks saving, or when the last change couldn't be saved. These use the states `StorageService` and `CourseStore` already report, so storage problems are never silent.
+- **Course page** (`/courses/:id`): the exam, ECTS, daily pace and total work, the topics (`TopicRow`) and a grading table. A score of `null` shows as "Not graded yet", which isn't the same as 0. Data Security and ADSS say their grading isn't published yet.
+- Small pure helpers in `course-summary.ts` (total hours, topics per status, status labels, "1 hour" / "2 hours").
+- `provideHttpClient(withFetch())` in `app.config.ts`, which `httpResource` needs. It comes with `@angular/common`, so no new package.
+- A `--danger` colour for errors. I measured the contrast: 6.5:1 in light mode and 7.3:1 in dark, so it passes WCAG AA.
+- 20 new tests (85 in total). The onboarding tests fake the server with `HttpTestingController`: loading, a valid file, a file with `version: 2`, and a network error followed by a successful retry.
+
+**Decisions**
+- **The empty state is the onboarding.** Instead of a separate first-run screen, the empty course list offers the preset. "Start empty" needs no button, since an empty list is where you start; tomorrow's "Add a course" button is that path.
+- **The preset is shown before it's used.** The panel lists the 5 courses, and nothing is saved until you click. That also means no `effect` reacting to the download.
+- **`TopicRow` uses the selector `li[app-topic-row]`**, so the component sits on the `<li>` itself and the page keeps a real `<ul><li>` list. With a normal `<app-topic-row>` element between them, the list would be broken for screen readers.
+- **Focus after starting.** Clicking the button removes the panel, button included, so focus would drop to the page body. It moves to the "Courses" heading instead.
+- **No loading state for the course list itself.** Courses come from localStorage synchronously, before the page shows, so there's nothing to wait for. Only the preset download is async.
+- Only the courses are taken from the preset for now. Projects, the timetable and the calendar get their stores later.
+
+**Mistakes caught**
+- The tests hung for 5–10 seconds and failed. `fixture.whenStable()` waits for open HTTP requests, and with the fake server a request only finishes when the test answers it. Before the answer I use `TestBed.tick()`, which runs change detection without waiting.
+- Claude's first "save failed" test checked nothing (`expect(el).toBeTruthy()` after some strange code). I rewrote it to check the warning text and that the 5 cards are still shown.
+- The cards first said "27 hours in total, 2 a day". Now it's "2 hours a day".
+
+**Not checked**
+- The error states only in tests, not in the browser. No AXE scan or light-mode check yet. The deep link on Vercel (a reload on `/courses/csci-3701`) should work because of the rewrite in `vercel.json`, but I haven't tried it on the live site.

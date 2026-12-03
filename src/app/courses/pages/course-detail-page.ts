@@ -2,10 +2,11 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TopicRow } from '../components/topic-row';
+import { ProjectStore } from '../../projects/project-store';
 import { CourseStore } from '../course-store';
-import { formatHours, totalTopicHours } from '../course-summary';
+import { formatHours, statusLabel, totalTopicHours } from '../course-summary';
 
-/** One course: its facts, topics and grading. */
+/** One course: its facts, topics, projects and grading, with links to edit them. */
 @Component({
   selector: 'app-course-detail-page',
   imports: [RouterLink, DatePipe, TopicRow],
@@ -14,6 +15,7 @@ import { formatHours, totalTopicHours } from '../course-summary';
 
     @if (course(); as course) {
       <h1><span class="code">{{ course.code }}</span> {{ course.name }}</h1>
+      <a [routerLink]="['/courses', course.id, 'edit']">Edit course</a>
 
       <dl class="facts">
         <div>
@@ -32,7 +34,7 @@ import { formatHours, totalTopicHours } from '../course-summary';
         </div>
         <div>
           <dt>Study pace</dt>
-          <dd>Up to {{ course.hoursPerDay }} hours a day</dd>
+          <dd>Up to {{ pace() }} a day</dd>
         </div>
         <div>
           <dt>Total work</dt>
@@ -45,12 +47,36 @@ import { formatHours, totalTopicHours } from '../course-summary';
         @if (course.topics.length > 0) {
           <ul class="topics">
             @for (topic of course.topics; track topic.id) {
-              <li app-topic-row [topic]="topic"></li>
+              <li app-topic-row [topic]="topic" [courseId]="course.id"></li>
             }
           </ul>
         } @else {
           <p>This course has no topics yet.</p>
         }
+        <p><a [routerLink]="['/courses', course.id, 'topics', 'new']">Add a topic</a></p>
+      </section>
+
+      <section aria-labelledby="projects-title">
+        <h2 id="projects-title">Projects</h2>
+        @if (projects().length > 0) {
+          <ul class="projects">
+            @for (project of projects(); track project.id) {
+              <li>
+                <span>{{ project.title }}</span>
+                <span class="meta">
+                  due {{ project.deadline | date: 'EEE d MMM' }} · {{ hours(project.estimatedHours) }}
+                  · {{ statusLabel(project.status) }} ·
+                  <a [routerLink]="['/courses', course.id, 'projects', project.id, 'edit']"
+                    >Edit<span class="visually-hidden"> {{ project.title }}</span></a
+                  >
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>This course has no projects.</p>
+        }
+        <p><a [routerLink]="['/courses', course.id, 'projects', 'new']">Add a project</a></p>
       </section>
 
       <section aria-labelledby="grading-title">
@@ -102,10 +128,22 @@ import { formatHours, totalTopicHours } from '../course-summary';
     .facts dd {
       margin: 0;
     }
-    .topics {
+    .topics,
+    .projects {
       margin: 0;
       padding: 0;
       list-style: none;
+    }
+    .projects li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .meta {
+      color: var(--text-muted);
     }
     table {
       border-collapse: collapse;
@@ -123,10 +161,16 @@ import { formatHours, totalTopicHours } from '../course-summary';
 })
 export class CourseDetailPage {
   readonly #store = inject(CourseStore);
+  readonly #projects = inject(ProjectStore);
 
   /** The `:id` from the URL, passed in by the router (withComponentInputBinding). */
   readonly id = input.required<string>();
 
   readonly course = computed(() => this.#store.byId(this.id()));
   readonly totalHours = computed(() => formatHours(totalTopicHours(this.course()?.topics ?? [])));
+  readonly pace = computed(() => formatHours(this.course()?.hoursPerDay ?? 0));
+  readonly projects = computed(() => this.#projects.forCourse(this.id()));
+
+  protected readonly hours = formatHours;
+  protected readonly statusLabel = statusLabel;
 }

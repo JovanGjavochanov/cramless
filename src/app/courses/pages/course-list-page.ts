@@ -1,4 +1,5 @@
 import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { OnboardingPanel } from '../../onboarding/onboarding-panel';
 import { CourseCard } from '../components/course-card';
 import { CourseStore } from '../course-store';
@@ -6,7 +7,7 @@ import { CourseStore } from '../course-store';
 /** All courses, or the first-run offer when there are none. */
 @Component({
   selector: 'app-course-list-page',
-  imports: [CourseCard, OnboardingPanel],
+  imports: [CourseCard, OnboardingPanel, RouterLink],
   template: `
     <h1 #heading tabindex="-1">Courses</h1>
 
@@ -44,7 +45,9 @@ import { CourseStore } from '../course-store';
     @if (store.courses().length === 0) {
       <p>You don't have any courses yet.</p>
       <app-onboarding-panel (started)="focusHeading()" />
+      <p class="or">Or start empty: <a routerLink="/courses/new">add your first course</a>.</p>
     } @else {
+      <p><a routerLink="/courses/new">Add a course</a></p>
       <ul class="grid">
         @for (course of store.courses(); track course.id) {
           <li><app-course-card [course]="course" /></li>
@@ -55,6 +58,9 @@ import { CourseStore } from '../course-store';
   styles: `
     h1:focus {
       outline: none;
+    }
+    .or {
+      margin-top: 1rem;
     }
     .alert {
       margin-bottom: 1rem;

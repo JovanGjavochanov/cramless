@@ -102,6 +102,42 @@ describe('CourseStore', () => {
     expect(store.saveFailed()).toBe(true);
   });
 
+  it('adds a topic to one course and saves it', () => {
+    const store = TestBed.inject(CourseStore);
+    store.replaceAll(presetCourses());
+    const before = store.courses();
+
+    const topicId = store.addTopic('csci-3511', {
+      title: 'Query plans',
+      estimatedHours: 3,
+      status: 'not-started',
+    });
+
+    const course = store.byId('csci-3511');
+    expect(course?.topics.at(-1)).toEqual({
+      id: topicId,
+      title: 'Query plans',
+      estimatedHours: 3,
+      status: 'not-started',
+    });
+    expect(store.courses()[0]).toBe(before[0]); // other courses are reused
+    expect(before[1].topics).toHaveLength(9); // the old array wasn't changed
+    expect(savedCourses()).toEqual(store.courses());
+  });
+
+  it('updates one topic without touching the others', () => {
+    const store = TestBed.inject(CourseStore);
+    store.replaceAll(presetCourses());
+    const before = store.byId('csci-3511');
+
+    store.updateTopic('csci-3511', 'db2-intro', { status: 'confident' });
+
+    const after = store.byId('csci-3511');
+    expect(after?.topics[0].status).toBe('confident');
+    expect(after?.topics[1]).toBe(before?.topics[1]);
+    expect(before?.topics[0].status).toBe('not-started');
+  });
+
   it('exposes a read-only view', () => {
     const store = TestBed.inject(CourseStore);
 

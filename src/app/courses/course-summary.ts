@@ -26,3 +26,6 @@ export function statusLabel(status: WorkStatus): string {
 export function formatHours(hours: number): string {
   return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }
+
+/** Every status in order, for the status dropdowns. */
+export const WORK_STATUSES: readonly WorkStatus[] = ['not-started', 'learning', 'confident'];

@@ -2,7 +2,7 @@
 // A private writable signal, a public read-only view, and methods that build a
 // new array instead of changing the old one. Every change is saved at once.
 import { inject, Service, signal } from '@angular/core';
-import { Course } from '../core/models';
+import { Course, Topic } from '../core/models';
 import { StorageService } from '../core/storage';
 import { parseCourses } from '../data/parse-preset';
 
@@ -50,9 +50,32 @@ export class CourseStore {
     this.#commit(this.#courses().filter((course) => course.id !== id));
   }
 
+  /** Adds a topic to a course and returns the topic's new id. */
+  addTopic(courseId: string, topic: Omit<Topic, 'id'>): string {
+    const id = crypto.randomUUID();
+    this.#updateTopics(courseId, (topics) => [...topics, { ...topic, id }]);
+    return id;
+  }
+
+  /** Changes some fields of one topic. Like `update`, it builds new objects. */
+  updateTopic(courseId: string, topicId: string, changes: Partial<Omit<Topic, 'id'>>): void {
+    this.#updateTopics(courseId, (topics) =>
+      topics.map((topic) => (topic.id === topicId ? { ...topic, ...changes } : topic)),
+    );
+  }
+
   /** Replaces every course, e.g. when starting from a preset or importing a file. */
   replaceAll(courses: Course[]): void {
     this.#commit([...courses]);
+  }
+
+  /** Gives one course a new topics list made by `change`; the other courses are reused. */
+  #updateTopics(courseId: string, change: (topics: Topic[]) => Topic[]): void {
+    this.#commit(
+      this.#courses().map((course) =>
+        course.id === courseId ? { ...course, topics: change(course.topics) } : course,
+      ),
+    );
   }
 
   #commit(next: Course[]): void {

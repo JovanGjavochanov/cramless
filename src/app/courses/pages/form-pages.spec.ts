@@ -1,0 +1,211 @@
+// The three form pages, used the way a person would: through their real
+// address, typing into the inputs and pressing the submit button.
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import presetFile from '../../../../public/presets/uacs-cs-sem5.json';
+import { routes } from '../../app.routes';
+import { parsePreset } from '../../data/parse-preset';
+import { ProjectStore } from '../../projects/project-store';
+import { CourseStore } from '../course-store';
+
+describe('form pages', () => {
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes, withComponentInputBinding())],
+    });
+    const preset = parsePreset(presetFile);
+    if (!preset.ok) {
+      throw new Error(preset.errors.join('\n'));
+    }
+    TestBed.inject(CourseStore).replaceAll(preset.value.courses);
+    TestBed.inject(ProjectStore).replaceAll(preset.value.projects);
+
+    harness = await RouterTestingHarness.create();
+    // Attached to the page, so focus can be checked.
+    document.body.append(harness.fixture.nativeElement as HTMLElement);
+  });
+
+  afterEach(() => {
+    (harness.fixture.nativeElement as HTMLElement).remove();
+  });
+
+  function page(): HTMLElement {
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  function control(id: string): HTMLInputElement {
+    const found = page().querySelector<HTMLInputElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`no #${id}`);
+    }
+    return found;
+  }
+
+  /** Types like a user: sets the value and fires the input event the form listens to. */
+  function type(id: string, value: string): void {
+    const input = control(id);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+  }
+
+  async function submit(): Promise<void> {
+    page().querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await harness.fixture.whenStable();
+  }
+
+  function errorsOf(id: string): string {
+    return page().querySelector(`#${id}-errors`)?.textContent?.trim() ?? '';
+  }
+
+  function url(): string {
+    return TestBed.inject(Router).url;
+  }
+
+  describe('course form', () => {
+    it('shows every error and focuses the first one when submitted with gaps', async () => {
+      await harness.navigateByUrl('/courses/new');
+      type('course-ects', '');
+
+      await submit();
+
+      expect(errorsOf('course-code')).toBe('Enter the course code, like CSCI-3701.');
+      expect(errorsOf('course-name')).toBe('Enter the course name.');
+      expect(errorsOf('course-ects')).toBe('Enter a number from 1 to 30.');
+      expect(control('course-code').getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(control('course-code'));
+      expect(TestBed.inject(CourseStore).courses()).toHaveLength(5); // nothing was added
+      expect(url()).toBe('/courses/new');
+    });
+
+    it('does not show errors before the user has touched anything', async () => {
+      await harness.navigateByUrl('/courses/new');
+
+      expect(errorsOf('course-code')).toBe('');
+      expect(control('course-code').getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it('adds a course and opens its page', async () => {
+      await harness.navigateByUrl('/courses/new');
+      type('course-code', 'CSCI-2000');
+      type('course-name', 'Algorithms');
+      type('course-pace', '3');
+
+      await submit();
+
+      const added = TestBed.inject(CourseStore)
+        .courses()
+        .find((course) => course.code === 'CSCI-2000');
+      expect(added).toMatchObject({ name: 'Algorithms', ects: 6, hoursPerDay: 3, exam: null });
+      expect(url()).toBe(`/courses/${added?.id}`);
+    });
+
+    it('refuses a code another course already has', async () => {
+      await harness.navigateByUrl('/courses/new');
+      type('course-code', 'csci-3511');
+      await harness.fixture.whenStable(); // let the page re-render (no zone.js to do it)
+
+      expect(errorsOf('course-code')).toBe('You already have a course with this code.');
+    });
+
+    it('edits a course: starts from its values and keeps its topics', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/edit');
+
+      expect(control('course-code').value).toBe('CSCI-3511'); // its own code isn't "taken"
+      expect(control('course-pace').value).toBe('2');
+
+      type('course-pace', '3.5');
+      type('course-exam-date', '2027-01-20');
+      type('course-exam-start', '10:00');
+      await submit();
+
+      const course = TestBed.inject(CourseStore).byId('csci-3511');
+      expect(course?.hoursPerDay).toBe(3.5);
+      expect(course?.exam).toEqual({ date: '2027-01-20', start: '10:00' });
+      expect(course?.topics).toHaveLength(9);
+      expect(url()).toBe('/courses/csci-3511');
+    });
+
+    it('says so when the course to edit does not exist', async () => {
+      await harness.navigateByUrl('/courses/no-such-course/edit');
+
+      expect(page().querySelector('h1')?.textContent).toBe('Course not found');
+      expect(page().querySelector('form')).toBeNull();
+    });
+  });
+
+  describe('topic form', () => {
+    it('adds a topic to the course', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/topics/new');
+      type('topic-title', 'Query plans');
+      type('topic-hours', '2.5');
+
+      await submit();
+
+      const topics = TestBed.inject(CourseStore).byId('csci-3511')?.topics ?? [];
+      expect(topics.at(-1)).toMatchObject({
+        title: 'Query plans',
+        estimatedHours: 2.5,
+        status: 'not-started',
+      });
+      expect(url()).toBe('/courses/csci-3511');
+    });
+
+    it('edits a topic, including its status from the dropdown', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/topics/db2-intro/edit');
+      const status = page().querySelector<HTMLSelectElement>('#topic-status');
+      if (!status) {
+        throw new Error('no status select');
+      }
+      status.value = 'confident';
+      // A browser fires both when an option is picked; the form listens to `input`.
+      status.dispatchEvent(new Event('input'));
+      status.dispatchEvent(new Event('change'));
+
+      await submit();
+
+      expect(TestBed.inject(CourseStore).byId('csci-3511')?.topics[0].status).toBe('confident');
+    });
+
+    it('says so for an unknown topic', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/topics/nope/edit');
+
+      expect(page().querySelector('h1')?.textContent).toBe('Not found');
+    });
+  });
+
+  describe('project form', () => {
+    it('needs a deadline', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/projects/new');
+      type('project-title', 'Indexing report');
+
+      await submit();
+
+      expect(errorsOf('project-deadline')).toBe('Enter the deadline.');
+      expect(document.activeElement).toBe(control('project-deadline'));
+    });
+
+    it('adds a project to the course it was opened from', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/projects/new');
+      type('project-title', 'Indexing report');
+      type('project-deadline', '2026-12-18');
+
+      await submit();
+
+      expect(TestBed.inject(ProjectStore).forCourse('csci-3511')).toMatchObject([
+        { title: 'Indexing report', deadline: '2026-12-18', estimatedHours: 10 },
+      ]);
+      expect(page().textContent).toContain('Indexing report'); // listed on the course page
+    });
+
+    it("won't edit a project through another course's address", async () => {
+      await harness.navigateByUrl('/courses/csci-3511/projects/ip-cramless/edit');
+
+      expect(page().querySelector('h1')?.textContent).toBe('Not found');
+    });
+  });
+});

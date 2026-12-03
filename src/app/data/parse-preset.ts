@@ -28,6 +28,7 @@ import {
   Weekday,
   WorkStatus,
 } from '../core/models';
+import { LIMITS } from '../core/limits';
 import { ParseResult } from '../core/parse-result';
 
 type JsonObject = Record<string, unknown>;
@@ -76,6 +77,14 @@ export function parseCourses(data: unknown): ParseResult<Course[]> {
   const courses = readList({ courses: data }, 'courses', '', errors, parseCourse);
   checkUniqueIds(courses, 'courses', errors);
   return errors.length === 0 ? { ok: true, value: courses } : { ok: false, errors };
+}
+
+/** Checks a saved list of projects (what ProjectStore keeps in storage). */
+export function parseProjects(data: unknown): ParseResult<Project[]> {
+  const errors: string[] = [];
+  const projects = readList({ projects: data }, 'projects', '', errors, parseProject);
+  checkUniqueIds(projects, 'projects', errors);
+  return errors.length === 0 ? { ok: true, value: projects } : { ok: false, errors };
 }
 
 // ---------------------------------------------------------------- formats
@@ -217,8 +226,15 @@ function parseCourse(value: unknown, path: string, errors: string[]): Course | n
     id: readString(obj, 'id', path, errors),
     code: readString(obj, 'code', path, errors),
     name: readString(obj, 'name', path, errors),
-    ects: readNumber(obj, 'ects', path, errors, 1, 30),
-    hoursPerDay: readNumber(obj, 'hoursPerDay', path, errors, 0.5, 12),
+    ects: readNumber(obj, 'ects', path, errors, LIMITS.ects.min, LIMITS.ects.max),
+    hoursPerDay: readNumber(
+      obj,
+      'hoursPerDay',
+      path,
+      errors,
+      LIMITS.hoursPerDay.min,
+      LIMITS.hoursPerDay.max,
+    ),
     exam,
     topics: readList(obj, 'topics', path, errors, parseTopic),
     gradeComponents: readList(obj, 'gradeComponents', path, errors, parseGradeComponent),
@@ -258,7 +274,14 @@ function parseTopic(value: unknown, path: string, errors: string[]): Topic | nul
   const topic: Topic = {
     id: readString(obj, 'id', path, errors),
     title: readString(obj, 'title', path, errors),
-    estimatedHours: readNumber(obj, 'estimatedHours', path, errors, 0.5, 200),
+    estimatedHours: readNumber(
+      obj,
+      'estimatedHours',
+      path,
+      errors,
+      LIMITS.topicHours.min,
+      LIMITS.topicHours.max,
+    ),
     status: readOneOf(obj, 'status', path, errors, WORK_STATUSES),
   };
   // Optional: only read it when the file has one.
@@ -271,7 +294,11 @@ function parseTopic(value: unknown, path: string, errors: string[]): Topic | nul
   return topic;
 }
 
-function parseGradeComponent(value: unknown, path: string, errors: string[]): GradeComponent | null {
+function parseGradeComponent(
+  value: unknown,
+  path: string,
+  errors: string[],
+): GradeComponent | null {
   const obj = asObject(value, path, errors);
   if (obj === null) {
     return null;
@@ -296,7 +323,14 @@ function parseProject(value: unknown, path: string, errors: string[]): Project |
     courseId: readString(obj, 'courseId', path, errors),
     title: readString(obj, 'title', path, errors),
     deadline: readDate(obj, 'deadline', path, errors),
-    estimatedHours: readNumber(obj, 'estimatedHours', path, errors, 0.5, 500),
+    estimatedHours: readNumber(
+      obj,
+      'estimatedHours',
+      path,
+      errors,
+      LIMITS.projectHours.min,
+      LIMITS.projectHours.max,
+    ),
     status: readOneOf(obj, 'status', path, errors, WORK_STATUSES),
   };
 }
@@ -317,7 +351,11 @@ function parseClassMeeting(value: unknown, path: string, errors: string[]): Clas
   return meeting;
 }
 
-function parseCalendarPeriod(value: unknown, path: string, errors: string[]): CalendarPeriod | null {
+function parseCalendarPeriod(
+  value: unknown,
+  path: string,
+  errors: string[],
+): CalendarPeriod | null {
   const obj = asObject(value, path, errors);
   if (obj === null) {
     return null;

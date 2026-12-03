@@ -4,6 +4,7 @@ import { Component, computed, inject, output } from '@angular/core';
 import { Preset } from '../core/models';
 import { CourseStore } from '../courses/course-store';
 import { parsePreset } from '../data/parse-preset';
+import { ProjectStore } from '../projects/project-store';
 import { PresetInvalidError } from './preset-error';
 
 export const PRESET_URL = '/presets/uacs-cs-sem5.json';
@@ -76,7 +77,8 @@ function parsePresetOrThrow(data: unknown): Preset {
   `,
 })
 export class OnboardingPanel {
-  readonly #store = inject(CourseStore);
+  readonly #courses = inject(CourseStore);
+  readonly #projects = inject(ProjectStore);
 
   /** Fetched as soon as the panel is shown; it's a small file. */
   readonly preset = httpResource<Preset>(() => PRESET_URL, { parse: parsePresetOrThrow });
@@ -91,8 +93,9 @@ export class OnboardingPanel {
   readonly started = output();
 
   start(preset: Preset): void {
-    // Only the courses for now: projects, the timetable and the calendar get their stores later.
-    this.#store.replaceAll(preset.courses);
+    // Courses and projects; the timetable and the calendar get their stores later.
+    this.#courses.replaceAll(preset.courses);
+    this.#projects.replaceAll(preset.projects);
     this.started.emit();
   }
 }

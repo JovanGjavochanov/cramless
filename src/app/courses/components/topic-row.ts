@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Topic } from '../../core/models';
 import { formatHours, statusLabel } from '../course-summary';
 
@@ -8,12 +9,17 @@ import { formatHours, statusLabel } from '../course-summary';
  */
 @Component({
   selector: 'li[app-topic-row]',
+  imports: [RouterLink],
   host: { class: 'topic-row' },
   template: `
     <span class="title">{{ topic().title }}</span>
     <span class="meta">
       {{ hours() }} ·
-      <span [class]="'status ' + topic().status">{{ status() }}</span>
+      <span [class]="'status ' + topic().status">{{ status() }}</span> ·
+      <!-- The hidden words make the link "Edit JavaScript basics" for screen readers. -->
+      <a [routerLink]="['/courses', courseId(), 'topics', topic().id, 'edit']"
+        >Edit<span class="visually-hidden"> {{ topic().title }}</span></a
+      >
     </span>
   `,
   styles: `
@@ -36,6 +42,8 @@ import { formatHours, statusLabel } from '../course-summary';
 })
 export class TopicRow {
   readonly topic = input.required<Topic>();
+  /** The course the topic belongs to, for the edit link. */
+  readonly courseId = input.required<string>();
 
   readonly hours = computed(() => formatHours(this.topic().estimatedHours));
   readonly status = computed(() => statusLabel(this.topic().status));

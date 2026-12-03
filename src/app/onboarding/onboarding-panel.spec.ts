@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import presetFile from '../../../public/presets/uacs-cs-sem5.json';
 import { CourseStore } from '../courses/course-store';
+import { ProjectStore } from '../projects/project-store';
 import { OnboardingPanel, PRESET_URL } from './onboarding-panel';
 
 describe('OnboardingPanel', () => {
@@ -59,6 +60,7 @@ describe('OnboardingPanel', () => {
     button().click();
 
     expect(TestBed.inject(CourseStore).courses()).toHaveLength(5);
+    expect(TestBed.inject(ProjectStore).projects().map((p) => p.id)).toEqual(['ip-cramless']);
     expect(started).toBe(true);
   });
 

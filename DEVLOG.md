@@ -234,3 +234,37 @@ Later the same day, the step that was actually planned for Dec 1.
 
 **Not checked**
 - The error states only in tests, not in the browser. No AXE scan or light-mode check yet. The deep link on Vercel (a reload on `/courses/csci-3701`) should work because of the rewrite in `vercel.json`, but I haven't tried it on the live site.
+
+## 2026-12-03: Signal Forms for courses, topics and projects
+
+**Worked on**
+- Add and edit forms for courses, topics and projects, built with Signal Forms (`@angular/forms/signals`). Each form has its own address: `/courses/new`, `/courses/:id/edit`, `/courses/:id/topics/new`, `/courses/:id/topics/:topicId/edit`, and the same for projects.
+- The course form asks **"How many hours a day do you want to study this course?"**, with a hint that 2 to 4 is a good range. A new course starts at 2, since I think everyone should get at least 2 hours a day on a subject.
+- "Add a course" on the course list. When the list is empty it's the "start empty" option next to the preset, which finishes yesterday's onboarding.
+- A new `ProjectStore` (same pattern as `CourseStore`), `addTopic` / `updateTopic` on `CourseStore`, and a Projects section on the course page. Onboarding now loads the preset's project too.
+- A shared `FieldErrors` component that shows a field's messages.
+- 59 new tests (144 in total).
+
+**How the forms are built**
+- Each form has a plain file next to its feature (`course-form.ts`, `topic-form.ts`, `project-form.ts`) with three things: the shape of the form values, functions that turn a course into form values and back, and the validation rules (`schema`). The page component only connects them to inputs. That made the rules testable without rendering anything: the tests build a real form around a value and check each field's messages.
+- Number inputs are `number | null` in the form, because an empty number input gives `null`. Dates and times stay strings: `<input type="date">` gives `"2027-01-18"`, the same ISO format the model uses.
+- The form's values live in a `linkedSignal` that starts from the course being edited. A plain `signal` didn't work, because the route's `id` input isn't set yet when the class is created.
+- `[formRoot]` on the `<form>` turns off the browser's own validation popups and runs our submit on Enter or the button.
+
+**Decisions**
+- **Errors appear after a field is touched or the form is submitted**, not while typing. Each input points at its error list with `aria-describedby` and gets `aria-invalid`, so a screen reader reads the error with the field.
+- **A failed submit moves focus to the first broken field** (`errorSummary()[0]...focusBoundControl()`), so keyboard users don't have to look for it.
+- **No two courses with the same code**, compared ignoring case and spaces. The rule reads the other courses' codes through a function, so it always sees the current list.
+- **The exam is both a date and a time, or neither.** A date without a time is almost certainly a mistake.
+- **One file for the number limits** (`core/limits.ts`): the forms and the file validator both use it, so a value a form accepts always loads again.
+- **Projects are added from their course's page**, so the form doesn't need a course dropdown. A project can't be edited through another course's address.
+- **No delete yet.** Add and edit were today's step; delete needs a confirmation and comes later.
+
+**Mistakes caught**
+- **A title of only spaces passed `required`.** Saving trims it to `""`, and the storage validator then rejects the whole saved list as corrupt on the next visit. I only noticed because I'd started writing a test that expected it to pass. Text fields now use `requiredText`, which keeps `required` (for the `required` attribute screen readers announce) and adds a check for blank text.
+- Three of the first component tests were wrong, not the code: one expected no `aria-invalid` attribute when it's `"false"`; one read the page before Angular re-rendered it (without zone.js you have to wait with `whenStable()`); and one fired only `change` on the dropdown, when browsers fire `input` too, which is what the form listens to.
+- "Up to 1 hours a day" was possible once the pace became editable, so the course page now uses `formatHours`.
+
+**Checked in the browser**
+- With the keyboard only: Enter on an empty form shows the errors with focus on the first one; filling it in with Tab and Enter saves and opens the course; a topic's status can be picked with the arrow keys. Enter inside a dropdown doesn't submit, which is normal browser behaviour, so you Tab to the button.
+- The edit form at phone width, and no console errors. Not checked yet: AXE and light mode.

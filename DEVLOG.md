@@ -268,3 +268,32 @@ Later the same day, the step that was actually planned for Dec 1.
 **Checked in the browser**
 - With the keyboard only: Enter on an empty form shows the errors with focus on the first one; filling it in with Tab and Enter saves and opens the course; a topic's status can be picked with the arrow keys. Enter inside a dropdown doesn't submit, which is normal browser behaviour, so you Tab to the button.
 - The edit form at phone width, and no console errors. Not checked yet: AXE and light mode.
+
+## 2026-12-04: How well I know it, and how hard it is
+
+**Worked on**
+- Two questions for every course and topic: **"How well do you know it?"** (1 = don't know it yet, 5 = know it well) and **"How hard is it for you?"** (1 = easy, 5 = very hard). The planner will use them later to decide where the time goes.
+- A shared `RatingInput` component (`shared/rating-input.ts`) used for all four questions.
+- On the course page the course's two answers are saved as soon as you pick a number. Topics are rated in the topic form, in an optional "How do you feel about this topic?" group, and the topic row shows "Know it 2/5 · Difficulty 4/5".
+- 17 new tests (161 in total).
+
+**How the rating works**
+- It's five real radio buttons in a `<fieldset>` whose `<legend>` is the question. The radios are invisible and drawn as numbered boxes, so the keyboard (Tab into the group, arrow keys to change) and screen readers work with no extra code. Number 1 and 5 have a hidden ", don't know it yet" / ", know it well" in their label, so the ends of the scale are read out, not only shown.
+- The value is a `model()`, so the same component works both ways: `[(value)]` / `(valueChange)` on the course page, and `[formField]` in the topic form. For the form it implements Signal Forms' `FormValueControl`: a `touch` output when focus leaves and a `focus()` method, so a failed submit can jump to it like any other field.
+- Two ratings on one page need different radio group names, or picking in one would clear the other. Each one gets its own `rating-N` name unless the form gives it one.
+
+**Decisions**
+- **Course ratings save immediately**, with no Save button, because they're on the course page and not in a form. The page says so under the heading.
+- **A topic is rated on both questions or not at all.** Half a rating is refused with "Answer this too, or clear the other rating." under the missing one, and focus goes there. In the form each question has a Clear button so you can take a rating back.
+- **Saving a topic replaces it** (`replaceTopic`) instead of merging changes into it (`updateTopic`). With a merge, clearing both ratings left the old assessment in place, because "no assessment" is a missing key and a merge keeps what isn't given.
+- The error list is linked with `aria-describedby` on the fieldset itself, not on the `<app-rating-input>` tag, which screen readers don't treat as a control.
+
+**Mistakes caught**
+- The cleared rating that came back after saving (the merge above). A test for clearing caught it.
+- I ran prettier on all the spec files and it reformatted six files I hadn't touched. I reverted those with `git checkout` so the diff only has today's changes.
+- The Clear button stretched across the whole form, because the form's fieldsets are a grid. Fixed with `justify-self: start`.
+
+**Checked in the browser**
+- On the course page with the keyboard only: arrow keys change the rating, and localStorage has the new value straight away. Tab moves from one question to the next.
+- In the topic form: rating only one question and saving shows the error with focus on the missing answer; Clear on both and saving removes the rating; rating both shows it in the topic row.
+- Phone width (no sideways scrolling) and no console errors. Not checked yet: AXE and light mode.

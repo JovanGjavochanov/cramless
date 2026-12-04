@@ -125,17 +125,45 @@ describe('CourseStore', () => {
     expect(savedCourses()).toEqual(store.courses());
   });
 
-  it('updates one topic without touching the others', () => {
+  it('replaces one topic, keeping its id and the other topics', () => {
     const store = TestBed.inject(CourseStore);
     store.replaceAll(presetCourses());
     const before = store.byId('csci-3511');
 
-    store.updateTopic('csci-3511', 'db2-intro', { status: 'confident' });
+    store.replaceTopic('csci-3511', 'db2-intro', {
+      title: 'Intro',
+      estimatedHours: 2,
+      status: 'confident',
+    });
 
     const after = store.byId('csci-3511');
-    expect(after?.topics[0].status).toBe('confident');
+    expect(after?.topics[0]).toEqual({
+      id: 'db2-intro',
+      title: 'Intro',
+      estimatedHours: 2,
+      status: 'confident',
+    });
     expect(after?.topics[1]).toBe(before?.topics[1]);
     expect(before?.topics[0].status).toBe('not-started');
+  });
+
+  it('drops a cleared rating when replacing a topic (a merge would keep it)', () => {
+    const store = TestBed.inject(CourseStore);
+    store.replaceAll(presetCourses());
+    store.replaceTopic('csci-3511', 'db2-intro', {
+      title: 'Intro',
+      estimatedHours: 2,
+      status: 'learning',
+      assessment: { knowledge: 2, difficulty: 4 },
+    });
+
+    store.replaceTopic('csci-3511', 'db2-intro', {
+      title: 'Intro',
+      estimatedHours: 2,
+      status: 'learning',
+    });
+
+    expect(store.byId('csci-3511')?.topics[0].assessment).toBeUndefined();
   });
 
   it('exposes a read-only view', () => {

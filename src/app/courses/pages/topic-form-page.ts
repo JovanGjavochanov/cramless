@@ -3,13 +3,19 @@ import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { FieldErrors, showErrors } from '../../shared/forms/field-errors';
 import { CourseStore } from '../course-store';
-import { statusLabel, WORK_STATUSES } from '../course-summary';
+import { RatingInput } from '../../shared/rating-input';
+import {
+  DIFFICULTY_QUESTION,
+  KNOWLEDGE_QUESTION,
+  statusLabel,
+  WORK_STATUSES,
+} from '../course-summary';
 import { topicFormValue, topicFromForm, TopicFormValue, topicSchema } from '../forms/topic-form';
 
 /** Adds a topic (/courses/:id/topics/new) or edits one (/courses/:id/topics/:topicId/edit). */
 @Component({
   selector: 'app-topic-form-page',
-  imports: [FormRoot, FormField, FieldErrors, RouterLink],
+  imports: [FormRoot, FormField, FieldErrors, RouterLink, RatingInput],
   template: `
     @if (!course() || (topicId() && !existing())) {
       <h1>Not found</h1>
@@ -55,6 +61,33 @@ import { topicFormValue, topicFromForm, TopicFormValue, topicSchema } from '../f
           </select>
         </div>
 
+        <fieldset>
+          <legend>How do you feel about this topic? (optional)</legend>
+          <p class="hint">Answer both, or leave both empty.</p>
+          <div class="field">
+            <app-rating-input
+              [formField]="topicForm.knowledge"
+              [label]="knowledge.label"
+              [lowLabel]="knowledge.low"
+              [highLabel]="knowledge.high"
+              [clearable]="true"
+              describedBy="topic-knowledge-errors"
+            />
+            <app-field-errors id="topic-knowledge-errors" [state]="topicForm.knowledge()" />
+          </div>
+          <div class="field">
+            <app-rating-input
+              [formField]="topicForm.difficulty"
+              [label]="difficulty.label"
+              [lowLabel]="difficulty.low"
+              [highLabel]="difficulty.high"
+              [clearable]="true"
+              describedBy="topic-difficulty-errors"
+            />
+            <app-field-errors id="topic-difficulty-errors" [state]="topicForm.difficulty()" />
+          </div>
+        </fieldset>
+
         <div class="actions">
           <button type="submit">{{ existing() ? 'Save changes' : 'Add topic' }}</button>
           <a [routerLink]="['/courses', id()]">Cancel</a>
@@ -93,11 +126,13 @@ export class TopicFormPage {
   protected readonly statuses = WORK_STATUSES;
   protected readonly statusLabel = statusLabel;
   protected readonly showErrors = showErrors;
+  protected readonly knowledge = KNOWLEDGE_QUESTION;
+  protected readonly difficulty = DIFFICULTY_QUESTION;
 
   #save(value: TopicFormValue): void {
     const existing = this.existing();
     if (existing) {
-      this.#store.updateTopic(this.id(), existing.id, topicFromForm(value, existing));
+      this.#store.replaceTopic(this.id(), existing.id, topicFromForm(value));
     } else {
       this.#store.addTopic(this.id(), topicFromForm(value));
     }

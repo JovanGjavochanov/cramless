@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Topic } from '../../core/models';
-import { formatHours, statusLabel } from '../course-summary';
+import { assessmentSummary, formatHours, statusLabel } from '../course-summary';
 
 /**
  * One topic in a course's list. The selector puts the component on an <li>
@@ -16,6 +16,9 @@ import { formatHours, statusLabel } from '../course-summary';
     <span class="meta">
       {{ hours() }} ·
       <span [class]="'status ' + topic().status">{{ status() }}</span> ·
+      @if (assessment()) {
+        {{ assessment() }} ·
+      }
       <!-- The hidden words make the link "Edit JavaScript basics" for screen readers. -->
       <a [routerLink]="['/courses', courseId(), 'topics', topic().id, 'edit']"
         >Edit<span class="visually-hidden"> {{ topic().title }}</span></a
@@ -47,4 +50,5 @@ export class TopicRow {
 
   readonly hours = computed(() => formatHours(this.topic().estimatedHours));
   readonly status = computed(() => statusLabel(this.topic().status));
+  readonly assessment = computed(() => assessmentSummary(this.topic().assessment));
 }

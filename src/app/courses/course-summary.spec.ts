@@ -1,5 +1,11 @@
 import { Topic } from '../core/models';
-import { countByStatus, formatHours, statusLabel, totalTopicHours } from './course-summary';
+import {
+  assessmentSummary,
+  countByStatus,
+  formatHours,
+  statusLabel,
+  totalTopicHours,
+} from './course-summary';
 
 function topic(estimatedHours: number, status: Topic['status']): Topic {
   return { id: `t${estimatedHours}${status}`, title: 'A topic', estimatedHours, status };
@@ -36,5 +42,10 @@ describe('course summary helpers', () => {
     [0, '0 hours'],
   ])('writes %d as "%s"', (hours, text) => {
     expect(formatHours(hours)).toBe(text);
+  });
+
+  it('summarises a rating, and says nothing for an unrated topic', () => {
+    expect(assessmentSummary({ knowledge: 2, difficulty: 4 })).toBe('Know it 2/5 · Difficulty 4/5');
+    expect(assessmentSummary(undefined)).toBe('');
   });
 });

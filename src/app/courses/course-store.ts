@@ -57,10 +57,13 @@ export class CourseStore {
     return id;
   }
 
-  /** Changes some fields of one topic. Like `update`, it builds new objects. */
-  updateTopic(courseId: string, topicId: string, changes: Partial<Omit<Topic, 'id'>>): void {
+  /**
+   * Replaces one topic with the form's version, keeping its id. Not a merge
+   * like `update`: a merge would keep an old `assessment` after the user cleared it.
+   */
+  replaceTopic(courseId: string, topicId: string, topic: Omit<Topic, 'id'>): void {
     this.#updateTopics(courseId, (topics) =>
-      topics.map((topic) => (topic.id === topicId ? { ...topic, ...changes } : topic)),
+      topics.map((old) => (old.id === topicId ? { ...topic, id: topicId } : old)),
     );
   }
 

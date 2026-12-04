@@ -4,17 +4,36 @@ import { RouterLink } from '@angular/router';
 import { TopicRow } from '../components/topic-row';
 import { ProjectStore } from '../../projects/project-store';
 import { CourseStore } from '../course-store';
-import { formatHours, statusLabel, totalTopicHours } from '../course-summary';
+import { Course, Rating, SelfAssessment } from '../../core/models';
+import { RatingInput } from '../../shared/rating-input';
+import {
+  DIFFICULTY_QUESTION,
+  formatHours,
+  KNOWLEDGE_QUESTION,
+  statusLabel,
+  totalTopicHours,
+} from '../course-summary';
 
 /** One course: its facts, topics, projects and grading, with links to edit them. */
 @Component({
   selector: 'app-course-detail-page',
-  imports: [RouterLink, DatePipe, TopicRow],
+  imports: [RouterLink, DatePipe, TopicRow, RatingInput],
   template: `
     <a routerLink="/courses">← All courses</a>
 
+    @if (store.saveFailed()) {
+      <div class="alert" role="alert">
+        <p>
+          <strong>Your last change couldn't be saved.</strong> The browser's storage may be full.
+          It's shown here, but it will be lost when you close the tab.
+        </p>
+      </div>
+    }
+
     @if (course(); as course) {
-      <h1><span class="code">{{ course.code }}</span> {{ course.name }}</h1>
+      <h1>
+        <span class="code">{{ course.code }}</span> {{ course.name }}
+      </h1>
       <a [routerLink]="['/courses', course.id, 'edit']">Edit course</a>
 
       <dl class="facts">
@@ -42,6 +61,30 @@ import { formatHours, statusLabel, totalTopicHours } from '../course-summary';
         </div>
       </dl>
 
+      <section aria-labelledby="feel-title">
+        <h2 id="feel-title">How do you feel about this course?</h2>
+        <p class="hint">
+          The study plan will use this to decide where your time goes. It's saved as soon as you
+          choose.
+        </p>
+        <div class="ratings">
+          <app-rating-input
+            [label]="knowledge.label"
+            [lowLabel]="knowledge.low"
+            [highLabel]="knowledge.high"
+            [value]="course.assessment.knowledge"
+            (valueChange)="rate(course, 'knowledge', $event)"
+          />
+          <app-rating-input
+            [label]="difficulty.label"
+            [lowLabel]="difficulty.low"
+            [highLabel]="difficulty.high"
+            [value]="course.assessment.difficulty"
+            (valueChange)="rate(course, 'difficulty', $event)"
+          />
+        </div>
+      </section>
+
       <section aria-labelledby="topics-title">
         <h2 id="topics-title">Topics</h2>
         @if (course.topics.length > 0) {
@@ -64,8 +107,8 @@ import { formatHours, statusLabel, totalTopicHours } from '../course-summary';
               <li>
                 <span>{{ project.title }}</span>
                 <span class="meta">
-                  due {{ project.deadline | date: 'EEE d MMM' }} · {{ hours(project.estimatedHours) }}
-                  · {{ statusLabel(project.status) }} ·
+                  due {{ project.deadline | date: 'EEE d MMM' }} ·
+                  {{ hours(project.estimatedHours) }} · {{ statusLabel(project.status) }} ·
                   <a [routerLink]="['/courses', course.id, 'projects', project.id, 'edit']"
                     >Edit<span class="visually-hidden"> {{ project.title }}</span></a
                   >
@@ -117,6 +160,20 @@ import { formatHours, statusLabel, totalTopicHours } from '../course-summary';
       font-weight: 400;
       color: var(--text-muted);
     }
+    .hint {
+      color: var(--text-muted);
+    }
+    .ratings {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem 3rem;
+    }
+    .alert {
+      margin: 1rem 0;
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--danger);
+      border-radius: 0.5rem;
+    }
     .facts div {
       display: flex;
       gap: 0.5rem;
@@ -160,17 +217,27 @@ import { formatHours, statusLabel, totalTopicHours } from '../course-summary';
   `,
 })
 export class CourseDetailPage {
-  readonly #store = inject(CourseStore);
+  protected readonly store = inject(CourseStore);
   readonly #projects = inject(ProjectStore);
 
   /** The `:id` from the URL, passed in by the router (withComponentInputBinding). */
   readonly id = input.required<string>();
 
-  readonly course = computed(() => this.#store.byId(this.id()));
+  readonly course = computed(() => this.store.byId(this.id()));
   readonly totalHours = computed(() => formatHours(totalTopicHours(this.course()?.topics ?? [])));
   readonly pace = computed(() => formatHours(this.course()?.hoursPerDay ?? 0));
   readonly projects = computed(() => this.#projects.forCourse(this.id()));
 
   protected readonly hours = formatHours;
   protected readonly statusLabel = statusLabel;
+  protected readonly knowledge = KNOWLEDGE_QUESTION;
+  protected readonly difficulty = DIFFICULTY_QUESTION;
+
+  /** Saves one rating at once. A course is always rated, so null (cleared) is ignored. */
+  rate(course: Course, question: keyof SelfAssessment, value: Rating | null): void {
+    if (value === null) {
+      return;
+    }
+    this.store.update(course.id, { assessment: { ...course.assessment, [question]: value } });
+  }
 }

@@ -138,6 +138,25 @@ describe('form pages', () => {
     });
   });
 
+  describe('course ratings on the course page', () => {
+    it('saves a course rating as soon as a number is chosen', async () => {
+      await harness.navigateByUrl('/courses/csci-3511');
+      const knowledge = page().querySelectorAll<HTMLInputElement>(
+        'app-rating-input:first-of-type input[type="radio"]',
+      );
+
+      knowledge[4].click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(CourseStore).byId('csci-3511')?.assessment).toEqual({
+        knowledge: 5,
+        difficulty: 3,
+      });
+      const saved = JSON.parse(localStorage.getItem('cramless.v1.courses') ?? '[]');
+      expect(saved[1].assessment.knowledge).toBe(5);
+    });
+  });
+
   describe('topic form', () => {
     it('adds a topic to the course', async () => {
       await harness.navigateByUrl('/courses/csci-3511/topics/new');
@@ -169,6 +188,57 @@ describe('form pages', () => {
       await submit();
 
       expect(TestBed.inject(CourseStore).byId('csci-3511')?.topics[0].status).toBe('confident');
+    });
+
+    /** The five radios of the rating whose question is `question`. */
+    function ratingRadios(question: string): HTMLInputElement[] {
+      const fieldset = [...page().querySelectorAll('app-rating-input fieldset')].find(
+        (f) => f.querySelector('legend')?.textContent?.trim() === question,
+      );
+      return [...(fieldset?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [])];
+    }
+
+    it('saves a rating given on both questions', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/topics/db2-intro/edit');
+      ratingRadios('How well do you know it?')[1].click();
+      ratingRadios('How hard is it for you?')[3].click();
+
+      await submit();
+
+      expect(TestBed.inject(CourseStore).byId('csci-3511')?.topics[0].assessment).toEqual({
+        knowledge: 2,
+        difficulty: 4,
+      });
+      expect(page().textContent).toContain('Know it 2/5 · Difficulty 4/5'); // shown in the row
+    });
+
+    it('refuses half a rating and focuses the missing answer', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/topics/db2-intro/edit');
+      ratingRadios('How well do you know it?')[1].click();
+
+      await submit();
+
+      expect(errorsOf('topic-difficulty')).toBe('Answer this too, or clear the other rating.');
+      expect(document.activeElement).toBe(ratingRadios('How hard is it for you?')[0]);
+      expect(TestBed.inject(CourseStore).byId('csci-3511')?.topics[0].assessment).toBeUndefined();
+    });
+
+    it('removes a rating when both answers are cleared', async () => {
+      const store = TestBed.inject(CourseStore);
+      store.replaceTopic('csci-3511', 'db2-intro', {
+        title: 'Intro',
+        estimatedHours: 2,
+        status: 'learning',
+        assessment: { knowledge: 2, difficulty: 4 },
+      });
+      await harness.navigateByUrl('/courses/csci-3511/topics/db2-intro/edit');
+
+      for (const clear of [...page().querySelectorAll<HTMLButtonElement>('button.clear')]) {
+        clear.click();
+      }
+      await submit();
+
+      expect(store.byId('csci-3511')?.topics[0].assessment).toBeUndefined();
     });
 
     it('says so for an unknown topic', async () => {

@@ -93,6 +93,17 @@ export interface BusyDay {
   reason?: string;
 }
 
+/**
+ * When the user can study: their weekly free blocks and one-off busy days,
+ * plus the university's calendar (holidays, breaks, exam weeks), which comes
+ * from the preset and isn't edited by hand.
+ */
+export interface Availability {
+  blocks: AvailabilityBlock[];
+  busyDays: BusyDay[];
+  calendar: CalendarPeriod[];
+}
+
 export type CalendarPeriodKind = 'holiday' | 'break' | 'reading-week' | 'exam-period';
 
 /** A dated period from the academic calendar, e.g. the winter break. */

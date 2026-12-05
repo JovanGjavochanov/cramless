@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import presetFile from '../../../public/presets/uacs-cs-sem5.json';
+import { AvailabilityStore } from '../availability/availability-store';
 import { CourseStore } from '../courses/course-store';
 import { ProjectStore } from '../projects/project-store';
 import { OnboardingPanel, PRESET_URL } from './onboarding-panel';
@@ -61,6 +62,7 @@ describe('OnboardingPanel', () => {
 
     expect(TestBed.inject(CourseStore).courses()).toHaveLength(5);
     expect(TestBed.inject(ProjectStore).projects().map((p) => p.id)).toEqual(['ip-cramless']);
+    expect(TestBed.inject(AvailabilityStore).calendar()[0].name).toBe('St. Clement of Ohrid');
     expect(started).toBe(true);
   });
 

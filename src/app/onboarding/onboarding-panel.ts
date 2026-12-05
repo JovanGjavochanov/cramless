@@ -1,6 +1,7 @@
 // The first-run offer: start from the UACS preset. Shown on the course list while it's empty.
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, output } from '@angular/core';
+import { AvailabilityStore } from '../availability/availability-store';
 import { Preset } from '../core/models';
 import { CourseStore } from '../courses/course-store';
 import { parsePreset } from '../data/parse-preset';
@@ -79,6 +80,7 @@ function parsePresetOrThrow(data: unknown): Preset {
 export class OnboardingPanel {
   readonly #courses = inject(CourseStore);
   readonly #projects = inject(ProjectStore);
+  readonly #availability = inject(AvailabilityStore);
 
   /** Fetched as soon as the panel is shown; it's a small file. */
   readonly preset = httpResource<Preset>(() => PRESET_URL, { parse: parsePresetOrThrow });
@@ -93,9 +95,10 @@ export class OnboardingPanel {
   readonly started = output();
 
   start(preset: Preset): void {
-    // Courses and projects; the timetable and the calendar get their stores later.
+    // The timetable gets its store later, with the planner that needs it.
     this.#courses.replaceAll(preset.courses);
     this.#projects.replaceAll(preset.projects);
+    this.#availability.setCalendar(preset.calendar);
     this.started.emit();
   }
 }

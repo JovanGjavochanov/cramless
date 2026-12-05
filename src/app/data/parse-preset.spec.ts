@@ -1,5 +1,5 @@
 import presetFile from '../../../public/presets/uacs-cs-sem5.json';
-import { isIsoDate, isLocalTime, parsePreset } from './parse-preset';
+import { isIsoDate, isLocalTime, parseAvailability, parsePreset } from './parse-preset';
 
 /** A fresh copy of the real preset, so each test can break it in one place. */
 function copyPreset() {
@@ -154,5 +154,55 @@ describe('isLocalTime', () => {
     ['12:60', false],
   ])('%s → %s', (value, expected) => {
     expect(isLocalTime(value)).toBe(expected);
+  });
+});
+
+describe('parseAvailability', () => {
+  function availability(changes: Record<string, unknown>): unknown {
+    return {
+      blocks: [{ id: 'b1', weekday: 'tue', start: '18:00', end: '21:00' }],
+      busyDays: [{ date: '2026-12-31', reason: "New Year's Eve" }],
+      calendar: [{ name: 'Winter break', kind: 'break', start: '2026-12-25', end: '2027-01-08' }],
+      ...changes,
+    };
+  }
+
+  function errorsOfAvailability(data: unknown): string[] {
+    const result = parseAvailability(data);
+    return result.ok ? [] : result.errors;
+  }
+
+  it('accepts valid availability, with or without a reason for a busy day', () => {
+    expect(errorsOfAvailability(availability({}))).toEqual([]);
+    expect(errorsOfAvailability(availability({ busyDays: [{ date: '2026-12-31' }] }))).toEqual([]);
+  });
+
+  it('rejects overlapping blocks', () => {
+    const blocks = [
+      { id: 'b1', weekday: 'tue', start: '18:00', end: '21:00' },
+      { id: 'b2', weekday: 'tue', start: '20:00', end: '22:00' },
+    ];
+
+    expect(errorsOfAvailability(availability({ blocks }))).toEqual([
+      'blocks[0] and blocks[1] overlap (Tuesday 18:00–21:00, Tuesday 20:00–22:00)',
+    ]);
+  });
+
+  it('rejects a block past midnight and a weekday that does not exist', () => {
+    const blocks = [{ id: 'b1', weekday: 'tuesday', start: '23:00', end: '01:00' }];
+
+    expect(errorsOfAvailability(availability({ blocks }))).toEqual([
+      'blocks[0].weekday: expected one of mon, tue, wed, thu, fri, sat, sun',
+      "blocks[0]: end must be after start (a block can't run past midnight)",
+    ]);
+  });
+
+  it('rejects the same busy day twice and a blank reason', () => {
+    const busyDays = [{ date: '2026-12-31' }, { date: '2026-12-31', reason: ' ' }];
+
+    expect(errorsOfAvailability(availability({ busyDays }))).toEqual([
+      'busyDays[1].reason: expected a non-empty string',
+      'busyDays: "2026-12-31" is listed twice',
+    ]);
   });
 });

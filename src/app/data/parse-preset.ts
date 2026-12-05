@@ -11,6 +11,9 @@
 // Pure TypeScript with no Angular imports, so it can be unit-tested on its own.
 
 import {
+  Availability,
+  AvailabilityBlock,
+  BusyDay,
   CalendarPeriod,
   CalendarPeriodKind,
   ClassKind,
@@ -25,15 +28,14 @@ import {
   Rating,
   SelfAssessment,
   Topic,
-  Weekday,
   WorkStatus,
 } from '../core/models';
+import { blocksOverlap, describeBlock, WEEKDAYS } from '../availability/availability-rules';
 import { LIMITS } from '../core/limits';
 import { ParseResult } from '../core/parse-result';
 
 type JsonObject = Record<string, unknown>;
 
-const WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const RATINGS: readonly Rating[] = [1, 2, 3, 4, 5];
 const WORK_STATUSES: readonly WorkStatus[] = ['not-started', 'learning', 'confident'];
 const CLASS_KINDS: readonly ClassKind[] = ['lecture', 'exercises'];
@@ -85,6 +87,24 @@ export function parseProjects(data: unknown): ParseResult<Project[]> {
   const projects = readList({ projects: data }, 'projects', '', errors, parseProject);
   checkUniqueIds(projects, 'projects', errors);
   return errors.length === 0 ? { ok: true, value: projects } : { ok: false, errors };
+}
+
+/** Checks the saved availability (what AvailabilityStore keeps in storage). */
+export function parseAvailability(data: unknown): ParseResult<Availability> {
+  const errors: string[] = [];
+  const root = asObject(data, 'availability', errors);
+  if (root === null) {
+    return { ok: false, errors };
+  }
+  const availability: Availability = {
+    blocks: readList(root, 'blocks', '', errors, parseAvailabilityBlock),
+    busyDays: readList(root, 'busyDays', '', errors, parseBusyDay),
+    calendar: readList(root, 'calendar', '', errors, parseCalendarPeriod),
+  };
+  checkUniqueIds(availability.blocks, 'blocks', errors);
+  checkNoOverlaps(availability.blocks, errors);
+  checkUniqueDates(availability.busyDays, errors);
+  return errors.length === 0 ? { ok: true, value: availability } : { ok: false, errors };
 }
 
 // ---------------------------------------------------------------- formats
@@ -351,6 +371,38 @@ function parseClassMeeting(value: unknown, path: string, errors: string[]): Clas
   return meeting;
 }
 
+function parseAvailabilityBlock(
+  value: unknown,
+  path: string,
+  errors: string[],
+): AvailabilityBlock | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  const block: AvailabilityBlock = {
+    id: readString(obj, 'id', path, errors),
+    weekday: readOneOf(obj, 'weekday', path, errors, WEEKDAYS),
+    start: readTime(obj, 'start', path, errors),
+    end: readTime(obj, 'end', path, errors),
+  };
+  checkTimeOrder(block, path, errors);
+  return block;
+}
+
+function parseBusyDay(value: unknown, path: string, errors: string[]): BusyDay | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  const day: BusyDay = { date: readDate(obj, 'date', path, errors) };
+  // Optional: only read it when it's there.
+  if (obj['reason'] !== undefined) {
+    day.reason = readString(obj, 'reason', path, errors);
+  }
+  return day;
+}
+
 function parseCalendarPeriod(
   value: unknown,
   path: string,
@@ -385,6 +437,30 @@ function checkTimeOrder(
   // `<=` also rejects an empty block (start === end).
   if (block.start !== '' && block.end !== '' && block.end <= block.start) {
     errors.push(`${path}: end must be after start (a block can't run past midnight)`);
+  }
+}
+
+/** Two free blocks on the same day can't overlap, or the planner would count that time twice. */
+function checkNoOverlaps(blocks: AvailabilityBlock[], errors: string[]): void {
+  blocks.forEach((block, index) => {
+    // Compare each pair once: only with the blocks after this one.
+    blocks.slice(index + 1).forEach((other, offset) => {
+      if (blocksOverlap(block, other)) {
+        errors.push(
+          `blocks[${index}] and blocks[${index + 1 + offset}] overlap (${describeBlock(block)}, ${describeBlock(other)})`,
+        );
+      }
+    });
+  });
+}
+
+function checkUniqueDates(days: BusyDay[], errors: string[]): void {
+  const seen = new Set<string>();
+  for (const { date } of days) {
+    if (seen.has(date)) {
+      errors.push(`busyDays: "${date}" is listed twice`);
+    }
+    seen.add(date);
   }
 }
 

@@ -1,0 +1,233 @@
+// The rules of planner v1, one small case each. The week used is
+// Monday 7 – Sunday 13 December 2026, and "today" is Monday 7th.
+import {
+  Availability,
+  AvailabilityBlock,
+  BusyDay,
+  Course,
+  IsoDate,
+  Project,
+  WorkStatus,
+} from '../core/models';
+import { buildPlan, PlanInput } from './plan';
+
+const MONDAY = '2026-12-07';
+
+function course(
+  id: string,
+  exam: IsoDate | null,
+  topicHours: number[],
+  options: { hoursPerDay?: number; status?: WorkStatus } = {},
+): Course {
+  return {
+    id,
+    code: id.toUpperCase(),
+    name: `Course ${id}`,
+    ects: 6,
+    hoursPerDay: options.hoursPerDay ?? 4,
+    exam: exam === null ? null : { date: exam, start: '09:00' },
+    topics: topicHours.map((estimatedHours, index) => ({
+      id: `${id}-t${index + 1}`,
+      title: `Topic ${index + 1}`,
+      estimatedHours,
+      status: options.status ?? 'not-started',
+    })),
+    gradeComponents: [],
+    assessment: { knowledge: 3, difficulty: 3 },
+  };
+}
+
+function block(weekday: AvailabilityBlock['weekday'], start: string, end: string) {
+  return { id: `${weekday}-${start}`, weekday, start, end };
+}
+
+function input(
+  courses: Course[],
+  blocks: AvailabilityBlock[],
+  extra: { busyDays?: BusyDay[]; projects?: Project[] } = {},
+): PlanInput {
+  const availability: Availability = { blocks, busyDays: extra.busyDays ?? [], calendar: [] };
+  return { courses, projects: extra.projects ?? [], availability };
+}
+
+/** "2026-12-08 16:00 60 a-t1": one line per session, easy to read in a failing test. */
+function lines(plan: ReturnType<typeof buildPlan>): string[] {
+  return plan.sessions.map((s) => {
+    const what = s.target.kind === 'topic' ? s.target.topicId : s.target.projectId;
+    return `${s.date} ${s.start} ${s.minutes} ${what}`;
+  });
+}
+
+describe('buildPlan (v1: greedy, earliest deadline first)', () => {
+  it('splits a topic into 60-minute sessions inside a free block', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-10', [2])], [block('tue', '16:00', '19:00')]),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-08 16:00 60 a-t1', '2026-12-08 17:00 60 a-t1']);
+    expect(plan.unplaced).toEqual([]);
+  });
+
+  it('uses a 30-minute session when only 30–59 minutes of a block are left', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-20', [1])], [block('tue', '16:00', '16:45')]),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-08 16:00 30 a-t1', '2026-12-15 16:00 30 a-t1']);
+  });
+
+  it('leaves a block shorter than 30 minutes empty', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-20', [1])], [block('tue', '16:00', '16:20')]),
+      MONDAY,
+    );
+
+    expect(plan.sessions).toEqual([]);
+    expect(plan.unplaced).toEqual([
+      {
+        target: { kind: 'topic', courseId: 'a', topicId: 'a-t1' },
+        minutes: 60,
+        reason: 'out-of-time',
+      },
+    ]);
+  });
+
+  it('plans nothing on or after the exam day, and reports what is left', () => {
+    const plan = buildPlan(
+      input(
+        [course('a', '2026-12-08', [4])],
+        [block('mon', '10:00', '12:00'), block('tue', '10:00', '12:00')],
+      ),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-07 10:00 60 a-t1', '2026-12-07 11:00 60 a-t1']);
+    expect(plan.unplaced).toMatchObject([{ minutes: 120, reason: 'out-of-time' }]);
+  });
+
+  it('works on the earliest exam first', () => {
+    const plan = buildPlan(
+      input(
+        [course('late', '2026-12-20', [1]), course('soon', '2026-12-10', [1])],
+        [block('tue', '10:00', '11:00')],
+      ),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-08 10:00 60 soon-t1', '2026-12-15 10:00 60 late-t1']);
+  });
+
+  it("keeps to each course's hours a day and fills the rest with the next course", () => {
+    const plan = buildPlan(
+      input(
+        [
+          course('a', '2026-12-20', [3], { hoursPerDay: 1 }),
+          course('b', '2026-12-20', [2], { hoursPerDay: 2 }),
+        ],
+        [block('sat', '10:00', '14:00')],
+      ),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual([
+      '2026-12-12 10:00 60 a-t1',
+      '2026-12-12 11:00 60 b-t1',
+      '2026-12-12 12:00 60 b-t1',
+      '2026-12-19 10:00 60 a-t1',
+    ]);
+    expect(plan.unplaced).toMatchObject([{ minutes: 60, reason: 'out-of-time' }]);
+  });
+
+  it('skips busy days', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-20', [1])], [block('tue', '16:00', '17:00')], {
+        busyDays: [{ date: '2026-12-08', reason: 'Trip' }],
+      }),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-15 16:00 60 a-t1']);
+  });
+
+  it('skips topics the user is already confident in', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-20', [3], { status: 'confident' })], [block('tue', '16:00', '19:00')]),
+      MONDAY,
+    );
+
+    expect(plan.sessions).toEqual([]);
+    expect(plan.unplaced).toEqual([]);
+  });
+
+  it('reports the topics of a course without an exam date instead of guessing one', () => {
+    const plan = buildPlan(
+      input([course('a', null, [2])], [block('tue', '16:00', '19:00')]),
+      MONDAY,
+    );
+
+    expect(plan.sessions).toEqual([]);
+    expect(plan.unplaced).toEqual([
+      {
+        target: { kind: 'topic', courseId: 'a', topicId: 'a-t1' },
+        minutes: 120,
+        reason: 'no-exam-date',
+      },
+    ]);
+  });
+
+  it("plans a project before its deadline, sharing its course's hours a day", () => {
+    const project: Project = {
+      id: 'p1',
+      courseId: 'a',
+      title: 'Report',
+      deadline: '2026-12-10',
+      estimatedHours: 6,
+      status: 'learning',
+    };
+    const plan = buildPlan(
+      input(
+        [course('a', null, [], { hoursPerDay: 2 })],
+        [block('mon', '18:00', '22:00'), block('tue', '18:00', '22:00'), block('wed', '18:00', '22:00')],
+        { projects: [project] },
+      ),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual([
+      '2026-12-07 18:00 60 p1',
+      '2026-12-07 19:00 60 p1',
+      '2026-12-08 18:00 60 p1',
+      '2026-12-08 19:00 60 p1',
+      '2026-12-09 18:00 60 p1',
+      '2026-12-09 19:00 60 p1',
+    ]);
+    expect(plan.sessions[0].target).toEqual({ kind: 'project', projectId: 'p1' });
+  });
+
+  it('gives sessions unique ids, the planned status, and no pins', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-20', [3])], [block('tue', '16:00', '19:00')]),
+      MONDAY,
+    );
+
+    expect(new Set(plan.sessions.map((s) => s.id)).size).toBe(plan.sessions.length);
+    expect(plan.sessions.every((s) => s.status === 'planned' && !s.pinned)).toBe(true);
+  });
+
+  it('gives the same plan for the same input, and does not change the input', () => {
+    const data = input([course('a', '2026-12-20', [3])], [block('tue', '16:00', '19:00')]);
+    const copy = structuredClone(data);
+
+    expect(buildPlan(data, MONDAY)).toEqual(buildPlan(data, MONDAY));
+    expect(data).toEqual(copy);
+  });
+
+  it('plans nothing when there is no free time, and reports all the work', () => {
+    const plan = buildPlan(input([course('a', '2026-12-20', [2, 1])], []), MONDAY);
+
+    expect(plan.sessions).toEqual([]);
+    expect(plan.unplaced.map((u) => u.minutes)).toEqual([120, 60]);
+  });
+});

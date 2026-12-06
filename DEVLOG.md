@@ -297,3 +297,37 @@ Later the same day, the step that was actually planned for Dec 1.
 - On the course page with the keyboard only: arrow keys change the rating, and localStorage has the new value straight away. Tab moves from one question to the next.
 - In the topic form: rating only one question and saving shows the error with focus on the missing answer; Clear on both and saving removes the rating; rating both shows it in the topic row.
 - Phone width (no sideways scrolling) and no console errors. Not checked yet: AXE and light mode.
+
+## 2026-12-06: Planner v1 and what it gets wrong
+
+**Worked on**
+- `src/app/planner/plan.ts`: `buildPlan(input, today)`, the first version of the study planner. Pure TypeScript with no Angular imports: courses, projects and free time go in, study sessions come out, plus a list of the work that didn't fit and why (`no-exam-date` or `out-of-time`).
+- `src/app/planner/dates.ts`: day and time arithmetic on the app's date strings.
+- Tests first: 13 rule tests (`plan.spec.ts`), 6 tests on my real courses and week (`real-week.spec.ts`), and 13 date tests. 32 new, 229 in total. Nothing uses the planner in the UI yet; the week calendar comes on Dec 8.
+
+**How v1 works (greedy, earliest deadline first)**
+1. Every topic that isn't "confident", and every project, becomes a task with a deadline: the exam date or the project deadline. Work must be done by the day before, so nothing is planned on the day itself.
+2. Tasks are sorted by deadline.
+3. Day by day from today, each free block is filled from its start. Each session goes to the first unfinished task in deadline order whose course still has time left under its "hours a day". A course's projects share its hours a day.
+4. Sessions are 30 or 60 minutes. Busy days are skipped.
+
+**Decisions**
+- **A course without an exam date isn't planned and is reported instead.** Guessing a date would give a plan that looks fine but is built on nothing.
+- **Sessions come in half-hour steps.** My first test with a 45-minute block failed: the planner made a 45-minute session and then had a 15-minute piece left over that was too short to place. Rounding down to 30 fixed it, and since topic hours are in half hours, nothing tiny is ever left.
+- **Day maths is done in UTC**, so a daylight-saving change can't make "the next day" land on the wrong date.
+- **The real-data tests check rules, not exact sessions**: before the exam, inside a free block, never two at once, never over a course's hours a day, every minute either planned or reported. The exact plan will change in v2; these rules shouldn't.
+- The exam dates in the real-data test are stand-ins spread over the official exam week (18–25 January), because UACS hasn't announced them. The free time is my week as I described it in the plan, until I enter my real one on the Availability page.
+
+**Where v1 does something stupid** (run on the preset, my week and the stand-in exam dates, from today)
+1. **It finishes everything far too early.** Data Security is done on Dec 24 for an exam on Jan 18, and nothing at all is planned in the three weeks before the exams. It's the opposite of cramming, but just as bad: no revision in the days that matter, and I'd forget it all.
+2. **Weekends are 9 hours straight**, 11:00–20:00 with no break, because each course has a daily limit but the day as a whole doesn't.
+3. **Holidays are ignored.** Full study days are planned on Christmas (Dec 25), New Year and January 6–7, and the winter break doesn't give extra free time even though there are no classes.
+4. **With the preset as it is (no exam dates yet), only the project is planned.** All 162 hours of course work are reported as "no exam date". The UI will have to make that very obvious.
+5. **Today's sessions ignore the time**, so at 18:00 it still plans an 11:00 session for today.
+6. **The self-assessment, ECTS and "learning" status are ignored.** A topic I'm halfway through counts as much as one I haven't started.
+7. Internet Programming topics only start after the project deadline (Dec 27), because the project takes the course's 2 hours a day until then. Correct by the rules, but worth remembering.
+
+Tomorrow's step is to fix the worst of these with a test first. I think it's number 1.
+
+**Not checked**
+- Nothing in the browser today: the planner isn't shown anywhere yet.

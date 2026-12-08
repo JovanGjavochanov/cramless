@@ -116,6 +116,7 @@ import { filter, skip } from 'rxjs';
 export class App {
   readonly links = [
     { path: '/', label: 'Today' },
+    { path: '/week', label: 'Week' },
     { path: '/courses', label: 'Courses' },
     { path: '/availability', label: 'Availability' },
     { path: '/settings', label: 'Settings' },

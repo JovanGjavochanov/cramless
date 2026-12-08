@@ -58,6 +58,7 @@ describe('App shell', () => {
 
     expect(links).toEqual([
       ['Today', '/'],
+      ['Week', '/week'],
       ['Courses', '/courses'],
       ['Availability', '/availability'],
       ['Settings', '/settings'],

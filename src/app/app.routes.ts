@@ -11,6 +11,12 @@ export const routes: Routes = [
     loadComponent: () => import('./today/today-page').then((m) => m.TodayPage),
   },
   {
+    // ?week=2026-12-14 picks the week; it arrives as the page's `week` input.
+    path: 'week',
+    title: 'Week · Cramless',
+    loadComponent: () => import('./plan/pages/week-page').then((m) => m.WeekPage),
+  },
+  {
     path: 'courses',
     loadChildren: () => import('./courses/courses.routes').then((m) => m.coursesRoutes),
   },

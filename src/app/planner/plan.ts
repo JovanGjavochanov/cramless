@@ -12,13 +12,26 @@
 // 4. Sessions are 30 or 60 minutes: the time is rounded down to whole half
 //    hours, so a 45-minute gap gets 30 and the last 1–29 minutes of a block
 //    stay free. Topic hours come in half hours, so no tiny piece is left over.
+// 5. Work is spread out up to the deadline (fix for v1 failure #1, Dec 7):
+//    each morning, the work left for a course and deadline is divided by the
+//    study days left before that deadline, and that's the most the course gets
+//    today (its "pace"). Without this, a course with 4 hours a day was done
+//    weeks early, with nothing in the days before the exam.
 //
 // It's deliberately simple. Its known failures are listed in DEVLOG.md
 // (2026-12-06), and planner v2 will fix them with tests for each.
 //
 // Pure TypeScript with no Angular imports: the same input always gives the same
 // plan, and the input is never changed.
-import { Availability, Course, IsoDate, Project, SessionTarget, StudySession } from '../core/models';
+import {
+  Availability,
+  AvailabilityBlock,
+  Course,
+  IsoDate,
+  Project,
+  SessionTarget,
+  StudySession,
+} from '../core/models';
 import { addDays, minutesOfDay, timeAfter, weekdayOf } from './dates';
 
 export interface PlanInput {
@@ -93,26 +106,22 @@ export function buildPlan(input: PlanInput, today: IsoDate): Plan {
 
   const sessions: StudySession[] = [];
   const lastDeadline = tasks.reduce((last, t) => (t.deadline > last ? t.deadline : last), today);
-  const busy = new Set(input.availability.busyDays.map((day) => day.date));
+  const days = studyDays(input.availability, today, lastDeadline);
   const dailyLimit = new Map(input.courses.map((c) => [c.id, c.hoursPerDay * 60]));
 
-  for (let date = today; date < lastDeadline; date = addDays(date, 1)) {
-    if (busy.has(date)) {
-      continue;
-    }
-    const weekday = weekdayOf(date);
-    const blocks = input.availability.blocks
-      .filter((block) => block.weekday === weekday)
-      .sort((a, b) => a.start.localeCompare(b.start));
+  for (const [index, { date, blocks }] of days.entries()) {
     // Minutes each course has used today, for its "hours a day" limit.
     const usedToday = new Map<string, number>();
+    const pace = todaysPace(tasks, days.slice(index));
+    // Minutes each course and deadline has used today, for its pace.
+    const pacedToday = new Map<string, number>();
 
     for (const block of blocks) {
       let start = block.start;
       let free = minutesOfDay(block.end) - minutesOfDay(block.start);
 
       while (free >= STEP) {
-        const pick = pickTask(tasks, date, free, usedToday, dailyLimit);
+        const pick = pickTask(tasks, date, free, usedToday, dailyLimit, pace, pacedToday);
         if (pick === null) {
           break; // nothing fits in what's left of this block
         }
@@ -128,6 +137,7 @@ export function buildPlan(input: PlanInput, today: IsoDate): Plan {
         });
         task.remaining -= minutes;
         usedToday.set(task.courseId, (usedToday.get(task.courseId) ?? 0) + minutes);
+        pacedToday.set(paceKey(task), (pacedToday.get(paceKey(task)) ?? 0) + minutes);
         start = timeAfter(start, minutes);
         free -= minutes;
       }
@@ -142,6 +152,55 @@ export function buildPlan(input: PlanInput, today: IsoDate): Plan {
   return { sessions, unplaced };
 }
 
+/** A day from today up to the last deadline that has room for at least one session. */
+interface StudyDay {
+  date: IsoDate;
+  /** That weekday's free blocks, in start order. */
+  blocks: AvailabilityBlock[];
+}
+
+/** The days in [from, until) that aren't busy and have a block of at least STEP minutes. */
+function studyDays(availability: Availability, from: IsoDate, until: IsoDate): StudyDay[] {
+  const busy = new Set(availability.busyDays.map((day) => day.date));
+  const days: StudyDay[] = [];
+  for (let date = from; date < until; date = addDays(date, 1)) {
+    const weekday = weekdayOf(date);
+    const blocks = availability.blocks
+      .filter((b) => b.weekday === weekday && minutesOfDay(b.end) - minutesOfDay(b.start) >= STEP)
+      .sort((a, b) => a.start.localeCompare(b.start));
+    if (!busy.has(date) && blocks.length > 0) {
+      days.push({ date, blocks });
+    }
+  }
+  return days;
+}
+
+/** Tasks of one course with the same deadline share a pace: a course's topics, or one project. */
+function paceKey(task: Task): string {
+  return `${task.courseId} ${task.deadline}`;
+}
+
+/**
+ * The most minutes each course and deadline may get today: the work it has left
+ * divided by the study days left before its deadline (today included), rounded
+ * up to whole half hours. `daysAhead` starts with today.
+ */
+function todaysPace(tasks: readonly Task[], daysAhead: readonly StudyDay[]): Map<string, number> {
+  const left = new Map<string, { minutes: number; deadline: IsoDate }>();
+  for (const task of tasks) {
+    const key = paceKey(task);
+    const minutes = (left.get(key)?.minutes ?? 0) + task.remaining;
+    left.set(key, { minutes, deadline: task.deadline });
+  }
+  const pace = new Map<string, number>();
+  for (const [key, { minutes, deadline }] of left) {
+    const daysLeft = daysAhead.filter((day) => day.date < deadline).length;
+    // daysLeft is 0 only once the deadline has passed, and then pickTask skips the task anyway.
+    pace.set(key, daysLeft === 0 ? 0 : Math.ceil(minutes / daysLeft / STEP) * STEP);
+  }
+  return pace;
+}
+
 /**
  * The first task, in deadline order, that can get a session now, and how long
  * that session is. Null when none can.
@@ -152,6 +211,8 @@ function pickTask(
   free: number,
   usedToday: ReadonlyMap<string, number>,
   dailyLimit: ReadonlyMap<string, number>,
+  pace: ReadonlyMap<string, number>,
+  pacedToday: ReadonlyMap<string, number>,
 ): { task: Task; minutes: number } | null {
   for (const task of tasks) {
     if (task.remaining <= 0 || date >= task.deadline) {
@@ -160,7 +221,8 @@ function pickTask(
     // A project whose course isn't in the input has no daily limit.
     const limit = dailyLimit.get(task.courseId) ?? Infinity;
     const limitLeft = limit - (usedToday.get(task.courseId) ?? 0);
-    const fits = Math.min(MAX_SESSION, task.remaining, free, limitLeft);
+    const paceLeft = (pace.get(paceKey(task)) ?? 0) - (pacedToday.get(paceKey(task)) ?? 0);
+    const fits = Math.min(MAX_SESSION, task.remaining, free, limitLeft, paceLeft);
     // Round down to whole half hours: 45 → 30, 20 → 0 (no session).
     const minutes = Math.floor(fits / STEP) * STEP;
     if (minutes > 0) {

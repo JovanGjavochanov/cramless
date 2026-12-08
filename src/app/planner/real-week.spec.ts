@@ -12,7 +12,7 @@ import presetFile from '../../../public/presets/uacs-cs-sem5.json';
 import { AvailabilityBlock, Course, StudySession } from '../core/models';
 import { parsePreset } from '../data/parse-preset';
 import { blockMinutes } from '../availability/availability-rules';
-import { weekdayOf } from './dates';
+import { addDays, weekdayOf } from './dates';
 import { buildPlan, Plan, PlanInput } from './plan';
 
 const TODAY = '2026-12-06';
@@ -120,6 +120,18 @@ describe('planner v1 on my real courses and week', () => {
     const left = plan.unplaced.reduce((sum, u) => sum + u.minutes, 0);
 
     expect(planned + left).toBe(topicMinutes + projectMinutes);
+  });
+
+  // v1 failure #1: Data Security was finished on Dec 24 for a Jan 18 exam.
+  it('keeps every course going into the week before its exam', () => {
+    for (const course of data.courses) {
+      const exam = EXAM_DATES[course.id];
+      const days = plan.sessions
+        .filter((s) => s.target.kind === 'topic' && s.target.courseId === course.id)
+        .map((s) => s.date);
+      const last = days.reduce((a, b) => (b > a ? b : a), '');
+      expect(last >= addDays(exam, -7), `${course.id}: last session ${last}`).toBe(true);
+    }
   });
 
   it('uses only 30- to 60-minute sessions', () => {

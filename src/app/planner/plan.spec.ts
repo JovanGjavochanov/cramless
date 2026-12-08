@@ -58,7 +58,7 @@ function lines(plan: ReturnType<typeof buildPlan>): string[] {
   });
 }
 
-describe('buildPlan (v1: greedy, earliest deadline first)', () => {
+describe('buildPlan (v1: greedy, earliest deadline first, paced)', () => {
   it('splits a topic into 60-minute sessions inside a free block', () => {
     const plan = buildPlan(
       input([course('a', '2026-12-10', [2])], [block('tue', '16:00', '19:00')]),
@@ -107,6 +107,25 @@ describe('buildPlan (v1: greedy, earliest deadline first)', () => {
     expect(plan.unplaced).toMatchObject([{ minutes: 120, reason: 'out-of-time' }]);
   });
 
+  // v1 failure #1 (DEVLOG 2026-12-06): it did all four hours on the first
+  // Tuesday and nothing in the two weeks before the exam.
+  it("spreads a course's work evenly over the days before its exam", () => {
+    const plan = buildPlan(
+      input(
+        [course('a', '2026-12-21', [2, 2])],
+        [block('tue', '16:00', '20:00'), block('thu', '16:00', '20:00')],
+      ),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual([
+      '2026-12-08 16:00 60 a-t1',
+      '2026-12-10 16:00 60 a-t1',
+      '2026-12-15 16:00 60 a-t2',
+      '2026-12-17 16:00 60 a-t2',
+    ]);
+  });
+
   it('works on the earliest exam first', () => {
     const plan = buildPlan(
       input(
@@ -122,9 +141,10 @@ describe('buildPlan (v1: greedy, earliest deadline first)', () => {
   it("keeps to each course's hours a day and fills the rest with the next course", () => {
     const plan = buildPlan(
       input(
+        // One Saturday before the exams, so only "hours a day" limits them, not the pace.
         [
-          course('a', '2026-12-20', [3], { hoursPerDay: 1 }),
-          course('b', '2026-12-20', [2], { hoursPerDay: 2 }),
+          course('a', '2026-12-14', [3], { hoursPerDay: 1 }),
+          course('b', '2026-12-14', [2], { hoursPerDay: 2 }),
         ],
         [block('sat', '10:00', '14:00')],
       ),
@@ -135,9 +155,8 @@ describe('buildPlan (v1: greedy, earliest deadline first)', () => {
       '2026-12-12 10:00 60 a-t1',
       '2026-12-12 11:00 60 b-t1',
       '2026-12-12 12:00 60 b-t1',
-      '2026-12-19 10:00 60 a-t1',
     ]);
-    expect(plan.unplaced).toMatchObject([{ minutes: 60, reason: 'out-of-time' }]);
+    expect(plan.unplaced).toMatchObject([{ minutes: 120, reason: 'out-of-time' }]);
   });
 
   it('skips busy days', () => {

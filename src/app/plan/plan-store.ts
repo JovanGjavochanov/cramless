@@ -1,14 +1,23 @@
-// The study plan, for every page that shows it. For now it's computed from the
-// courses, projects and availability, so it changes as soon as they do and is
-// never saved. (Marking sessions done or missed comes next, and needs saving.)
-import { computed, inject, Service } from '@angular/core';
+// The study plan, for every page that shows it.
+//
+// Until the user marks a session, the plan is computed fresh from the courses,
+// projects and availability. Marking one saves the whole plan with the mark,
+// and from then on the planner gets the saved sessions back: they stay where
+// they are, and only work that isn't covered (a missed session's, or a new
+// course's) is planned around them. That's what keeps a missed session from
+// moving every other day.
+import { computed, inject, Service, signal } from '@angular/core';
 import { AvailabilityStore } from '../availability/availability-store';
 import { IsoDate, SessionTarget, StudySession } from '../core/models';
+import { StorageService } from '../core/storage';
 import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
+import { parseSessions } from '../data/parse-preset';
 import { buildPlan } from '../planner/plan';
 import { ProjectStore } from '../projects/project-store';
 import { SessionLabel, sessionLabel } from './session-label';
+
+const STORAGE_KEY = 'plan';
 
 /** Work the planner couldn't place, added up for a warning. */
 export interface UnplacedSummary {
@@ -24,8 +33,14 @@ export class PlanStore {
   readonly #courses = inject(CourseStore);
   readonly #projects = inject(ProjectStore);
   readonly #availability = inject(AvailabilityStore);
+  readonly #storage = inject(StorageService);
 
   readonly today = inject(TODAY);
+
+  readonly #saved = this.#storage.read(STORAGE_KEY, parseSessions);
+  /** The saved plan; empty until the first session is marked. */
+  readonly #sessions = signal<StudySession[]>(this.#saved.status === 'ok' ? this.#saved.value : []);
+  readonly #saveFailed = signal(false);
 
   /**
    * True when some saved data couldn't be read, so the plan was built without
@@ -35,7 +50,11 @@ export class PlanStore {
     this.#courses.loadStatus,
     this.#projects.loadStatus,
     this.#availability.loadStatus,
+    this.#saved.status,
   ].includes('corrupt');
+
+  /** True when the last mark couldn't be saved, so the page can warn. */
+  readonly saveFailed = this.#saveFailed.asReadonly();
 
   readonly plan = computed(() =>
     buildPlan(
@@ -49,8 +68,19 @@ export class PlanStore {
         },
       },
       this.today,
+      this.#sessions(),
     ),
   );
+
+  /**
+   * Marks a session done or missed. The whole current plan is saved with the
+   * mark, so the next plan keeps every other session where it is.
+   */
+  mark(id: string, status: 'done' | 'missed'): void {
+    const next = this.plan().sessions.map((s) => (s.id === id ? { ...s, status } : s));
+    this.#sessions.set(next);
+    this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, next));
+  }
 
   /** The sessions of each day, in time order (the planner makes them in that order). */
   readonly #byDate = computed(() => {

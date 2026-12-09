@@ -27,6 +27,9 @@ import {
   Project,
   Rating,
   SelfAssessment,
+  SessionStatus,
+  SessionTarget,
+  StudySession,
   Topic,
   WorkStatus,
 } from '../core/models';
@@ -39,6 +42,8 @@ type JsonObject = Record<string, unknown>;
 const RATINGS: readonly Rating[] = [1, 2, 3, 4, 5];
 const WORK_STATUSES: readonly WorkStatus[] = ['not-started', 'learning', 'confident'];
 const CLASS_KINDS: readonly ClassKind[] = ['lecture', 'exercises'];
+const SESSION_STATUSES: readonly SessionStatus[] = ['planned', 'done', 'missed'];
+const TARGET_KINDS: readonly SessionTarget['kind'][] = ['topic', 'project'];
 const PERIOD_KINDS: readonly CalendarPeriodKind[] = [
   'holiday',
   'break',
@@ -105,6 +110,14 @@ export function parseAvailability(data: unknown): ParseResult<Availability> {
   checkNoOverlaps(availability.blocks, errors);
   checkUniqueDates(availability.busyDays, errors);
   return errors.length === 0 ? { ok: true, value: availability } : { ok: false, errors };
+}
+
+/** Checks the saved plan (what PlanStore keeps): its sessions, with what was done or missed. */
+export function parseSessions(data: unknown): ParseResult<StudySession[]> {
+  const errors: string[] = [];
+  const sessions = readList({ sessions: data }, 'sessions', '', errors, parseSession);
+  checkUniqueIds(sessions, 'sessions', errors);
+  return errors.length === 0 ? { ok: true, value: sessions } : { ok: false, errors };
 }
 
 // ---------------------------------------------------------------- formats
@@ -353,6 +366,41 @@ function parseProject(value: unknown, path: string, errors: string[]): Project |
     ),
     status: readOneOf(obj, 'status', path, errors, WORK_STATUSES),
   };
+}
+
+function parseSession(value: unknown, path: string, errors: string[]): StudySession | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  const target = parseSessionTarget(obj['target'], at(path, 'target'), errors);
+  if (typeof obj['pinned'] !== 'boolean') {
+    errors.push(`${at(path, 'pinned')}: expected true or false`);
+  }
+  return {
+    id: readString(obj, 'id', path, errors),
+    target: target ?? { kind: 'project', projectId: '' },
+    date: readDate(obj, 'date', path, errors),
+    start: readTime(obj, 'start', path, errors),
+    minutes: readNumber(obj, 'minutes', path, errors, 1, 24 * 60),
+    status: readOneOf(obj, 'status', path, errors, SESSION_STATUSES),
+    pinned: obj['pinned'] === true,
+  };
+}
+
+function parseSessionTarget(value: unknown, path: string, errors: string[]): SessionTarget | null {
+  const obj = asObject(value, path, errors);
+  if (obj === null) {
+    return null;
+  }
+  // The discriminant decides which other fields must be there.
+  return readOneOf(obj, 'kind', path, errors, TARGET_KINDS) === 'topic'
+    ? {
+        kind: 'topic',
+        courseId: readString(obj, 'courseId', path, errors),
+        topicId: readString(obj, 'topicId', path, errors),
+      }
+    : { kind: 'project', projectId: readString(obj, 'projectId', path, errors) };
 }
 
 function parseClassMeeting(value: unknown, path: string, errors: string[]): ClassMeeting | null {

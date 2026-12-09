@@ -17,6 +17,11 @@
 //    study days left before that deadline, and that's the most the course gets
 //    today (its "pace"). Without this, a course with 4 hours a day was done
 //    weeks early, with nothing in the days before the exam.
+// 6. Re-planning (Dec 9): the sessions already in the plan can be passed in.
+//    They stay exactly where they are, so marking one session missed never
+//    moves another. Done and planned sessions count as covering their work;
+//    missed ones don't, so their work is left over. Only that left-over work is
+//    planned, in the free time around the sessions that are kept.
 //
 // It's deliberately simple. Its known failures are listed in DEVLOG.md
 // (2026-12-06), and planner v2 will fix them with tests for each.
@@ -71,7 +76,15 @@ interface Task {
   remaining: number;
 }
 
-export function buildPlan(input: PlanInput, today: IsoDate): Plan {
+/**
+ * The plan from `today` on. `existing` is the plan so far, with what the user
+ * marked done or missed; leave it out for a plan from scratch.
+ */
+export function buildPlan(
+  input: PlanInput,
+  today: IsoDate,
+  existing: readonly StudySession[] = [],
+): Plan {
   const unplaced: UnplacedWork[] = [];
   const tasks: Task[] = [];
 
@@ -104,42 +117,75 @@ export function buildPlan(input: PlanInput, today: IsoDate): Plan {
   // input order (courses, then their topics, then projects).
   tasks.sort((a, b) => a.deadline.localeCompare(b.deadline));
 
+  // Step 6: keep the sessions already in the plan, and take their work off.
+  const taskOf = new Map(tasks.map((task) => [targetKey(task.target), task]));
+  const kept = existing.filter((s) =>
+    // A planned session only stays while its work is still to do; one that was
+    // done or missed is history, kept as long as its topic or project exists.
+    s.status === 'planned' ? taskOf.has(targetKey(s.target)) : targetExists(s.target, input),
+  );
+  // Per date: the time the kept sessions take, and the minutes each course already has.
+  const taken = new Map<IsoDate, { start: number; end: number }[]>();
+  const usedByDate = new Map<IsoDate, Map<string, number>>();
+  for (const session of kept) {
+    const start = minutesOfDay(session.start);
+    taken.set(session.date, [
+      ...(taken.get(session.date) ?? []),
+      { start, end: start + session.minutes },
+    ]);
+    if (session.status === 'missed') {
+      continue; // its work wasn't done, so it stays in `remaining`
+    }
+    const task = taskOf.get(targetKey(session.target));
+    if (task !== undefined) {
+      task.remaining = Math.max(0, task.remaining - session.minutes);
+    }
+    const courseId = courseOf(session.target, input);
+    const used = usedByDate.get(session.date) ?? new Map<string, number>();
+    used.set(courseId, (used.get(courseId) ?? 0) + session.minutes);
+    usedByDate.set(session.date, used);
+  }
+
   const sessions: StudySession[] = [];
   const lastDeadline = tasks.reduce((last, t) => (t.deadline > last ? t.deadline : last), today);
   const days = studyDays(input.availability, today, lastDeadline);
   const dailyLimit = new Map(input.courses.map((c) => [c.id, c.hoursPerDay * 60]));
 
   for (const [index, { date, blocks }] of days.entries()) {
-    // Minutes each course has used today, for its "hours a day" limit.
-    const usedToday = new Map<string, number>();
+    // Minutes each course has used today, for its "hours a day" limit. Kept
+    // sessions count: the limit is about the user's day, not about this run.
+    const usedToday = new Map(usedByDate.get(date));
     const pace = todaysPace(tasks, days.slice(index));
-    // Minutes each course and deadline has used today, for its pace.
+    // Minutes each course and deadline got today from this run, for its pace.
+    // Kept sessions don't count here, or left-over work could never be placed.
     const pacedToday = new Map<string, number>();
 
     for (const block of blocks) {
-      let start = block.start;
-      let free = minutesOfDay(block.end) - minutesOfDay(block.start);
+      for (const gap of freeGaps(block, taken.get(date) ?? [])) {
+        let start = timeAfter('00:00', gap.start);
+        let free = gap.end - gap.start;
 
-      while (free >= STEP) {
-        const pick = pickTask(tasks, date, free, usedToday, dailyLimit, pace, pacedToday);
-        if (pick === null) {
-          break; // nothing fits in what's left of this block
+        while (free >= STEP) {
+          const pick = pickTask(tasks, date, free, usedToday, dailyLimit, pace, pacedToday);
+          if (pick === null) {
+            break; // nothing fits in what's left of this gap
+          }
+          const { task, minutes } = pick;
+          sessions.push({
+            id: `${date}-${start}`, // no two sessions start at the same time, so this is unique
+            target: task.target,
+            date,
+            start,
+            minutes,
+            status: 'planned',
+            pinned: false,
+          });
+          task.remaining -= minutes;
+          usedToday.set(task.courseId, (usedToday.get(task.courseId) ?? 0) + minutes);
+          pacedToday.set(paceKey(task), (pacedToday.get(paceKey(task)) ?? 0) + minutes);
+          start = timeAfter(start, minutes);
+          free -= minutes;
         }
-        const { task, minutes } = pick;
-        sessions.push({
-          id: `${date}-${start}`, // one session per start time, so this is unique
-          target: task.target,
-          date,
-          start,
-          minutes,
-          status: 'planned',
-          pinned: false,
-        });
-        task.remaining -= minutes;
-        usedToday.set(task.courseId, (usedToday.get(task.courseId) ?? 0) + minutes);
-        pacedToday.set(paceKey(task), (pacedToday.get(paceKey(task)) ?? 0) + minutes);
-        start = timeAfter(start, minutes);
-        free -= minutes;
       }
     }
   }
@@ -149,7 +195,61 @@ export function buildPlan(input: PlanInput, today: IsoDate): Plan {
       unplaced.push({ target: task.target, minutes: task.remaining, reason: 'out-of-time' });
     }
   }
-  return { sessions, unplaced };
+  // Kept and new sessions together, in time order ("HH:MM" sorts as text).
+  const all = [...kept, ...sessions].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start),
+  );
+  return { sessions: all, unplaced };
+}
+
+/** One string per topic or project, to match sessions with their task. */
+function targetKey(target: SessionTarget): string {
+  return target.kind === 'topic'
+    ? `topic ${target.courseId} ${target.topicId}`
+    : `project ${target.projectId}`;
+}
+
+function targetExists(target: SessionTarget, input: PlanInput): boolean {
+  if (target.kind === 'topic') {
+    const course = input.courses.find((c) => c.id === target.courseId);
+    return course?.topics.some((t) => t.id === target.topicId) ?? false;
+  }
+  return input.projects.some((p) => p.id === target.projectId);
+}
+
+/** The course a session's work belongs to, for "hours a day" ('' for an unknown project). */
+function courseOf(target: SessionTarget, input: PlanInput): string {
+  if (target.kind === 'topic') {
+    return target.courseId;
+  }
+  return input.projects.find((p) => p.id === target.projectId)?.courseId ?? '';
+}
+
+/**
+ * The parts of a block that no kept session takes, in minutes since midnight.
+ * E.g. a 16:00–20:00 block with a session at 17:00–18:00 has two gaps:
+ * 16:00–17:00 and 18:00–20:00.
+ */
+function freeGaps(
+  block: AvailabilityBlock,
+  taken: readonly { start: number; end: number }[],
+): { start: number; end: number }[] {
+  const gaps: { start: number; end: number }[] = [];
+  let from = minutesOfDay(block.start);
+  const end = minutesOfDay(block.end);
+  for (const t of [...taken].sort((a, b) => a.start - b.start)) {
+    if (t.end <= from || t.start >= end) {
+      continue; // not inside what's left of this block
+    }
+    if (t.start > from) {
+      gaps.push({ start: from, end: t.start });
+    }
+    from = Math.max(from, t.end);
+  }
+  if (from < end) {
+    gaps.push({ start: from, end });
+  }
+  return gaps;
 }
 
 /** A day from today up to the last deadline that has room for at least one session. */

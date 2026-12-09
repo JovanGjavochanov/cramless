@@ -1,16 +1,53 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, ElementRef, input, output, viewChild } from '@angular/core';
 import { StudySession } from '../../core/models';
 import { timeAfter } from '../../planner/dates';
 import { SessionLabel } from '../session-label';
 
-/** One study session in the calendar: when, which course, and what to work on. */
+/** What the user said about a session. */
+export type SessionMark = 'done' | 'missed';
+
+/** One study session in the calendar: when, which course, what to work on, and how it went. */
 @Component({
   selector: 'app-session-card',
   template: `
-    <article class="card" [class.project]="label().kind === 'Project'">
+    <!-- tabindex="-1": focus can be moved here after marking, when the buttons are gone. -->
+    <article
+      #card
+      tabindex="-1"
+      class="card"
+      [class.project]="label().kind === 'Project'"
+      [class.marked]="session().status !== 'planned'"
+    >
       <p class="time">{{ session().start }}–{{ end() }}</p>
       <h3>{{ label().title }}</h3>
       <p class="meta">{{ label().course }} · {{ label().kind }} · {{ session().minutes }} min</p>
+      @switch (session().status) {
+        @case ('done') {
+          <p class="status">✓ Done</p>
+        }
+        @case ('missed') {
+          <p class="status">✗ Missed</p>
+        }
+        @default {
+          @if (markable()) {
+            <!-- The names repeat the topic and time, since a day can have several
+                 "Done" buttons; they start with the visible word (WCAG label in name). -->
+            <div class="actions">
+              <button type="button" [attr.aria-label]="'Done: ' + what()" (click)="mark('done')">
+                Done
+              </button>
+              <button
+                type="button"
+                class="secondary"
+                [attr.aria-label]="'Missed: ' + what()"
+                (click)="mark('missed')"
+              >
+                Missed
+              </button>
+            </div>
+          }
+        }
+      }
     </article>
   `,
   styles: `
@@ -25,6 +62,11 @@ import { SessionLabel } from '../session-label';
     .card.project {
       border-left-style: dashed;
     }
+    /* Marked sessions step back; the ✓/✗ text says why, not the colour. */
+    .card.marked {
+      border-left-color: var(--border);
+      background: transparent;
+    }
     p,
     h3 {
       margin: 0;
@@ -38,18 +80,50 @@ import { SessionLabel } from '../session-label';
       overflow-wrap: break-word;
     }
     .time,
-    .meta {
+    .meta,
+    .status {
       font-size: 0.8125rem;
       color: var(--text-muted);
     }
     .time {
       font-variant-numeric: tabular-nums;
     }
+    .status {
+      font-weight: 700;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.375rem;
+    }
+    .actions button {
+      padding: 0.25rem 0.625rem; /* still over 24px tall, the WCAG target size */
+      font-size: 0.875rem;
+    }
+    .actions .secondary {
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--text-muted); /* over 3:1, so the button's edge can be seen */
+    }
   `,
 })
 export class SessionCard {
   readonly session = input.required<StudySession>();
   readonly label = input.required<SessionLabel>();
+  /** Whether it can be marked yet: only today's and past sessions can. */
+  readonly markable = input(false);
+
+  readonly marked = output<SessionMark>();
+
+  private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
 
   protected readonly end = computed(() => timeAfter(this.session().start, this.session().minutes));
+  protected readonly what = computed(() => `${this.label().title}, ${this.session().start}`);
+
+  protected mark(status: SessionMark): void {
+    this.marked.emit(status);
+    // The button that had focus disappears once the mark is shown; keep focus on this session.
+    this.card().nativeElement.focus();
+  }
 }

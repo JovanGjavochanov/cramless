@@ -12,7 +12,7 @@ import presetFile from '../../../public/presets/uacs-cs-sem5.json';
 import { AvailabilityBlock, Course, StudySession } from '../core/models';
 import { parsePreset } from '../data/parse-preset';
 import { blockMinutes } from '../availability/availability-rules';
-import { addDays, weekdayOf } from './dates';
+import { addDays, timeAfter, weekdayOf } from './dates';
 import { buildPlan, Plan, PlanInput } from './plan';
 
 const TODAY = '2026-12-06';
@@ -131,6 +131,26 @@ describe('planner v1 on my real courses and week', () => {
         .map((s) => s.date);
       const last = days.reduce((a, b) => (b > a ? b : a), '');
       expect(last >= addDays(exam, -7), `${course.id}: last session ${last}`).toBe(true);
+    }
+  });
+
+  it('re-plans a missed day without moving anything else or overlapping', () => {
+    const firstDay = plan.sessions[0].date;
+    const marked = plan.sessions.map((s) =>
+      s.date === firstDay ? { ...s, status: 'missed' as const } : s,
+    );
+
+    const again = buildPlan(data, addDays(firstDay, 1), marked);
+
+    for (const before of marked) {
+      expect(again.sessions).toContainEqual(before);
+    }
+    // No two sessions on the same day overlap (sorted by start, each ends before the next starts).
+    for (const [i, s] of again.sessions.entries()) {
+      const next = again.sessions[i + 1];
+      if (next?.date === s.date) {
+        expect(timeAfter(s.start, s.minutes) <= next.start, `${s.date} ${s.start}`).toBe(true);
+      }
     }
   });
 

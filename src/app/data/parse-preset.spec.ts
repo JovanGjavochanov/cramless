@@ -1,5 +1,11 @@
 import presetFile from '../../../public/presets/uacs-cs-sem5.json';
-import { isIsoDate, isLocalTime, parseAvailability, parsePreset } from './parse-preset';
+import {
+  isIsoDate,
+  isLocalTime,
+  parseAvailability,
+  parsePreset,
+  parseSessions,
+} from './parse-preset';
 
 /** A fresh copy of the real preset, so each test can break it in one place. */
 function copyPreset() {
@@ -204,5 +210,50 @@ describe('parseAvailability', () => {
       'busyDays[1].reason: expected a non-empty string',
       'busyDays: "2026-12-31" is listed twice',
     ]);
+  });
+});
+
+describe('parseSessions', () => {
+  const session = {
+    id: '2026-12-08-18:00',
+    target: { kind: 'topic', courseId: 'csci-3401', topicId: 'l1' },
+    date: '2026-12-08',
+    start: '18:00',
+    minutes: 60,
+    status: 'missed',
+    pinned: false,
+  };
+
+  function errorsOfSessions(data: unknown): string[] {
+    const result = parseSessions(data);
+    return result.ok ? [] : result.errors;
+  }
+
+  it('accepts topic and project sessions', () => {
+    const project = { ...session, id: 'p', target: { kind: 'project', projectId: 'ip-cramless' } };
+
+    expect(parseSessions([session, project])).toEqual({ ok: true, value: [session, project] });
+  });
+
+  it('rejects a status, target or time that the app does not know', () => {
+    const broken = {
+      ...session,
+      status: 'skipped',
+      target: { kind: 'topic', courseId: 'csci-3401' },
+      start: '25:00',
+      pinned: 'no',
+    };
+
+    expect(errorsOfSessions([broken])).toEqual([
+      'sessions[0].target.topicId: expected a non-empty string',
+      'sessions[0].pinned: expected true or false',
+      'sessions[0].start: expected a time like "16:00"',
+      'sessions[0].status: expected one of planned, done, missed',
+    ]);
+  });
+
+  it('rejects anything that is not a list, and two sessions with the same id', () => {
+    expect(errorsOfSessions({})).toEqual(['sessions: expected a list']);
+    expect(errorsOfSessions([session, session]).length).toBe(1);
   });
 });

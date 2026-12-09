@@ -1,16 +1,24 @@
 import { DatePipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { IsoDate, StudySession } from '../../core/models';
 import { SessionLabel } from '../session-label';
-import { SessionCard } from './session-card';
+import { SessionCard, SessionMark } from './session-card';
 
 /** One day of the week calendar, ready to show. Built by the week page. */
 export interface CalendarDay {
   date: IsoDate;
   isToday: boolean;
-  /** Before today: the plan starts today, so these days are always empty for now. */
+  /** Before today: only sessions that were kept in the saved plan show up here. */
   isPast: boolean;
+  /** Today and earlier: sessions can be marked done or missed. */
+  markable: boolean;
   sessions: { session: StudySession; label: SessionLabel }[];
+}
+
+/** A mark on one session, passed up from the card to the page. */
+export interface MarkEvent {
+  id: string;
+  status: SessionMark;
 }
 
 /** A day's heading and its sessions, or a line saying there are none. */
@@ -35,7 +43,14 @@ export interface CalendarDay {
       } @else {
         <ul>
           @for (item of day().sessions; track item.session.id) {
-            <li><app-session-card [session]="item.session" [label]="item.label" /></li>
+            <li>
+              <app-session-card
+                [session]="item.session"
+                [label]="item.label"
+                [markable]="day().markable"
+                (marked)="marked.emit({ id: item.session.id, status: $event })"
+              />
+            </li>
           }
         </ul>
       }
@@ -87,4 +102,5 @@ export interface CalendarDay {
 })
 export class DayColumn {
   readonly day = input.required<CalendarDay>();
+  readonly marked = output<MarkEvent>();
 }

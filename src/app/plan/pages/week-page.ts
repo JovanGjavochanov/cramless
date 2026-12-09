@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AvailabilityStore } from '../../availability/availability-store';
 import { formatHours } from '../../courses/course-summary';
 import { CourseStore } from '../../courses/course-store';
 import { addDays } from '../../planner/dates';
-import { CalendarDay } from '../components/day-column';
+import { CalendarDay, MarkEvent } from '../components/day-column';
 import { WeekGrid } from '../components/week-grid';
 import { PlanStore } from '../plan-store';
 import { daysOfWeek, mondayOf, weekFromParam } from '../week';
@@ -29,6 +29,14 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
       </nav>
     </header>
 
+    @if (plan.saveFailed()) {
+      <div class="alert" role="alert">
+        <p>
+          <strong>Your last mark couldn't be saved.</strong> The browser's storage may be full
+          or blocked. It's shown here, but it will be lost when you close the tab.
+        </p>
+      </div>
+    }
     @if (plan.loadProblem) {
       <div class="alert" role="alert">
         <p>
@@ -65,7 +73,7 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
         </p>
       }
       <p>
-        @if (isPastWeek()) {
+        @if (isPastWeek() && weekHours() === 0) {
           The plan starts today, {{ plan.today | date: 'EEEE d MMM' }}. Earlier weeks aren't kept
           yet.
         } @else if (weekHours() === 0) {
@@ -76,7 +84,11 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
       </p>
     }
 
-    <app-week-grid [days]="days()" />
+    <!-- Always in the page and never hidden, so screen readers announce it when the
+         text changes (a region that appears together with its text may be missed). -->
+    <p role="status">{{ announcement() }}</p>
+
+    <app-week-grid [days]="days()" (marked)="mark($event)" />
   `,
   styles: `
     :host {
@@ -144,6 +156,7 @@ export class WeekPage {
       date,
       isToday: date === this.plan.today,
       isPast: date < this.plan.today,
+      markable: date <= this.plan.today,
       sessions: this.plan
         .sessionsOn(date)
         .map((session) => ({ session, label: this.plan.label(session.target) })),
@@ -159,4 +172,29 @@ export class WeekPage {
 
   /** "6 hours", "1 hour": the same wording as the course cards. */
   protected readonly hours = formatHours;
+
+  /** What the last mark did, read out by the status region. */
+  protected readonly announcement = signal('');
+
+  protected mark({ id, status }: MarkEvent): void {
+    const session = this.plan.plan().sessions.find((s) => s.id === id);
+    if (session === undefined) {
+      return; // the plan changed under the button; nothing to mark
+    }
+    const title = this.plan.label(session.target).title;
+    const notFittingBefore = this.plan.unplaced().outOfTimeHours;
+
+    this.plan.mark(id, status);
+
+    if (status === 'done') {
+      this.announcement.set(`Marked "${title}" as done.`);
+      return;
+    }
+    const lost = this.plan.unplaced().outOfTimeHours - notFittingBefore;
+    this.announcement.set(
+      lost > 0
+        ? `Marked "${title}" as missed. ${formatHours(lost)} of it didn't fit before the deadline.`
+        : `Marked "${title}" as missed. It's planned again in your free time; nothing else moved.`,
+    );
+  }
 }

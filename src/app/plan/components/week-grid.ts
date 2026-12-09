@@ -1,5 +1,5 @@
-import { Component, input } from '@angular/core';
-import { CalendarDay, DayColumn } from './day-column';
+import { Component, input, output } from '@angular/core';
+import { CalendarDay, DayColumn, MarkEvent } from './day-column';
 
 /** The 7 days of a week: one below the other on a phone, side by side on a wide screen. */
 @Component({
@@ -8,7 +8,7 @@ import { CalendarDay, DayColumn } from './day-column';
   template: `
     <ol class="week">
       @for (day of days(); track day.date) {
-        <li><app-day-column [day]="day" /></li>
+        <li><app-day-column [day]="day" (marked)="marked.emit($event)" /></li>
       }
     </ol>
   `,
@@ -31,4 +31,6 @@ import { CalendarDay, DayColumn } from './day-column';
 })
 export class WeekGrid {
   readonly days = input.required<CalendarDay[]>();
+  /** Passed up from the session cards; the page saves it. */
+  readonly marked = output<MarkEvent>();
 }

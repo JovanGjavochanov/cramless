@@ -26,7 +26,7 @@ function course(id: string, code: string, exam: string | null): Course {
 describe('WeekPage', () => {
   let harness: RouterTestingHarness;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
@@ -34,10 +34,11 @@ describe('WeekPage', () => {
         { provide: TODAY, useValue: '2026-12-08' },
       ],
     });
+    // One harness per test (Angular allows no more); open() only navigates.
+    harness = await RouterTestingHarness.create();
   });
 
   async function open(url: string): Promise<void> {
-    harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url);
   }
 
@@ -139,6 +140,58 @@ describe('WeekPage', () => {
 
     expect(text()).toContain("Not planned yet, because there's no exam date: CSCI-3401 (1 hour of work)");
     expect(text()).toContain('Nothing is planned this week.');
+  });
+
+  function button(name: string): HTMLButtonElement {
+    const found = page().querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+    if (!found) {
+      throw new Error(`no button "${name}"`);
+    }
+    return found;
+  }
+
+  it('marks a session done, says so, and keeps focus on the session', async () => {
+    withPlan();
+    await open('/week');
+    document.body.append(harness.fixture.nativeElement as HTMLElement); // so focus can be checked
+
+    button('Done: CSCI-3401 basics, 18:00').click();
+    await harness.fixture.whenStable();
+
+    expect(day('Tuesday').textContent).toContain('✓ Done');
+    expect(page().querySelector('[role="status"]')?.textContent).toContain(
+      'Marked "CSCI-3401 basics" as done.',
+    );
+    expect(document.activeElement?.tagName).toBe('ARTICLE');
+    expect(localStorage.getItem('cramless.v1.plan')).toContain('"status":"done"');
+    (harness.fixture.nativeElement as HTMLElement).remove();
+  });
+
+  it('plans a missed session again without moving the next week', async () => {
+    withPlan();
+    await open('/week?week=2026-12-14');
+    const nextWeekBefore = day('Tuesday').textContent;
+    await open('/week');
+
+    button('Missed: CSCI-3401 basics, 18:00').click();
+    await harness.fixture.whenStable();
+
+    // The missed half hour goes into today's free time after it.
+    const tuesday = day('Tuesday').textContent?.replace(/\s+/g, ' ');
+    expect(tuesday).toContain('18:00–18:30');
+    expect(tuesday).toContain('✗ Missed');
+    expect(tuesday).toContain('18:30–19:00');
+    expect(text()).toContain("It's planned again in your free time; nothing else moved.");
+    await open('/week?week=2026-12-14');
+    expect(day('Tuesday').textContent).toBe(nextWeekBefore);
+  });
+
+  it('only offers to mark sessions from today back', async () => {
+    withPlan();
+    await open('/week?week=2026-12-14');
+
+    expect(day('Tuesday').textContent).toContain('18:00–18:30');
+    expect(page().querySelectorAll('button').length).toBe(0);
   });
 
   it('sends the user to add courses when there are none', async () => {

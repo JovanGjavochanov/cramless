@@ -7,9 +7,10 @@ import {
   Course,
   IsoDate,
   Project,
+  StudySession,
   WorkStatus,
 } from '../core/models';
-import { buildPlan, PlanInput } from './plan';
+import { buildPlan, Plan, PlanInput } from './plan';
 
 const MONDAY = '2026-12-07';
 
@@ -248,5 +249,112 @@ describe('buildPlan (v1: greedy, earliest deadline first, paced)', () => {
 
     expect(plan.sessions).toEqual([]);
     expect(plan.unplaced.map((u) => u.minutes)).toEqual([120, 60]);
+  });
+});
+
+describe('buildPlan with sessions already in the plan (re-planning)', () => {
+  const WEDNESDAY = '2026-12-09';
+
+  /** 4 hours for an exam on Monday 21st, free on Tuesday and Thursday evenings. */
+  function twoWeeks(options: { hoursPerDay?: number } = {}): PlanInput {
+    return input(
+      [course('a', '2026-12-21', [2, 2], options)],
+      [block('tue', '16:00', '20:00'), block('thu', '16:00', '20:00')],
+    );
+  }
+
+  /** The same plan with one session's status changed, as the store does when it's marked. */
+  function mark(plan: Plan, date: IsoDate, status: StudySession['status']): StudySession[] {
+    return plan.sessions.map((s) => (s.date === date ? { ...s, status } : s));
+  }
+
+  /** Like lines(), with the status, so kept and new sessions can be told apart. */
+  function withStatus(plan: Plan): string[] {
+    return lines(plan).map((line, i) => `${line} ${plan.sessions[i].status}`);
+  }
+
+  it('changes nothing when nothing was marked', () => {
+    const data = twoWeeks();
+    const first = buildPlan(data, MONDAY);
+
+    expect(buildPlan(data, WEDNESDAY, first.sessions)).toEqual(first);
+  });
+
+  it('keeps a done session and adds nothing for it', () => {
+    const data = twoWeeks();
+    const first = buildPlan(data, MONDAY);
+
+    const again = buildPlan(data, WEDNESDAY, mark(first, '2026-12-08', 'done'));
+
+    expect(withStatus(again)).toEqual([
+      '2026-12-08 16:00 60 a-t1 done',
+      '2026-12-10 16:00 60 a-t1 planned',
+      '2026-12-15 16:00 60 a-t2 planned',
+      '2026-12-17 16:00 60 a-t2 planned',
+    ]);
+  });
+
+  // The rule from DAILY-PLAN.md: missing one session must not move other days.
+  it('plans a missed session again in free time, without moving any other session', () => {
+    const data = twoWeeks();
+    const first = buildPlan(data, MONDAY);
+
+    const again = buildPlan(data, WEDNESDAY, mark(first, '2026-12-08', 'missed'));
+
+    // Every session from before is still there, unchanged (apart from the one marked).
+    for (const before of first.sessions) {
+      const after = again.sessions.find((s) => s.id === before.id);
+      expect(after).toEqual(before.date === '2026-12-08' ? { ...before, status: 'missed' } : before);
+    }
+    // The missed hour is paced over the 3 study days left, in the gaps after the kept sessions.
+    expect(withStatus(again)).toEqual([
+      '2026-12-08 16:00 60 a-t1 missed',
+      '2026-12-10 16:00 60 a-t1 planned',
+      '2026-12-10 17:00 30 a-t1 planned',
+      '2026-12-15 16:00 60 a-t2 planned',
+      '2026-12-15 17:00 30 a-t1 planned',
+      '2026-12-17 16:00 60 a-t2 planned',
+    ]);
+    expect(again.unplaced).toEqual([]);
+  });
+
+  it("counts the sessions already planned towards a course's hours a day", () => {
+    // 1 hour a day: Tuesday 15th already has its hour, so the missed one has nowhere to go.
+    const data = input(
+      [course('a', '2026-12-21', [2], { hoursPerDay: 1 })],
+      [block('tue', '16:00', '20:00')],
+    );
+    const first = buildPlan(data, MONDAY);
+
+    const again = buildPlan(data, WEDNESDAY, mark(first, '2026-12-08', 'missed'));
+
+    expect(lines(again)).toEqual(['2026-12-08 16:00 60 a-t1', '2026-12-15 16:00 60 a-t1']);
+    expect(again.unplaced).toMatchObject([{ minutes: 60, reason: 'out-of-time' }]);
+  });
+
+  it('never puts new work on top of a missed session', () => {
+    // The only free hour before the exam is the one that was missed.
+    const data = input([course('a', '2026-12-09', [1])], [block('tue', '16:00', '17:00')]);
+    const first = buildPlan(data, MONDAY);
+
+    const again = buildPlan(data, '2026-12-08', mark(first, '2026-12-08', 'missed'));
+
+    expect(withStatus(again)).toEqual(['2026-12-08 16:00 60 a-t1 missed']);
+    expect(again.unplaced).toMatchObject([{ minutes: 60, reason: 'out-of-time' }]);
+  });
+
+  it('drops planned sessions for work that is gone, but keeps what was done', () => {
+    const data = twoWeeks();
+    const first = buildPlan(data, MONDAY);
+    const sessions = mark(first, '2026-12-08', 'done');
+    // Now topic 1 is confident and topic 2 was deleted.
+    const changed = input(
+      [course('a', '2026-12-21', [2], { status: 'confident' })],
+      data.availability.blocks,
+    );
+
+    const again = buildPlan(changed, WEDNESDAY, sessions);
+
+    expect(withStatus(again)).toEqual(['2026-12-08 16:00 60 a-t1 done']);
   });
 });

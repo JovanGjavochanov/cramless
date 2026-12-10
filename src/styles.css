@@ -10,6 +10,9 @@
   --focus: #2457d6;
   --danger: #b3261e; /* 6.5:1 on white */
   --accent: #2457d6; /* button background; white text on it is 6.1:1 */
+  /* Readiness colours, only for borders next to a text label (3:1 is the minimum there). */
+  --ok: #1e7a3a; /* 5.4:1 on white */
+  --warn: #8a5a00; /* 5.9:1 on white */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,6 +25,8 @@
     --focus: #7aa2ff;
     --danger: #ff8a80; /* 7.3:1 on the dark surface */
     --accent: #2457d6;
+    --ok: #6fd08c; /* 8.8:1 on the dark surface */
+    --warn: #f0b84a; /* 9.3:1 on the dark surface */
   }
 }
 

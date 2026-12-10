@@ -1,6 +1,8 @@
-import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OnboardingPanel } from '../../onboarding/onboarding-panel';
+import { PlanStore } from '../../plan/plan-store';
+import { readiness } from '../../planner/readiness';
 import { CourseCard } from '../components/course-card';
 import { CourseStore } from '../course-store';
 
@@ -49,8 +51,8 @@ import { CourseStore } from '../course-store';
     } @else {
       <p><a routerLink="/courses/new">Add a course</a></p>
       <ul class="grid">
-        @for (course of store.courses(); track course.id) {
-          <li><app-course-card [course]="course" /></li>
+        @for (card of cards(); track card.course.id) {
+          <li><app-course-card [course]="card.course" [readiness]="card.readiness" /></li>
         }
       </ul>
     }
@@ -84,6 +86,16 @@ import { CourseStore } from '../course-store';
 })
 export class CourseListPage {
   protected readonly store = inject(CourseStore);
+  readonly #plans = inject(PlanStore);
+
+  /** Each course with its readiness, worked out from the same plan the week page shows. */
+  protected readonly cards = computed(() => {
+    const plan = this.#plans.plan();
+    return this.store.courses().map((course) => ({
+      course,
+      readiness: readiness(course, plan, this.#plans.today),
+    }));
+  });
 
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 

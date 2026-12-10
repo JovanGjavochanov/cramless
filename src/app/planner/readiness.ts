@@ -1,0 +1,97 @@
+// Readiness: is a course on track for its exam? Green, yellow or red, with the
+// reason in words, so the colour is never the only signal.
+//
+// The rules, in order (the first that applies wins):
+// 1. No topics, or no exam date → yellow: there's nothing to plan towards.
+// 2. Every topic confident → green.
+// 3. Some of the course's work doesn't fit before the exam → red. This comes
+//    before missed sessions because it's the one that costs marks.
+// 4. A session in the last 7 days (before today) was missed or never marked
+//    → yellow. The planner re-plans missed work, but missing sessions is the
+//    early sign of falling behind. After a week it's forgotten, so one bad day
+//    doesn't paint the course yellow for the whole semester.
+// 5. Otherwise → green.
+//
+// "Progress" isn't a separate input: it's the done sessions in the plan, plus
+// topics marked confident. Pure TypeScript, no Angular.
+import { Course, IsoDate, SessionTarget } from '../core/models';
+import { addDays } from './dates';
+import { Plan } from './plan';
+
+export type ReadinessLevel = 'green' | 'yellow' | 'red';
+
+export interface Readiness {
+  level: ReadinessLevel;
+  /** One sentence for the course card, e.g. "3 of 28 hours done." */
+  reason: string;
+  doneHours: number;
+  totalHours: number;
+}
+
+/** How far back a missed or unmarked session still counts (rule 4). */
+const RECENT_DAYS = 7;
+
+export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness {
+  // Only exam work counts; projects have their own deadlines.
+  const isThisCourse = (target: SessionTarget) =>
+    target.kind === 'topic' && target.courseId === course.id;
+  const sessions = plan.sessions.filter((s) => isThisCourse(s.target));
+
+  const totalMinutes = course.topics.reduce((sum, t) => sum + t.estimatedHours * 60, 0);
+  const confidentMinutes = course.topics
+    .filter((t) => t.status === 'confident')
+    .reduce((sum, t) => sum + t.estimatedHours * 60, 0);
+  const doneMinutes =
+    confidentMinutes +
+    sessions.filter((s) => s.status === 'done').reduce((sum, s) => sum + s.minutes, 0);
+  // Done sessions of a topic that was later marked confident would count twice.
+  const done = Math.min(doneMinutes, totalMinutes);
+  const hours = { doneHours: done / 60, totalHours: totalMinutes / 60 };
+
+  if (course.topics.length === 0) {
+    return { level: 'yellow', reason: 'No topics yet, so there is nothing to plan.', ...hours };
+  }
+  if (course.exam === null) {
+    return { level: 'yellow', reason: 'No exam date yet, so nothing is planned.', ...hours };
+  }
+  if (confidentMinutes === totalMinutes) {
+    return { level: 'green', reason: 'Every topic is marked confident.', ...hours };
+  }
+
+  const notFitting = plan.unplaced
+    .filter((u) => u.reason === 'out-of-time' && isThisCourse(u.target))
+    .reduce((sum, u) => sum + u.minutes, 0);
+  if (notFitting > 0) {
+    const verb = notFitting === 60 ? "doesn't" : "don't";
+    return {
+      level: 'red',
+      reason: `${hoursText(notFitting)} of work ${verb} fit before the exam.`,
+      ...hours,
+    };
+  }
+
+  const since = addDays(today, -RECENT_DAYS);
+  // Today's sessions don't count yet: the day isn't over.
+  const behind = sessions.filter(
+    (s) => s.date >= since && s.date < today && s.status !== 'done',
+  ).length;
+  if (behind > 0) {
+    const what =
+      behind === 1
+        ? '1 session in the last 7 days was'
+        : `${behind} sessions in the last 7 days were`;
+    return { level: 'yellow', reason: `${what} missed or not marked.`, ...hours };
+  }
+
+  return {
+    level: 'green',
+    reason: `${hours.doneHours} of ${hoursText(totalMinutes)} done.`,
+    ...hours,
+  };
+}
+
+/** "1 hour", "2.5 hours". */
+function hoursText(minutes: number): string {
+  const hours = minutes / 60;
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}

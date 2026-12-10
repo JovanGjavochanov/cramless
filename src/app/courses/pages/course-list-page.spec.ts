@@ -55,6 +55,26 @@ describe('CourseListPage', () => {
     expect(el.querySelector('app-onboarding-panel')).toBeNull();
   });
 
+  it("shows each course's readiness, from the same plan as the week", () => {
+    // One course gets an exam date; with no free time saved, none of its work fits.
+    const courses = presetCourses().map((c) =>
+      c.id === 'csci-3401' ? { ...c, exam: { date: '2026-12-21', start: '09:00' } } : c,
+    );
+    localStorage.setItem('cramless.v1.courses', JSON.stringify(courses));
+
+    const el = render();
+    const lines = [...el.querySelectorAll('app-course-card')].map((card) => ({
+      code: card.querySelector('h2')?.textContent ?? '',
+      readiness: card.querySelector('.readiness')?.textContent?.trim() ?? '',
+    }));
+
+    const atRisk = lines.filter((l) => l.readiness.startsWith('At risk.'));
+    expect(atRisk).toHaveLength(1);
+    expect(atRisk[0].code).toContain('CSCI-3401');
+    expect(atRisk[0].readiness).toContain("of work don't fit before the exam.");
+    expect(lines.filter((l) => l.readiness.includes('No exam date yet'))).toHaveLength(4);
+  });
+
   it('explains when the saved courses are corrupt, and still offers the preset', () => {
     localStorage.setItem('cramless.v1.courses', '{ not json');
 

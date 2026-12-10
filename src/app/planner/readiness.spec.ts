@@ -1,0 +1,172 @@
+// The readiness rules, one small case each. "Today" is Thursday 10 December
+// 2026 and the exam is on Monday 21st unless a test says otherwise.
+import { Course, IsoDate, SessionStatus, StudySession, WorkStatus } from '../core/models';
+import { Plan, UnplacedWork } from './plan';
+import { readiness } from './readiness';
+
+const TODAY = '2026-12-10';
+
+function course(
+  topics: { hours: number; status?: WorkStatus }[],
+  exam: IsoDate | null = '2026-12-21',
+): Course {
+  return {
+    id: 'ds',
+    code: 'CSCI-3401',
+    name: 'Data Security',
+    ects: 6,
+    hoursPerDay: 2,
+    exam: exam === null ? null : { date: exam, start: '09:00' },
+    topics: topics.map((t, i) => ({
+      id: `t${i + 1}`,
+      title: `Topic ${i + 1}`,
+      estimatedHours: t.hours,
+      status: t.status ?? 'not-started',
+    })),
+    gradeComponents: [],
+    assessment: { knowledge: 3, difficulty: 3 },
+  };
+}
+
+function session(
+  date: IsoDate,
+  status: SessionStatus,
+  minutes = 60,
+  courseId = 'ds',
+): StudySession {
+  return {
+    id: `${date}-${status}-${courseId}`,
+    target: { kind: 'topic', courseId, topicId: 't1' },
+    date,
+    start: '18:00',
+    minutes,
+    status,
+    pinned: false,
+  };
+}
+
+function plan(sessions: StudySession[], unplaced: UnplacedWork[] = []): Plan {
+  return { sessions, unplaced };
+}
+
+function outOfTime(minutes: number, courseId = 'ds'): UnplacedWork {
+  return { target: { kind: 'topic', courseId, topicId: 't1' }, minutes, reason: 'out-of-time' };
+}
+
+describe('readiness', () => {
+  it('is green when the work fits and nothing recent was missed', () => {
+    const result = readiness(
+      course([{ hours: 4 }]),
+      plan([session('2026-12-09', 'done'), session('2026-12-12', 'planned', 180)]),
+      TODAY,
+    );
+
+    expect(result).toEqual({
+      level: 'green',
+      reason: '1 of 4 hours done.',
+      doneHours: 1,
+      totalHours: 4,
+    });
+  });
+
+  it("counts confident topics as done, and is green when they're all confident", () => {
+    const result = readiness(
+      course([
+        { hours: 3, status: 'confident' },
+        { hours: 2, status: 'confident' },
+      ]),
+      plan([]),
+      TODAY,
+    );
+
+    expect(result).toMatchObject({ level: 'green', doneHours: 5, totalHours: 5 });
+    expect(result.reason).toBe('Every topic is marked confident.');
+  });
+
+  it("is red when some of the course's work doesn't fit before the exam", () => {
+    const result = readiness(
+      course([{ hours: 6 }]),
+      plan([session('2026-12-12', 'planned', 240)], [outOfTime(120)]),
+      TODAY,
+    );
+
+    expect(result.level).toBe('red');
+    expect(result.reason).toBe("2 hours of work don't fit before the exam.");
+  });
+
+  it('is red even when a recent session was also missed: not fitting matters more', () => {
+    const result = readiness(
+      course([{ hours: 6 }]),
+      plan([session('2026-12-09', 'missed')], [outOfTime(60)]),
+      TODAY,
+    );
+
+    expect(result.level).toBe('red');
+  });
+
+  it('is yellow after a missed session in the last 7 days, even if it was planned again', () => {
+    const result = readiness(
+      course([{ hours: 4 }]),
+      plan([session('2026-12-09', 'missed'), session('2026-12-12', 'planned', 240)]),
+      TODAY,
+    );
+
+    expect(result.level).toBe('yellow');
+    expect(result.reason).toBe('1 session in the last 7 days was missed or not marked.');
+  });
+
+  it('is yellow for a past session that was never marked, since its progress is unknown', () => {
+    const result = readiness(
+      course([{ hours: 4 }]),
+      plan([session('2026-12-08', 'planned'), session('2026-12-09', 'planned')]),
+      TODAY,
+    );
+
+    expect(result.reason).toBe('2 sessions in the last 7 days were missed or not marked.');
+  });
+
+  it('forgets a missed session after a week', () => {
+    const result = readiness(
+      course([{ hours: 4 }]),
+      plan([session('2026-12-02', 'missed'), session('2026-12-12', 'planned', 240)]),
+      TODAY,
+    );
+
+    expect(result.level).toBe('green');
+  });
+
+  it("doesn't count today's sessions as behind: the day isn't over", () => {
+    const result = readiness(course([{ hours: 1 }]), plan([session(TODAY, 'planned')]), TODAY);
+
+    expect(result.level).toBe('green');
+  });
+
+  it('is yellow without an exam date, because nothing can be planned', () => {
+    const result = readiness(course([{ hours: 4 }], null), plan([]), TODAY);
+
+    expect(result).toMatchObject({
+      level: 'yellow',
+      reason: 'No exam date yet, so nothing is planned.',
+    });
+  });
+
+  it('is yellow for a course with no topics yet', () => {
+    expect(readiness(course([]), plan([]), TODAY)).toMatchObject({
+      level: 'yellow',
+      reason: 'No topics yet, so there is nothing to plan.',
+    });
+  });
+
+  it('only looks at its own course', () => {
+    const result = readiness(
+      course([{ hours: 2 }]),
+      plan(
+        [session('2026-12-09', 'missed', 60, 'other'), session('2026-12-12', 'planned', 120)],
+        [outOfTime(300, 'other')],
+      ),
+      TODAY,
+    );
+
+    expect(result.level).toBe('green');
+  });
+});

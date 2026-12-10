@@ -2,7 +2,14 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Course } from '../../core/models';
+import { Readiness, ReadinessLevel } from '../../planner/readiness';
 import { countByStatus, formatHours, totalTopicHours } from '../course-summary';
+
+const READINESS_LABELS: Record<ReadinessLevel, string> = {
+  green: 'On track.',
+  yellow: 'Needs attention.',
+  red: 'At risk.',
+};
 
 /** One course in the list: the main facts and a link to its page. */
 @Component({
@@ -36,6 +43,10 @@ import { countByStatus, formatHours, totalTopicHours } from '../course-summary';
           <dd>{{ hours() }} in total, {{ pace() }} a day</dd>
         </div>
       </dl>
+      <!-- The label and the reason say it in words; the colour only repeats it. -->
+      <p class="readiness" [attr.data-level]="readiness().level">
+        <strong>{{ levelLabel() }}</strong> {{ readiness().reason }}
+      </p>
     </article>
   `,
   styles: `
@@ -72,10 +83,29 @@ import { countByStatus, formatHours, totalTopicHours } from '../course-summary';
     dd {
       margin: 0;
     }
+    .readiness {
+      margin: 0.75rem 0 0;
+      padding: 0.25rem 0.5rem;
+      border-left: 4px solid;
+    }
+    .readiness[data-level='green'] {
+      border-color: var(--ok);
+    }
+    .readiness[data-level='yellow'] {
+      border-color: var(--warn);
+    }
+    /* Red also gets a thicker edge, a difference that isn't only colour. */
+    .readiness[data-level='red'] {
+      border-left-width: 8px;
+      border-color: var(--danger);
+    }
   `,
 })
 export class CourseCard {
   readonly course = input.required<Course>();
+  readonly readiness = input.required<Readiness>();
+
+  readonly levelLabel = computed(() => READINESS_LABELS[this.readiness().level]);
 
   readonly confident = computed(() => countByStatus(this.course().topics, 'confident'));
   readonly hours = computed(() => formatHours(totalTopicHours(this.course().topics)));

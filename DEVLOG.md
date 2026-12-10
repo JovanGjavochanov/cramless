@@ -331,3 +331,35 @@ Tomorrow's step is to fix the worst of these with a test first. I think it's num
 
 **Not checked**
 - Nothing in the browser today: the planner isn't shown anywhere yet.
+
+## 2026-12-10: Readiness: is each course on track?
+
+**Worked on**
+- `src/app/planner/readiness.ts`: `readiness(course, plan, today)`, a pure function that says if a course is green, yellow or red, with the reason as one sentence. It lives next to the planner because it reads the planner's output.
+- The course cards now show it: "On track.", "Needs attention." or "At risk." in bold, then the reason, with a coloured edge.
+- Tests first: 11 rule tests (`readiness.spec.ts`) and 1 page test that the cards get it from the same plan as the week. 12 new, 287 in total.
+
+**The rules** (the first one that applies wins)
+1. No topics, or no exam date → yellow, because there's nothing to plan.
+2. Every topic confident → green.
+3. Some of the course's work doesn't fit before the exam → red.
+4. A session in the last 7 days was missed or never marked → yellow.
+5. Otherwise green, with "x of y hours done".
+
+**Decisions**
+- **"Progress" isn't a separate input.** The plan already knows which sessions were done, and topics have their confident status. So the function takes the plan instead of a fourth argument. Done hours can't go over the total, because a topic marked confident would otherwise count its done sessions twice.
+- **Not fitting beats missed sessions.** Missing the work before the exam is what actually costs marks, so it's checked first and is the only thing that makes a course red.
+- **A missed session is forgotten after 7 days.** Re-planning (yesterday) already moved its work, so it's only a warning sign. One bad day shouldn't keep a course yellow for the rest of the semester. Today's sessions don't count, because the day isn't over.
+- **A session I never marked counts like a missed one.** I can't know if I did it, and it nags me to mark them.
+- **The colour is never the only signal.** Every card says the level and the reason in words, and red also has a thicker edge. The two new colours (`--ok`, `--warn`) are only used for that edge and are over 5:1 in both light and dark mode, though 3:1 is enough for a border.
+- **Readiness is worked out on the course list page,** not in the card, so the card only shows what it's given.
+
+**Mistakes caught**
+- The green card first said "On track. On track: 0 of 28 hours done." The reason doesn't repeat the label any more.
+- The space after the bold label was doubled (a space plus a margin). Removed the margin.
+- Prettier rewrapped two alert messages and the font list in `styles.css`, which I hadn't changed. I put them back so the diff is only today's work.
+- To check the tests weren't passing by accident, I turned the red rule off for a moment: both red tests failed.
+
+**Checked in the browser**
+- The preset with stand-in data: two exam dates in January, one on Saturday, free time every evening, and one missed session yesterday. That gave one green, one red (23 hours don't fit before Saturday) and three yellow cards, each with the right reason.
+- Dark and light mode, phone width (no sideways scrolling), and no console errors. Not checked: AXE.

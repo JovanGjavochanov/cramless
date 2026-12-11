@@ -49,6 +49,21 @@ describe('App shell', () => {
     expect(el.querySelector('main')?.id).toBe('main');
   });
 
+  it('skip link focuses the main content and stays on the same page', async () => {
+    const { el, go } = await renderAttached();
+    await go('/settings');
+    el.querySelector<HTMLElement>('header a')?.focus(); // somewhere other than main
+
+    // With <base href="/">, following "#main" for real would load "/#main", the Today
+    // page. A cancelled click means the browser doesn't follow it.
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    el.querySelector('a.skip-link')?.dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(el.querySelector('main'));
+    expect(TestBed.inject(Router).url).toBe('/settings');
+  });
+
   it('has a labelled main nav with a link to every page', () => {
     const nav = render().querySelector('nav[aria-label="Main"]');
     const links = [...(nav?.querySelectorAll('a') ?? [])].map((a) => [

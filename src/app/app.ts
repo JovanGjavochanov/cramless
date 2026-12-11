@@ -8,7 +8,7 @@ import { filter, skip } from 'rxjs';
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to content</a>
     <header class="app-header">
       <a class="brand" routerLink="/">Cramless</a>
       <nav aria-label="Main">
@@ -124,6 +124,16 @@ export class App {
 
   // `private`, not `#main`: Angular can't set queries on #private fields.
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  /**
+   * With <base href="/">, the browser would follow "#main" to "/#main" and load the
+   * Today page from anywhere else. So the click is handled here: focus moves to the
+   * content of the page you're on, and the URL doesn't change.
+   */
+  skipToMain(event: Event): void {
+    event.preventDefault();
+    this.main().nativeElement.focus();
+  }
 
   constructor() {
     // After a link is followed, move focus to the new page's content, so keyboard

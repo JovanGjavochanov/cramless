@@ -35,3 +35,53 @@ describe('backup files', () => {
     });
   });
 });
+
+describe('backup files with free time and a plan', () => {
+  function presetValue() {
+    const preset = parsePreset(presetFile);
+    if (!preset.ok) {
+      throw new Error(preset.errors.join('\n'));
+    }
+    return preset.value;
+  }
+
+  it('reads back the availability and the sessions too', () => {
+    const backup = {
+      ...presetValue(),
+      availability: {
+        blocks: [{ id: 'b1', weekday: 'mon' as const, start: '18:00', end: '20:00' }],
+        busyDays: [{ date: '2026-12-24', reason: 'Family' }],
+        calendar: [],
+      },
+      sessions: [
+        {
+          id: 's1',
+          target: { kind: 'topic' as const, courseId: 'csci-3401', topicId: 'ds-lesson-1' },
+          date: '2026-12-14',
+          start: '18:00',
+          minutes: 60,
+          status: 'missed' as const,
+          pinned: false,
+        },
+      ],
+    };
+
+    expect(readBackupFile(toBackupFile(backup))).toEqual({ ok: true, value: backup });
+  });
+
+  it('says which optional part is broken', () => {
+    const text = JSON.stringify({
+      ...presetValue(),
+      availability: { blocks: 'none', busyDays: [], calendar: [] },
+      sessions: [{ id: 's1' }],
+    });
+
+    const result = readBackupFile(text);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.some((e) => e.startsWith('availability: '))).toBe(true);
+      expect(result.errors.some((e) => e.startsWith('sessions: '))).toBe(true);
+    }
+  });
+});

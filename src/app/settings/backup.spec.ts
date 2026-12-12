@@ -1,0 +1,102 @@
+import { TestBed } from '@angular/core/testing';
+import presetFile from '../../../public/presets/uacs-cs-sem5.json';
+import { AvailabilityStore } from '../availability/availability-store';
+import { Preset } from '../core/models';
+import { TODAY } from '../core/today';
+import { CourseStore } from '../courses/course-store';
+import { parsePreset } from '../data/parse-preset';
+import { PlanStore } from '../plan/plan-store';
+import { ProjectStore } from '../projects/project-store';
+import { BackupService } from './backup';
+
+function preset(): Preset {
+  const result = parsePreset(presetFile);
+  if (!result.ok) {
+    throw new Error(result.errors.join('\n'));
+  }
+  return result.value;
+}
+
+describe('BackupService', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [{ provide: TODAY, useValue: '2026-12-14' }] });
+  });
+
+  /** The preset with one exam date and a free Monday evening, so a plan exists. */
+  function seed(): void {
+    const { courses, projects, calendar } = preset();
+    TestBed.inject(CourseStore).replaceAll(
+      courses.map((c) =>
+        c.id === 'csci-3401' ? { ...c, exam: { date: '2027-01-20', start: '09:00' } } : c,
+      ),
+    );
+    TestBed.inject(ProjectStore).replaceAll(projects);
+    const availability = TestBed.inject(AvailabilityStore);
+    availability.setCalendar(calendar);
+    availability.addBlock({ weekday: 'mon', start: '18:00', end: '20:00' });
+  }
+
+  it('collects everything, and leaves out a plan that was never marked', () => {
+    seed();
+
+    const backup = TestBed.inject(BackupService).current();
+
+    expect(backup.name).toBe('Cramless backup, 2026-12-14');
+    expect(backup.courses).toHaveLength(5);
+    expect(backup.projects).toHaveLength(preset().projects.length);
+    expect(backup.availability?.blocks).toMatchObject([{ weekday: 'mon', start: '18:00' }]);
+    expect(backup.sessions).toEqual([]);
+  });
+
+  it('includes the plan once a session is marked', () => {
+    seed();
+    const plan = TestBed.inject(PlanStore);
+    plan.mark(plan.plan().sessions[0].id, 'missed');
+
+    const backup = TestBed.inject(BackupService).current();
+
+    expect(backup.sessions?.[0].status).toBe('missed');
+  });
+
+  it('restores a backup into a fresh browser exactly, marks included', () => {
+    seed();
+    const plan = TestBed.inject(PlanStore);
+    plan.mark(plan.plan().sessions[0].id, 'done');
+    const backup = TestBed.inject(BackupService).current();
+
+    // A new browser: empty storage, new stores.
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: TODAY, useValue: '2026-12-14' }] });
+    TestBed.inject(BackupService).restore(backup);
+
+    expect(TestBed.inject(BackupService).current()).toEqual(backup);
+    expect(TestBed.inject(PlanStore).plan().sessions[0].status).toBe('done');
+  });
+
+  it('keeps the free time when a preset file (with none) is restored', () => {
+    seed();
+
+    TestBed.inject(BackupService).restore(preset());
+
+    expect(TestBed.inject(AvailabilityStore).blocks()).toHaveLength(1);
+    expect(
+      TestBed.inject(CourseStore)
+        .courses()
+        .every((c) => c.exam === null),
+    ).toBe(true);
+  });
+
+  it('deletes everything, so the next visit is a first run', () => {
+    seed();
+
+    TestBed.inject(BackupService).deleteAll();
+
+    expect(TestBed.inject(CourseStore).courses()).toEqual([]);
+    expect(TestBed.inject(ProjectStore).projects()).toEqual([]);
+    expect(TestBed.inject(AvailabilityStore).blocks()).toEqual([]);
+    expect(TestBed.inject(PlanStore).plan().sessions).toEqual([]);
+    expect(JSON.parse(localStorage.getItem('cramless.v1.courses') ?? 'null')).toEqual([]);
+  });
+});

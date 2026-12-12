@@ -83,6 +83,12 @@ export class PlanStore {
     this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, next));
   }
 
+  /** Replaces the saved plan, e.g. when importing a backup. Empty means "plan from scratch". */
+  replaceSessions(sessions: StudySession[]): void {
+    this.#sessions.set([...sessions]);
+    this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, sessions));
+  }
+
   /**
    * Marks a session and says what happened, in a sentence for the page's
    * status region. Shared by the Today and Week pages, which both mark.

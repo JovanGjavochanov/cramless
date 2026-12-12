@@ -1,0 +1,61 @@
+// Moves all of the user's data in and out of the stores at once: for the
+// backup download, the import, and "delete everything" on the settings page.
+import { inject, Service } from '@angular/core';
+import { AvailabilityStore } from '../availability/availability-store';
+import { Backup } from '../core/models';
+import { CourseStore } from '../courses/course-store';
+import { PlanStore } from '../plan/plan-store';
+import { ProjectStore } from '../projects/project-store';
+
+@Service()
+export class BackupService {
+  readonly #courses = inject(CourseStore);
+  readonly #projects = inject(ProjectStore);
+  readonly #availability = inject(AvailabilityStore);
+  readonly #plan = inject(PlanStore);
+
+  /** Everything the user has, as one backup. */
+  current(): Backup {
+    const availability = {
+      blocks: this.#availability.blocks(),
+      busyDays: this.#availability.busyDays(),
+      calendar: this.#availability.calendar(),
+    };
+    return {
+      version: 1,
+      name: `Cramless backup, ${this.#plan.today}`,
+      courses: this.#courses.courses(),
+      projects: this.#projects.projects(),
+      timetable: [], // the timetable isn't kept anywhere yet
+      calendar: availability.calendar,
+      availability,
+      // Only marked plans are saved; a fresh plan is rebuilt from the rest anyway.
+      sessions: this.#plan.plan().sessions.some((s) => s.status !== 'planned')
+        ? this.#plan.plan().sessions
+        : [],
+    };
+  }
+
+  /**
+   * Replaces all data with the backup's. A preset file has no free time or
+   * plan, so those keep the user's own times and start a fresh plan.
+   */
+  restore(backup: Backup): void {
+    this.#courses.replaceAll(backup.courses);
+    this.#projects.replaceAll(backup.projects);
+    if (backup.availability === undefined) {
+      this.#availability.setCalendar(backup.calendar);
+    } else {
+      this.#availability.replaceAll(backup.availability);
+    }
+    this.#plan.replaceSessions(backup.sessions ?? []);
+  }
+
+  /** Deletes everything, back to the first run. */
+  deleteAll(): void {
+    this.#courses.replaceAll([]);
+    this.#projects.replaceAll([]);
+    this.#availability.replaceAll({ blocks: [], busyDays: [], calendar: [] });
+    this.#plan.replaceSessions([]);
+  }
+}

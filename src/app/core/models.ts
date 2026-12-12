@@ -142,6 +142,17 @@ export interface Preset {
 }
 
 /**
+ * A backup file: a preset plus the user's own free time and plan. The extra
+ * fields are optional, so every preset file is also a valid backup.
+ */
+export interface Backup extends Preset {
+  /** The weekly free time, busy days and calendar. Replaces `calendar` when present. */
+  availability?: Availability;
+  /** The saved plan, with what was marked done or missed. */
+  sessions?: StudySession[];
+}
+
+/**
  * What a study session works on. A discriminated union on `kind` (Lecture 04):
  * TypeScript only allows `topicId` after checking `kind === 'topic'`.
  */

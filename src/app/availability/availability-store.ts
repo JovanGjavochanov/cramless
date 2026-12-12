@@ -76,6 +76,15 @@ export class AvailabilityStore {
     this.#commit({ ...this.#availability(), calendar: [...calendar] });
   }
 
+  /** Replaces everything at once, e.g. when importing a backup. */
+  replaceAll(availability: Availability): void {
+    this.#commit({
+      blocks: [...availability.blocks],
+      busyDays: [...availability.busyDays],
+      calendar: [...availability.calendar],
+    });
+  }
+
   #commit(next: Availability): void {
     this.#availability.set(next);
     this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, next));

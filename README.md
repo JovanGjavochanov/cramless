@@ -14,7 +14,9 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
 - **Today** (`/`): today's sessions, a countdown to the next exam, and the courses at risk.
 
-Everything is saved in your browser (localStorage). There is no account and no server.
+- **Settings**: download a backup file of everything, restore from one, or delete all your data.
+
+Everything is saved in your browser (localStorage). There is no account and no server, so the backup file is how you keep your data safe or move it to another device.
 
 ## How it's built
 

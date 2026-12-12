@@ -141,6 +141,17 @@ describe('readiness', () => {
     expect(result.level).toBe('green');
   });
 
+  it("counts a session marked missed today: the user said so, the day needn't be over", () => {
+    const result = readiness(
+      course([{ hours: 2 }]),
+      plan([session(TODAY, 'missed'), session('2026-12-11', 'planned', 120)]),
+      TODAY,
+    );
+
+    expect(result.level).toBe('yellow');
+    expect(result.reason).toBe('1 session in the last 7 days was missed or not marked.');
+  });
+
   it('is yellow without an exam date, because nothing can be planned', () => {
     const result = readiness(course([{ hours: 4 }], null), plan([]), TODAY);
 

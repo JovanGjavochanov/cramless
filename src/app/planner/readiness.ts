@@ -6,9 +6,10 @@
 // 2. Every topic confident → green.
 // 3. Some of the course's work doesn't fit before the exam → red. This comes
 //    before missed sessions because it's the one that costs marks.
-// 4. A session in the last 7 days (before today) was missed or never marked
-//    → yellow. The planner re-plans missed work, but missing sessions is the
-//    early sign of falling behind. After a week it's forgotten, so one bad day
+// 4. A session in the last 7 days was missed or never marked → yellow.
+//    Today's sessions count only once marked missed, since the day isn't over.
+//    The planner re-plans missed work, but missing sessions is the early sign
+//    of falling behind. After a week it's forgotten, so one bad day
 //    doesn't paint the course yellow for the whole semester.
 // 5. Otherwise → green.
 //
@@ -71,9 +72,12 @@ export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness
   }
 
   const since = addDays(today, -RECENT_DAYS);
-  // Today's sessions don't count yet: the day isn't over.
+  // A past session that isn't done counts. Today's only count once marked
+  // missed: an unmarked one may still happen, since the day isn't over.
   const behind = sessions.filter(
-    (s) => s.date >= since && s.date < today && s.status !== 'done',
+    (s) =>
+      s.date >= since &&
+      (s.date < today ? s.status !== 'done' : s.date === today && s.status === 'missed'),
   ).length;
   if (behind > 0) {
     const what =

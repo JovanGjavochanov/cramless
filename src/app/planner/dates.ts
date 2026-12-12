@@ -26,6 +26,12 @@ export function addDays(date: IsoDate, days: number): IsoDate {
   return new Date(toUtcMs(date) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** How many days from `from` to `to`: 1 for tomorrow, negative for the past. */
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+  // Both are midnight UTC, so the difference is always a whole number of days.
+  return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS);
+}
+
 /** Minutes since midnight: "16:30" is 990. */
 export function minutesOfDay(time: LocalTime): number {
   const [hours, minutes] = time.split(':').map(Number);

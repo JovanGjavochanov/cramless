@@ -12,6 +12,7 @@ import { IsoDate, SessionTarget, StudySession } from '../core/models';
 import { StorageService } from '../core/storage';
 import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
+import { formatHours } from '../courses/course-summary';
 import { parseSessions } from '../data/parse-preset';
 import { buildPlan } from '../planner/plan';
 import { ProjectStore } from '../projects/project-store';
@@ -80,6 +81,31 @@ export class PlanStore {
     const next = this.plan().sessions.map((s) => (s.id === id ? { ...s, status } : s));
     this.#sessions.set(next);
     this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, next));
+  }
+
+  /**
+   * Marks a session and says what happened, in a sentence for the page's
+   * status region. Shared by the Today and Week pages, which both mark.
+   * Returns null when the session is no longer in the plan.
+   */
+  markAndDescribe(id: string, status: 'done' | 'missed'): string | null {
+    const session = this.plan().sessions.find((s) => s.id === id);
+    if (session === undefined) {
+      return null; // the plan changed under the button; nothing to mark
+    }
+    const title = this.label(session.target).title;
+    const notFittingBefore = this.unplaced().outOfTimeHours;
+
+    this.mark(id, status);
+
+    if (status === 'done') {
+      return `Marked "${title}" as done.`;
+    }
+    // Missed work is planned again; if the total that doesn't fit grew, some of it didn't.
+    const lost = this.unplaced().outOfTimeHours - notFittingBefore;
+    return lost > 0
+      ? `Marked "${title}" as missed. ${formatHours(lost)} of it didn't fit before the deadline.`
+      : `Marked "${title}" as missed. It's planned again in your free time; nothing else moved.`;
   }
 
   /** The sessions of each day, in time order (the planner makes them in that order). */

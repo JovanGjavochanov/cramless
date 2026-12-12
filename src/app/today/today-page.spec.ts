@@ -1,0 +1,155 @@
+// The Today page, used through its real address (/), with "today" fixed to
+// Tuesday 8 December 2026 so the tests don't depend on the clock.
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from '../app.routes';
+import { AvailabilityStore } from '../availability/availability-store';
+import { Course } from '../core/models';
+import { TODAY } from '../core/today';
+import { CourseStore } from '../courses/course-store';
+
+function course(id: string, code: string, exam: string | null, hours = 1): Course {
+  return {
+    id,
+    code,
+    name: `Course ${code}`,
+    ects: 6,
+    hoursPerDay: 2,
+    exam: exam === null ? null : { date: exam, start: '09:00' },
+    topics: [
+      { id: `${id}-t1`, title: `${code} basics`, estimatedHours: hours, status: 'not-started' },
+    ],
+    gradeComponents: [],
+    assessment: { knowledge: 3, difficulty: 3 },
+  };
+}
+
+describe('TodayPage', () => {
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        { provide: TODAY, useValue: '2026-12-08' },
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+  });
+
+  function page(): HTMLElement {
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  function text(): string {
+    return page().textContent?.replace(/\s+/g, ' ') ?? '';
+  }
+
+  function section(heading: string): string {
+    const found = [...page().querySelectorAll('section')].find((s) =>
+      s.querySelector('h2')?.textContent?.includes(heading),
+    );
+    if (!found) {
+      throw new Error(`no section "${heading}"`);
+    }
+    return found.textContent?.replace(/\s+/g, ' ') ?? '';
+  }
+
+  /** Free Tuesday evenings, 18:00–19:00, so today (a Tuesday) has a session. */
+  function freeTuesdays(): void {
+    TestBed.inject(AvailabilityStore).addBlock({ weekday: 'tue', start: '18:00', end: '19:00' });
+  }
+
+  it('shows the date and sends a first-time user to the Courses page', async () => {
+    await harness.navigateByUrl('/');
+
+    expect(page().querySelector('h1')?.textContent).toBe('Today');
+    expect(text()).toContain('Tuesday 8 December 2026');
+    expect(text()).toContain('Welcome to Cramless.');
+    expect(page().querySelector('a[href="/courses"]')).not.toBeNull();
+    expect(page().querySelectorAll('section').length).toBe(0);
+  });
+
+  it('counts down to the earliest exam', async () => {
+    TestBed.inject(CourseStore).replaceAll([
+      course('ip', 'CSCI-3701', '2027-01-20'),
+      course('ds', 'CSCI-3401', '2026-12-21'),
+    ]);
+    freeTuesdays();
+    await harness.navigateByUrl('/');
+
+    expect(section('Next exam')).toContain('CSCI-3401 Course CSCI-3401 in 13 days');
+    expect(section('Next exam')).toContain('Monday 21 December at 09:00.');
+    expect(page().querySelector('a[href="/courses/ds"]')).not.toBeNull();
+  });
+
+  it('says when there are no exam dates yet', async () => {
+    TestBed.inject(CourseStore).replaceAll([course('ds', 'CSCI-3401', null)]);
+    freeTuesdays();
+    await harness.navigateByUrl('/');
+
+    expect(section('Next exam')).toContain('No exam dates yet.');
+  });
+
+  it("lists today's sessions and marks one done", async () => {
+    TestBed.inject(CourseStore).replaceAll([course('ds', 'CSCI-3401', '2026-12-21')]);
+    freeTuesdays();
+    await harness.navigateByUrl('/');
+
+    expect(section("Today's sessions")).toContain('0 of 1 done.');
+    expect(section("Today's sessions")).toContain('18:00–18:30');
+    expect(section("Today's sessions")).toContain('CSCI-3401 basics');
+
+    page()
+      .querySelector<HTMLButtonElement>('button[aria-label="Done: CSCI-3401 basics, 18:00"]')!
+      .click();
+    await harness.fixture.whenStable();
+
+    expect(section("Today's sessions")).toContain('1 of 1 done.');
+    expect(section("Today's sessions")).toContain('✓ Done');
+    expect(page().querySelector('[role="status"]')?.textContent).toContain(
+      'Marked "CSCI-3401 basics" as done.',
+    );
+  });
+
+  it('says when nothing is planned today', async () => {
+    TestBed.inject(CourseStore).replaceAll([course('ds', 'CSCI-3401', '2026-12-21')]);
+    TestBed.inject(AvailabilityStore).addBlock({ weekday: 'wed', start: '18:00', end: '19:00' });
+    await harness.navigateByUrl('/');
+
+    expect(section("Today's sessions")).toContain('Nothing is planned for today.');
+  });
+
+  it('asks for free time when there is none', async () => {
+    TestBed.inject(CourseStore).replaceAll([course('ds', 'CSCI-3401', '2026-12-21')]);
+    await harness.navigateByUrl('/');
+
+    expect(section("Today's sessions")).toContain("You haven't said when you can study.");
+  });
+
+  it("lists the red courses with readiness's reason, and only those", async () => {
+    TestBed.inject(CourseStore).replaceAll([
+      // Ten hours, but only two Tuesday hours before the exam: eight don't fit.
+      course('ds', 'CSCI-3401', '2026-12-21', 10),
+      course('ip', 'CSCI-3701', '2027-01-20', 1),
+    ]);
+    freeTuesdays();
+    await harness.navigateByUrl('/');
+
+    const atRisk = section('At risk');
+    expect(atRisk).toContain(
+      "CSCI-3401 Course CSCI-3401: 8 hours of work don't fit before the exam.",
+    );
+    expect(atRisk).not.toContain('CSCI-3701');
+  });
+
+  it('says when no course is at risk', async () => {
+    TestBed.inject(CourseStore).replaceAll([course('ds', 'CSCI-3401', '2026-12-21')]);
+    freeTuesdays();
+    await harness.navigateByUrl('/');
+
+    expect(section('At risk')).toContain('No course is at risk.');
+  });
+});

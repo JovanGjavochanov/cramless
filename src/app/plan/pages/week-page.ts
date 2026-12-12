@@ -177,24 +177,9 @@ export class WeekPage {
   protected readonly announcement = signal('');
 
   protected mark({ id, status }: MarkEvent): void {
-    const session = this.plan.plan().sessions.find((s) => s.id === id);
-    if (session === undefined) {
-      return; // the plan changed under the button; nothing to mark
+    const message = this.plan.markAndDescribe(id, status);
+    if (message !== null) {
+      this.announcement.set(message);
     }
-    const title = this.plan.label(session.target).title;
-    const notFittingBefore = this.plan.unplaced().outOfTimeHours;
-
-    this.plan.mark(id, status);
-
-    if (status === 'done') {
-      this.announcement.set(`Marked "${title}" as done.`);
-      return;
-    }
-    const lost = this.plan.unplaced().outOfTimeHours - notFittingBefore;
-    this.announcement.set(
-      lost > 0
-        ? `Marked "${title}" as missed. ${formatHours(lost)} of it didn't fit before the deadline.`
-        : `Marked "${title}" as missed. It's planned again in your free time; nothing else moved.`,
-    );
   }
 }

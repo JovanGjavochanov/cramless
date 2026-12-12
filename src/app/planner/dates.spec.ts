@@ -1,4 +1,4 @@
-import { addDays, timeAfter, weekdayOf } from './dates';
+import { addDays, daysBetween, timeAfter, weekdayOf } from './dates';
 
 describe('weekdayOf', () => {
   it.each([
@@ -21,6 +21,18 @@ describe('addDays', () => {
     ['2026-12-06', 0, '2026-12-06'],
   ])('%s + %i days is %s', (date, days, expected) => {
     expect(addDays(date, days)).toBe(expected);
+  });
+});
+
+describe('daysBetween', () => {
+  it.each([
+    ['2026-12-12', '2026-12-12', 0],
+    ['2026-12-12', '2026-12-13', 1],
+    ['2026-12-12', '2027-01-18', 37], // across the year
+    ['2026-12-12', '2026-12-10', -2], // in the past
+    ['2027-03-27', '2027-03-29', 2], // across a daylight-saving change in Europe
+  ])('from %s to %s is %i days', (from, to, expected) => {
+    expect(daysBetween(from, to)).toBe(expected);
   });
 });
 

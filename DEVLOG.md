@@ -363,3 +363,32 @@ Tomorrow's step is to fix the worst of these with a test first. I think it's num
 **Checked in the browser**
 - The preset with stand-in data: two exam dates in January, one on Saturday, free time every evening, and one missed session yesterday. That gave one green, one red (23 hours don't fit before Saturday) and three yellow cards, each with the right reason.
 - Dark and light mode, phone width (no sideways scrolling), and no console errors. Not checked: AXE.
+## 2026-12-12: The Today page, an audit, and rehearsing the checkpoint demo
+
+I did Saturday's and Sunday's steps together today, so the checkpoint on Monday has a buffer day.
+
+**Worked on**
+- **The Today page (`/`)** was still a placeholder. It now shows today's sessions (they can be marked done or missed, like on the week), a countdown to the next exam, and the courses that are at risk with the reason. With no courses it sends you to the Courses page, where the preset is offered.
+- `nextExam(courses, today)`: a pure function for the countdown (the earliest exam that isn't over; a tie on the same day goes to the earlier start), plus a `daysBetween` date helper. Both have tests.
+- **axe-core in the tests** (yesterday evening): every page is rendered with the preset data and checked against the WCAG 2.x A/AA rules. It found nothing in the app. Colour contrast is off there because jsdom doesn't draw anything; I checked contrast in the browser instead.
+- The README now says what the app does, how the folders are laid out and what the tests cover. It still said "empty app shell".
+
+**Decisions**
+- **The mark message moved into `PlanStore`.** Both the Today and the Week page mark sessions and say what happened ("Marked … as missed. It's planned again in your free time; nothing else moved."), so it's one method instead of a copy in each page.
+- **Only red courses are listed on Today.** Yellow is mostly "no exam date yet" with the preset, which would fill the page with five warnings on the first day. The course cards still show all three levels.
+- **No loading spinner on Today**, because everything comes from localStorage, which is read synchronously. The only thing that really loads is the preset file, and the onboarding panel already shows loading and error states for it.
+
+**The loading/empty/error audit** found two silent failures:
+- Saving a project goes back to the course page, which only warned when a *course* couldn't be saved. A failed project save showed nothing. Now it warns for either.
+- Today and Week say "some saved data couldn't be read, see the Courses page", but the Courses page only explained broken *course* data. It now explains broken project data too.
+
+**Rehearsing the demo** (empty browser → preset → exam date and free time through the forms → Today → mark missed) found a real bug: **marking today's session missed didn't change the course's readiness.** Rule 4 ignored all of today's sessions, because an unmarked one may still happen. But one I marked missed is known now, so it should count. Wrote the failing test first, then fixed it: today's sessions count once marked missed.
+
+**Mistakes caught**
+- Prettier rewrapped lines in the week page I hadn't touched. I put them back so the diff is only the real change.
+- While setting up stand-in data I wrote availability blocks without ids by hand. The app said the saved data couldn't be read and showed every course as at risk (no free time at all), which is the right behaviour, so I kept it as a check of the error state.
+
+**Checked in the browser**
+- The whole demo flow from an empty browser, through the real forms. The first run, the countdown ("Databases 2 in 7 days"), marking done and missed (focus stays on the session, and the hours that don't fit went from 13 to 14), and phone width (320px, no sideways scrolling).
+- 329 tests pass and the build is clean.
+- Not checked: a screen reader. The Settings page is still a placeholder (backup and import come later).

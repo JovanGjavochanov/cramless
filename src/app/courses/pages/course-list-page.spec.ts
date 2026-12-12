@@ -86,6 +86,17 @@ describe('CourseListPage', () => {
     expect(el.querySelector('app-onboarding-panel')).not.toBeNull();
   });
 
+  it('explains when the saved projects are corrupt', () => {
+    localStorage.setItem('cramless.v1.courses', JSON.stringify(presetCourses()));
+    localStorage.setItem('cramless.v1.projects', '{ not json');
+
+    const el = render();
+
+    const alert = el.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain("Your saved projects couldn't be read");
+    expect(alert).toContain('the saved data is not valid JSON');
+  });
+
   it('warns when a change could not be saved, and keeps the change on screen', () => {
     const fixture = TestBed.createComponent(CourseListPage);
     TestBed.tick();

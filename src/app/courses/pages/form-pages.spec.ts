@@ -272,6 +272,23 @@ describe('form pages', () => {
       expect(page().textContent).toContain('Indexing report'); // listed on the course page
     });
 
+    it('warns on the course page when the project could not be saved', async () => {
+      await harness.navigateByUrl('/courses/csci-3511/projects/new');
+      type('project-title', 'Indexing report');
+      type('project-deadline', '2026-12-18');
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+
+      await submit();
+      setItem.mockRestore();
+
+      expect(page().querySelector('[role="alert"]')?.textContent).toContain(
+        "Your last change couldn't be saved.",
+      );
+      expect(page().textContent).toContain('Indexing report'); // still shown for now
+    });
+
     it("won't edit a project through another course's address", async () => {
       await harness.navigateByUrl('/courses/csci-3511/projects/ip-cramless/edit');
 

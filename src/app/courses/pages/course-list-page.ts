@@ -2,6 +2,7 @@ import { Component, ElementRef, computed, inject, viewChild } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { OnboardingPanel } from '../../onboarding/onboarding-panel';
 import { PlanStore } from '../../plan/plan-store';
+import { ProjectStore } from '../../projects/project-store';
 import { readiness } from '../../planner/readiness';
 import { CourseCard } from '../components/course-card';
 import { CourseStore } from '../course-store';
@@ -34,6 +35,18 @@ import { CourseStore } from '../course-store';
           </p>
         </div>
       }
+    }
+    <!-- Projects are saved separately; the Today and Week pages send the user here. -->
+    @if (projects.loadStatus === 'corrupt') {
+      <div class="alert" role="alert">
+        <p><strong>Your saved projects couldn't be read, so they start empty.</strong></p>
+        <p>A copy of the old data was kept in this browser. The problems were:</p>
+        <ul>
+          @for (problem of projects.loadErrors; track problem) {
+            <li>{{ problem }}</li>
+          }
+        </ul>
+      </div>
     }
     @if (store.saveFailed()) {
       <div class="alert" role="alert">
@@ -86,6 +99,7 @@ import { CourseStore } from '../course-store';
 })
 export class CourseListPage {
   protected readonly store = inject(CourseStore);
+  protected readonly projects = inject(ProjectStore);
   readonly #plans = inject(PlanStore);
 
   /** Each course with its readiness, worked out from the same plan the week page shows. */

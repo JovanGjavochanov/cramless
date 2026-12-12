@@ -21,7 +21,7 @@ import {
   template: `
     <a routerLink="/courses">← All courses</a>
 
-    @if (store.saveFailed()) {
+    @if (saveFailed()) {
       <div class="alert" role="alert">
         <p>
           <strong>Your last change couldn't be saved.</strong> The browser's storage may be full.
@@ -227,6 +227,10 @@ export class CourseDetailPage {
   readonly totalHours = computed(() => formatHours(totalTopicHours(this.course()?.topics ?? [])));
   readonly pace = computed(() => formatHours(this.course()?.hoursPerDay ?? 0));
   readonly projects = computed(() => this.#projects.forCourse(this.id()));
+  /** A project form saves and comes back here, so a failed project save is shown here too. */
+  protected readonly saveFailed = computed(
+    () => this.store.saveFailed() || this.#projects.saveFailed(),
+  );
 
   protected readonly hours = formatHours;
   protected readonly statusLabel = statusLabel;

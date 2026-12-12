@@ -392,3 +392,27 @@ I did Saturday's and Sunday's steps together today, so the checkpoint on Monday 
 - The whole demo flow from an empty browser, through the real forms. The first run, the countdown ("Databases 2 in 7 days"), marking done and missed (focus stays on the session, and the hours that don't fit went from 13 to 14), and phone width (320px, no sideways scrolling).
 - 329 tests pass and the build is clean.
 - Not checked: a screen reader. The Settings page is still a placeholder (backup and import come later).
+
+## 2026-12-12 (later): Backup and restore, and a screen-reader pass
+
+Closing what the first entry today listed as not done, so the checkpoint has no loose ends.
+
+**Worked on**
+- **The Settings page** was still a placeholder, although export/import was planned back on Nov 29 (only the file format and its validator were built then). It now has "Download a backup", "Restore from a backup" and "Delete all data".
+- `BackupService` puts all the stores into one backup, restores one, and deletes everything. 12 new tests (service, page, file format); 342 in total.
+
+**Decisions**
+- **The backup format had a hole:** it was the preset's shape, which has no place for free time, busy days or session marks. A backup would have quietly lost them. `Backup` now extends `Preset` with optional `availability` and `sessions`, checked by the same validators that check them in storage. Every preset file is still a valid backup, and restoring a preset keeps your own free time.
+- **A broken file changes nothing** and lists every problem, linked to the file input with `aria-describedby`.
+- **Delete asks first**, inline instead of a browser `confirm()`, and focus moves to "Yes, delete everything" (and back to "Delete all data" after Cancel or deleting), so a keyboard user never loses their place.
+
+**Mistakes caught**
+- The red delete buttons used `var(--danger)`, which in dark mode is a light red: white text on it is about 2:1. The axe tests can't see colour in jsdom, so it was the screenshot that caught it. They use the light-mode red (6.5:1) in both modes now.
+
+**Screen reader**
+- There's no NVDA on my PC, and Narrator only speaks, so I went through what a screen reader gets: the accessibility tree and where focus goes. Navigation moves focus to the page, the active nav link has `aria-current="page"`, every button and radio has a name that says what it does, marks and saves are announced through status regions, and form errors move focus to the first one.
+- Found two things: every course page had the tab title "Course · Cramless", so all courses sounded the same when opened (now "CSCI-3701 Internet Programming · Cramless"). And the Today and Week pages had a `<header>` inside `<main>`, which some readers may list as a second banner (now a plain `div`).
+- Still to do by ear: a few minutes with Narrator (Ctrl + Win + Enter) on Today and the week page.
+
+**Checked in the browser**
+- A full backup → delete → restore round trip: 5 courses, 1 project and 7 free-time blocks came back. Delete by keyboard only, dark and light mode, phone width.

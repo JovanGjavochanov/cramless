@@ -5,7 +5,28 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 
 **Live app:** https://cramless-uacs.vercel.app
 
-> Work in progress: right now this is an empty app shell; features start after the proposal is approved.
+## What it does
+
+- **Courses**: start from the UACS Computer Science 5th-semester preset or add your own. Each course has topics with estimated hours, an exam date, grading components, projects with deadlines, and a self-assessment (how well you know it, how hard it is).
+- **Availability**: your free time each week, one-off busy days, and the university calendar (holidays, breaks, the exam period) from the preset.
+- **Plan**: a day-by-day schedule built from all of that, earliest deadline first, in 30- or 60-minute sessions, never more than your chosen hours a day per course. See it a week at a time on `/week`.
+- **Re-planning**: mark a session done or missed. Missed work is planned again in your free time, without moving the sessions you already have.
+- **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
+- **Today** (`/`): today's sessions, a countdown to the next exam, and the courses at risk.
+
+Everything is saved in your browser (localStorage). There is no account and no server.
+
+## How it's built
+
+Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, Vitest for tests.
+
+- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `availability`, `plan`, `today`, `onboarding`, `settings`), each with its store, pages and components.
+- `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own.
+- `src/app/core/`: the domain types and the one storage service everything is saved through.
+- `src/app/data/`: runtime validation of anything read from storage or files, because TypeScript types don't exist at runtime.
+- State lives in services: a private signal, a read-only view, and methods that update it immutably.
+
+The tests cover the planner, the readiness model, the stores, the validators and the pages, and run [axe-core](https://github.com/dequelabs/axe-core) on every page against the WCAG 2.x A and AA rules.
 
 ## Running locally
 

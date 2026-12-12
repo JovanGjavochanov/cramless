@@ -53,6 +53,20 @@ describe('routes', () => {
     expect(heading()).toBe('CSCI-3511 Databases 2');
   });
 
+  it('names the course in the tab title, which screen readers read first', async () => {
+    const preset = parsePreset(presetFile);
+    if (!preset.ok) {
+      throw new Error(preset.errors.join('\n'));
+    }
+    TestBed.inject(CourseStore).replaceAll(preset.value.courses);
+
+    await harness.navigateByUrl('/courses/csci-3511');
+    expect(TestBed.inject(Title).getTitle()).toBe('CSCI-3511 Databases 2 · Cramless');
+
+    await harness.navigateByUrl('/courses/nope');
+    expect(TestBed.inject(Title).getTitle()).toBe('Course not found · Cramless');
+  });
+
   it('shows the topics and the grading of the course', async () => {
     const preset = parsePreset(presetFile);
     if (!preset.ok) {

@@ -1,7 +1,20 @@
 // The courses feature's own routes, mounted under /courses by app.routes.ts.
 // The router passes `:id`, `:topicId` and `:projectId` to the pages' inputs
 // of the same name (withComponentInputBinding).
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { ResolveFn, Routes } from '@angular/router';
+import { CourseStore } from './course-store';
+
+/**
+ * The course page's tab title names the course. Screen readers read the title
+ * when a page opens, so "Course" alone would make every course sound the same.
+ */
+const courseTitle: ResolveFn<string> = (route) => {
+  const course = inject(CourseStore).byId(route.paramMap.get('id') ?? '');
+  return course === undefined
+    ? 'Course not found · Cramless'
+    : `${course.code} ${course.name} · Cramless`;
+};
 
 export const coursesRoutes: Routes = [
   {
@@ -17,7 +30,7 @@ export const coursesRoutes: Routes = [
   },
   {
     path: ':id',
-    title: 'Course · Cramless',
+    title: courseTitle,
     loadComponent: () => import('./pages/course-detail-page').then((m) => m.CourseDetailPage),
   },
   {

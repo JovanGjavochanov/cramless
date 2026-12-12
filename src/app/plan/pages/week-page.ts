@@ -15,7 +15,7 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
   selector: 'app-week-page',
   imports: [DatePipe, RouterLink, WeekGrid],
   template: `
-    <header class="top">
+    <div class="top">
       <h1>
         Week of {{ monday() | date: 'd MMMM' }}
         <span class="range">{{ monday() | date: 'EEE d MMM' }} – {{ sunday() | date: 'EEE d MMM y' }}</span>
@@ -27,7 +27,7 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
         }
         <a [routerLink]="[]" [queryParams]="{ week: next() }">Next week →</a>
       </nav>
-    </header>
+    </div>
 
     @if (plan.saveFailed()) {
       <div class="alert" role="alert">

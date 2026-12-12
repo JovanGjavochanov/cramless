@@ -17,10 +17,10 @@ import { countdownText, nextExam } from './next-exam';
   selector: 'app-today-page',
   imports: [DatePipe, RouterLink, SessionCard],
   template: `
-    <header>
+    <div>
       <h1>Today</h1>
       <p class="date">{{ plan.today | date: 'EEEE d MMMM y' }}</p>
-    </header>
+    </div>
 
     @if (plan.saveFailed()) {
       <div class="alert" role="alert">

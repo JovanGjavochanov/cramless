@@ -416,3 +416,33 @@ Closing what the first entry today listed as not done, so the checkpoint has no 
 
 **Checked in the browser**
 - A full backup → delete → restore round trip: 5 courses, 1 project and 7 free-time blocks came back. Delete by keyboard only, dark and light mode, phone width.
+
+## 2026-12-15: No change request, so planning Planner v2 instead
+
+**What happened**
+- No change request was given at the checkpoint on Dec 14. The guidelines say it's given then and that it counts towards the process grade, so I'll ask the professor whether one is still coming. Until then, Dec 15–18 (reserved for it) are free.
+- The plan for those days: keep one day as a buffer in case the change request arrives late, and start Planner v2 early. Today, like the change-request day was meant to be, is analysis before code.
+
+**Planner v2: what's still wrong with v1** (the Dec 6 list, checked against the code today)
+1. Everything finished far too early → **fixed** on Dec 7 (the daily pace spreads work up to the deadline).
+2. Weekends are 9 hours straight → **still open.** Each course has a daily limit, but the day as a whole doesn't.
+3. Holidays and breaks are ignored → **still open.** `plan.ts` uses the weekly blocks and busy days, but not the university calendar (its own comment says so).
+4. The preset alone plans almost nothing → **handled in the UI** (the week page and course cards say "no exam date yet").
+5. Today's sessions ignore the time of day → **still open.**
+6. Self-assessment, ECTS and "learning" are ignored → **still open.**
+7. IP topics wait for the project → correct by the rules, no change.
+- Also still missing from the original v2 list: **review sessions** in the last days before each exam, and **pinned sessions** (the `pinned` field exists in the model and the validator, but the planner always sets it to `false`).
+
+**What v2 will change, and where**
+- `src/app/planner/plan.ts` only, plus `plan.spec.ts`. The planner is the only thing that changes; the pages, stores and storage format stay as they are, because they only read `Plan`. That's the point of keeping it pure.
+- **#3 calendar:** holidays and the exam period count as days with no classes, and breaks too; the input already has `availability.calendar`, so no new data is needed. Open question: should a holiday be a free day (no study) or a day with more free time? I'll start with "no study on public holidays, normal blocks in breaks", because that's what I'd actually do.
+- **#2 a daily cap:** a total "hours a day" for all courses together, so one day can't take 9 hours. This needs one new setting, stored with the availability.
+- **#6 weights:** topics that are "learning" need less time than "not started" (say 50%), and a course I rated hard or don't know well gets its sessions earlier. Weights stay simple numbers I can explain.
+- **Review sessions:** the last 2 study days before an exam get one review session for that course, instead of new material.
+- **Pinned sessions:** a pinned session is kept like a done one when re-planning.
+- **#5 time of day:** skipped for now. The page has no clock (the app only knows the date, on purpose, so it can be tested), and it's the least harmful of the failures.
+
+**How it will be tested**
+Every rule gets a test first, from small made-up inputs like the v1 tests, plus one run on the real preset week (`real-week.spec.ts`) to check nothing absurd comes back. The existing 342 tests must keep passing; the re-planning tests in particular, since "a missed session doesn't move other days" must still hold.
+
+**Not done today:** no code changed; this entry is the whole step.

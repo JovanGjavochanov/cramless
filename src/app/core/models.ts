@@ -102,6 +102,11 @@ export interface Availability {
   blocks: AvailabilityBlock[];
   busyDays: BusyDay[];
   calendar: CalendarPeriod[];
+  /**
+   * The most hours to study on one day, all courses together (planner v2).
+   * Optional, so availability saved before Dec 16 still reads; absent means no limit.
+   */
+  dailyLimitHours?: number;
 }
 
 export type CalendarPeriodKind = 'holiday' | 'break' | 'reading-week' | 'exam-period';

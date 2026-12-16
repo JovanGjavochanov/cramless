@@ -23,8 +23,15 @@
 //    missed ones don't, so their work is left over. Only that left-over work is
 //    planned, in the free time around the sessions that are kept.
 //
-// It's deliberately simple. Its known failures are listed in DEVLOG.md
-// (2026-12-06), and planner v2 will fix them with tests for each.
+// Planner v2, part 1 (Dec 16), for the v1 failures in DEVLOG.md (2026-12-06):
+// 7. Nothing is planned on public holidays from the university calendar
+//    (failure #3). Breaks, reading week and the exam period are normal days:
+//    that's when there's the most time to study.
+// 8. An optional daily limit for all courses together (failure #2): without it,
+//    two courses with 4 hours a day each filled a whole Saturday.
+// 9. A pinned session is kept even once its work is covered, e.g. after the
+//    topic is marked confident. The user chose that time, so the planner
+//    doesn't take it away.
 //
 // Pure TypeScript with no Angular imports: the same input always gives the same
 // plan, and the input is never changed.
@@ -42,7 +49,7 @@ import { addDays, minutesOfDay, timeAfter, weekdayOf } from './dates';
 export interface PlanInput {
   courses: readonly Course[];
   projects: readonly Project[];
-  /** v1 uses the blocks and busy days; the university calendar isn't used yet. */
+  /** The blocks, busy days, public holidays and the daily limit are used. */
   availability: Availability;
 }
 
@@ -121,8 +128,10 @@ export function buildPlan(
   const taskOf = new Map(tasks.map((task) => [targetKey(task.target), task]));
   const kept = existing.filter((s) =>
     // A planned session only stays while its work is still to do; one that was
-    // done or missed is history, kept as long as its topic or project exists.
-    s.status === 'planned' ? taskOf.has(targetKey(s.target)) : targetExists(s.target, input),
+    // done, missed or pinned (rule 9) is kept as long as its topic or project exists.
+    s.status === 'planned' && !s.pinned
+      ? taskOf.has(targetKey(s.target))
+      : targetExists(s.target, input),
   );
   // Per date: the time the kept sessions take, and the minutes each course already has.
   const taken = new Map<IsoDate, { start: number; end: number }[]>();
@@ -150,11 +159,14 @@ export function buildPlan(
   const lastDeadline = tasks.reduce((last, t) => (t.deadline > last ? t.deadline : last), today);
   const days = studyDays(input.availability, today, lastDeadline);
   const dailyLimit = new Map(input.courses.map((c) => [c.id, c.hoursPerDay * 60]));
+  // Rule 8: minutes a day for all courses together.
+  const dayLimit = (input.availability.dailyLimitHours ?? Infinity) * 60;
 
   for (const [index, { date, blocks }] of days.entries()) {
     // Minutes each course has used today, for its "hours a day" limit. Kept
     // sessions count: the limit is about the user's day, not about this run.
     const usedToday = new Map(usedByDate.get(date));
+    let dayLeft = dayLimit - [...usedToday.values()].reduce((sum, m) => sum + m, 0);
     const pace = todaysPace(tasks, days.slice(index));
     // Minutes each course and deadline got today from this run, for its pace.
     // Kept sessions don't count here, or left-over work could never be placed.
@@ -166,7 +178,9 @@ export function buildPlan(
         let free = gap.end - gap.start;
 
         while (free >= STEP) {
-          const pick = pickTask(tasks, date, free, usedToday, dailyLimit, pace, pacedToday);
+          // The daily limit caps the time this gap can give, like a shorter gap would.
+          const room = Math.min(free, dayLeft);
+          const pick = pickTask(tasks, date, room, usedToday, dailyLimit, pace, pacedToday);
           if (pick === null) {
             break; // nothing fits in what's left of this gap
           }
@@ -185,6 +199,7 @@ export function buildPlan(
           pacedToday.set(paceKey(task), (pacedToday.get(paceKey(task)) ?? 0) + minutes);
           start = timeAfter(start, minutes);
           free -= minutes;
+          dayLeft -= minutes;
         }
       }
     }
@@ -259,16 +274,22 @@ interface StudyDay {
   blocks: AvailabilityBlock[];
 }
 
-/** The days in [from, until) that aren't busy and have a block of at least STEP minutes. */
+/**
+ * The days in [from, until) that aren't busy or a public holiday, and have a
+ * block of at least STEP minutes.
+ */
 function studyDays(availability: Availability, from: IsoDate, until: IsoDate): StudyDay[] {
   const busy = new Set(availability.busyDays.map((day) => day.date));
+  // Rule 7. Periods are inclusive, and "YYYY-MM-DD" dates compare correctly as text.
+  const holidays = availability.calendar.filter((p) => p.kind === 'holiday');
+  const isHoliday = (date: IsoDate) => holidays.some((p) => p.start <= date && date <= p.end);
   const days: StudyDay[] = [];
   for (let date = from; date < until; date = addDays(date, 1)) {
     const weekday = weekdayOf(date);
     const blocks = availability.blocks
       .filter((b) => b.weekday === weekday && minutesOfDay(b.end) - minutesOfDay(b.start) >= STEP)
       .sort((a, b) => a.start.localeCompare(b.start));
-    if (!busy.has(date) && blocks.length > 0) {
+    if (!busy.has(date) && !isHoliday(date) && blocks.length > 0) {
       days.push({ date, blocks });
     }
   }

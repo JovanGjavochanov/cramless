@@ -4,6 +4,7 @@ import {
   Availability,
   AvailabilityBlock,
   BusyDay,
+  CalendarPeriod,
   Course,
   IsoDate,
   Project,
@@ -45,9 +46,21 @@ function block(weekday: AvailabilityBlock['weekday'], start: string, end: string
 function input(
   courses: Course[],
   blocks: AvailabilityBlock[],
-  extra: { busyDays?: BusyDay[]; projects?: Project[] } = {},
+  extra: {
+    busyDays?: BusyDay[];
+    projects?: Project[];
+    calendar?: CalendarPeriod[];
+    dailyLimitHours?: number;
+  } = {},
 ): PlanInput {
-  const availability: Availability = { blocks, busyDays: extra.busyDays ?? [], calendar: [] };
+  const availability: Availability = {
+    blocks,
+    busyDays: extra.busyDays ?? [],
+    calendar: extra.calendar ?? [],
+  };
+  if (extra.dailyLimitHours !== undefined) {
+    availability.dailyLimitHours = extra.dailyLimitHours;
+  }
   return { courses, projects: extra.projects ?? [], availability };
 }
 
@@ -173,7 +186,10 @@ describe('buildPlan (v1: greedy, earliest deadline first, paced)', () => {
 
   it('skips topics the user is already confident in', () => {
     const plan = buildPlan(
-      input([course('a', '2026-12-20', [3], { status: 'confident' })], [block('tue', '16:00', '19:00')]),
+      input(
+        [course('a', '2026-12-20', [3], { status: 'confident' })],
+        [block('tue', '16:00', '19:00')],
+      ),
       MONDAY,
     );
 
@@ -209,7 +225,11 @@ describe('buildPlan (v1: greedy, earliest deadline first, paced)', () => {
     const plan = buildPlan(
       input(
         [course('a', null, [], { hoursPerDay: 2 })],
-        [block('mon', '18:00', '22:00'), block('tue', '18:00', '22:00'), block('wed', '18:00', '22:00')],
+        [
+          block('mon', '18:00', '22:00'),
+          block('tue', '18:00', '22:00'),
+          block('wed', '18:00', '22:00'),
+        ],
         { projects: [project] },
       ),
       MONDAY,
@@ -304,7 +324,9 @@ describe('buildPlan with sessions already in the plan (re-planning)', () => {
     // Every session from before is still there, unchanged (apart from the one marked).
     for (const before of first.sessions) {
       const after = again.sessions.find((s) => s.id === before.id);
-      expect(after).toEqual(before.date === '2026-12-08' ? { ...before, status: 'missed' } : before);
+      expect(after).toEqual(
+        before.date === '2026-12-08' ? { ...before, status: 'missed' } : before,
+      );
     }
     // The missed hour is paced over the 3 study days left, in the gaps after the kept sessions.
     expect(withStatus(again)).toEqual([
@@ -356,5 +378,153 @@ describe('buildPlan with sessions already in the plan (re-planning)', () => {
     const again = buildPlan(changed, WEDNESDAY, sessions);
 
     expect(withStatus(again)).toEqual(['2026-12-08 16:00 60 a-t1 done']);
+  });
+});
+
+// Planner v2, part 1 (Dec 16): v1 failures #2 (no limit on a whole day) and #3
+// (the university calendar was ignored), and pinned sessions.
+describe('buildPlan v2: holidays, a daily limit, pinned sessions', () => {
+  it('plans nothing on a public holiday from the university calendar', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-20', [1])], [block('tue', '16:00', '17:00')], {
+        calendar: [{ name: 'Holiday', kind: 'holiday', start: '2026-12-08', end: '2026-12-08' }],
+      }),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-15 16:00 60 a-t1']);
+  });
+
+  it('skips every day of a holiday that lasts several days', () => {
+    const plan = buildPlan(
+      input(
+        [course('a', '2026-12-20', [2])],
+        [block('tue', '16:00', '17:00'), block('wed', '16:00', '17:00')],
+        {
+          calendar: [
+            { name: 'Long holiday', kind: 'holiday', start: '2026-12-08', end: '2026-12-09' },
+          ],
+        },
+      ),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-15 16:00 60 a-t1', '2026-12-16 16:00 60 a-t1']);
+  });
+
+  it('still plans in breaks, reading week and the exam period', () => {
+    const calendar: CalendarPeriod[] = [
+      { name: 'Break', kind: 'break', start: '2026-12-08', end: '2026-12-08' },
+      { name: 'Reading', kind: 'reading-week', start: '2026-12-09', end: '2026-12-09' },
+      { name: 'Exams', kind: 'exam-period', start: '2026-12-10', end: '2026-12-10' },
+    ];
+    const plan = buildPlan(
+      input(
+        [course('a', '2026-12-11', [3], { hoursPerDay: 1 })],
+        [
+          block('tue', '16:00', '17:00'),
+          block('wed', '16:00', '17:00'),
+          block('thu', '16:00', '17:00'),
+        ],
+        { calendar },
+      ),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual([
+      '2026-12-08 16:00 60 a-t1',
+      '2026-12-09 16:00 60 a-t1',
+      '2026-12-10 16:00 60 a-t1',
+    ]);
+  });
+
+  it('keeps all courses together under the daily limit', () => {
+    // Two courses with 4 hours a day each and a 9-hour Saturday: v1 filled all 8 hours.
+    const plan = buildPlan(
+      input(
+        [course('a', '2026-12-13', [4]), course('b', '2026-12-13', [4])],
+        [block('sat', '09:00', '18:00')],
+        { dailyLimitHours: 3 },
+      ),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual([
+      '2026-12-12 09:00 60 a-t1',
+      '2026-12-12 10:00 60 a-t1',
+      '2026-12-12 11:00 60 a-t1',
+    ]);
+    expect(plan.unplaced.map((u) => u.minutes)).toEqual([60, 240]);
+  });
+
+  it('uses a 30-minute session for the last half hour under the daily limit', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-09', [2])], [block('tue', '16:00', '19:00')], {
+        dailyLimitHours: 1.5,
+      }),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-08 16:00 60 a-t1', '2026-12-08 17:00 30 a-t1']);
+  });
+
+  it("counts the sessions already in the plan towards the day's limit", () => {
+    const data = input(
+      [course('a', '2026-12-09', [1]), course('b', '2026-12-09', [1])],
+      [block('tue', '16:00', '19:00')],
+      { dailyLimitHours: 1 },
+    );
+    const first = buildPlan(data, MONDAY);
+    // Course b got nothing on the first run; marking a's session done changes nothing for b.
+    const marked = first.sessions.map((s) => ({ ...s, status: 'done' as const }));
+
+    const again = buildPlan(data, MONDAY, marked);
+
+    expect(lines(again)).toEqual(['2026-12-08 16:00 60 a-t1']);
+    expect(again.unplaced).toMatchObject([{ target: { courseId: 'b' }, minutes: 60 }]);
+  });
+
+  it('has no daily limit when none is set', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-09', [3])], [block('tue', '16:00', '19:00')]),
+      MONDAY,
+    );
+
+    expect(plan.sessions.reduce((sum, s) => sum + s.minutes, 0)).toBe(180);
+  });
+
+  it('keeps a pinned session even when its work is no longer to do', () => {
+    const data = input([course('a', '2026-12-09', [1])], [block('tue', '16:00', '17:00')]);
+    const first = buildPlan(data, MONDAY);
+    const pinned = first.sessions.map((s) => ({ ...s, pinned: true }));
+    // The topic is now confident, which drops an unpinned planned session.
+    const changed = input(
+      [course('a', '2026-12-09', [1], { status: 'confident' })],
+      data.availability.blocks,
+    );
+
+    const again = buildPlan(changed, MONDAY, pinned);
+
+    expect(lines(again)).toEqual(['2026-12-08 16:00 60 a-t1']);
+    expect(again.sessions[0].pinned).toBe(true);
+  });
+
+  it('plans new work around a pinned session, and counts it as covering its work', () => {
+    const data = input([course('a', '2026-12-09', [2])], [block('tue', '16:00', '18:00')]);
+    // A session pinned at 17:00, where v1 would put the second hour.
+    const pinned: StudySession = {
+      id: 'pinned',
+      target: { kind: 'topic', courseId: 'a', topicId: 'a-t1' },
+      date: '2026-12-08',
+      start: '17:00',
+      minutes: 60,
+      status: 'planned',
+      pinned: true,
+    };
+
+    const plan = buildPlan(data, MONDAY, [pinned]);
+
+    expect(lines(plan)).toEqual(['2026-12-08 16:00 60 a-t1', '2026-12-08 17:00 60 a-t1']);
+    expect(plan.sessions.find((s) => s.id === 'pinned')?.pinned).toBe(true);
   });
 });

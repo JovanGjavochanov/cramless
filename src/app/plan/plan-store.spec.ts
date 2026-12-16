@@ -88,4 +88,29 @@ describe('PlanStore', () => {
     expect(store.loadProblem).toBe(true);
     expect(store.plan().sessions).toEqual([]);
   });
+
+  it('pins and unpins a session, saving the whole plan like a mark', () => {
+    const store = withData();
+
+    expect(store.togglePinAndDescribe('2026-12-15-18:00')).toBe(
+      'Pinned "Ciphers" to 2026-12-15 at 18:00.',
+    );
+    expect(store.plan().sessions.map((s) => s.pinned)).toEqual([false, true]);
+    expect(reload().plan().sessions.map((s) => s.pinned)).toEqual([false, true]);
+
+    const again = TestBed.inject(PlanStore);
+    expect(again.togglePinAndDescribe('2026-12-15-18:00')).toBe(
+      'Unpinned "Ciphers". It may move when the plan changes.',
+    );
+    expect(again.plan().sessions.every((s) => !s.pinned)).toBe(true);
+    expect(again.togglePinAndDescribe('no-such-session')).toBeNull();
+  });
+
+  it('keeps to the daily limit from the availability page', () => {
+    const store = withData();
+    TestBed.inject(AvailabilityStore).setDailyLimit(0.5);
+
+    expect(lines(store)).toEqual(['2026-12-08 18:00 30 planned', '2026-12-15 18:00 30 planned']);
+    expect(store.unplaced().outOfTimeHours).toBe(1);
+  });
 });

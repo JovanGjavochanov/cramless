@@ -37,6 +37,9 @@ export class AvailabilityStore {
     [...this.#availability().calendar].sort((a, b) => a.start.localeCompare(b.start)),
   );
 
+  /** The most hours a day for all courses together, or null for no limit. */
+  readonly dailyLimitHours = computed(() => this.#availability().dailyLimitHours ?? null);
+
   readonly loadStatus = this.#saved.status;
   readonly loadErrors = this.#saved.status === 'corrupt' ? this.#saved.errors : [];
   readonly saveFailed = this.#saveFailed.asReadonly();
@@ -76,17 +79,33 @@ export class AvailabilityStore {
     this.#commit({ ...this.#availability(), calendar: [...calendar] });
   }
 
+  /** Sets the daily limit; null removes it. The page only offers values within LIMITS. */
+  setDailyLimit(hours: number | null): void {
+    this.#commit(withDailyLimit(this.#availability(), hours));
+  }
+
   /** Replaces everything at once, e.g. when importing a backup. */
   replaceAll(availability: Availability): void {
-    this.#commit({
+    const next = {
       blocks: [...availability.blocks],
       busyDays: [...availability.busyDays],
       calendar: [...availability.calendar],
-    });
+    };
+    this.#commit(withDailyLimit(next, availability.dailyLimitHours ?? null));
   }
 
   #commit(next: Availability): void {
     this.#availability.set(next);
     this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, next));
   }
+}
+
+/**
+ * A copy with the daily limit set, or with the field left out for null. Left
+ * out rather than stored as null, so the saved shape stays the same as before
+ * the limit existed.
+ */
+function withDailyLimit(availability: Availability, hours: number | null): Availability {
+  const { dailyLimitHours: _old, ...rest } = availability;
+  return hours === null ? rest : { ...rest, dailyLimitHours: hours };
 }

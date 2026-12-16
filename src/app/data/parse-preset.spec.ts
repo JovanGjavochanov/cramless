@@ -183,6 +183,21 @@ describe('parseAvailability', () => {
     expect(errorsOfAvailability(availability({ busyDays: [{ date: '2026-12-31' }] }))).toEqual([]);
   });
 
+  it('accepts a daily limit, or none (data saved before it existed)', () => {
+    const result = parseAvailability(availability({ dailyLimitHours: 3.5 }));
+
+    expect(result.ok && result.value.dailyLimitHours).toBe(3.5);
+    expect(errorsOfAvailability(availability({}))).toEqual([]);
+  });
+
+  it('rejects a daily limit that is not a number in range', () => {
+    const expected = ['dailyLimitHours: expected a number from 0.5 to 16'];
+
+    expect(errorsOfAvailability(availability({ dailyLimitHours: 0 }))).toEqual(expected);
+    expect(errorsOfAvailability(availability({ dailyLimitHours: 20 }))).toEqual(expected);
+    expect(errorsOfAvailability(availability({ dailyLimitHours: '3' }))).toEqual(expected);
+  });
+
   it('rejects overlapping blocks', () => {
     const blocks = [
       { id: 'b1', weekday: 'tue', start: '18:00', end: '21:00' },

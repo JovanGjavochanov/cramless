@@ -106,6 +106,11 @@ export function parseAvailability(data: unknown): ParseResult<Availability> {
     busyDays: readList(root, 'busyDays', '', errors, parseBusyDay),
     calendar: readList(root, 'calendar', '', errors, parseCalendarPeriod),
   };
+  // Optional: availability saved before Dec 16 has no daily limit, and that's valid.
+  if (root['dailyLimitHours'] !== undefined) {
+    const { min, max } = LIMITS.dailyLimitHours;
+    availability.dailyLimitHours = readNumber(root, 'dailyLimitHours', '', errors, min, max);
+  }
   checkUniqueIds(availability.blocks, 'blocks', errors);
   checkNoOverlaps(availability.blocks, errors);
   checkUniqueDates(availability.busyDays, errors);

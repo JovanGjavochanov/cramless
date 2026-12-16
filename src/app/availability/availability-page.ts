@@ -1,13 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { AvailabilityStore } from './availability-store';
 import { BusyDays } from './components/busy-days';
+import { DailyLimit } from './components/daily-limit';
 import { UniversityDates } from './components/university-dates';
 import { WeeklyBlocks } from './components/weekly-blocks';
 
 /** When the user can study each week, the days they can't, and the university's dates. */
 @Component({
   selector: 'app-availability-page',
-  imports: [WeeklyBlocks, BusyDays, UniversityDates],
+  imports: [WeeklyBlocks, DailyLimit, BusyDays, UniversityDates],
   template: `
     <h1>Availability</h1>
     <p>Tell Cramless when you can study. Your changes are saved as you make them.</p>
@@ -44,6 +45,7 @@ import { WeeklyBlocks } from './components/weekly-blocks';
     }
 
     <app-weekly-blocks />
+    <app-daily-limit />
     <app-busy-days />
     <app-university-dates />
   `,

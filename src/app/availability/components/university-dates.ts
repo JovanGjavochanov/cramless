@@ -17,7 +17,10 @@ import { AvailabilityStore } from '../availability-store';
           <a routerLink="/courses">Courses page</a> to add the holidays and exam weeks.
         </p>
       } @else {
-        <p class="hint">From the preset, so you don't have to enter them.</p>
+        <p class="hint">
+          From the preset, so you don't have to enter them. Nothing is planned on public holidays;
+          breaks, reading week and the exam period are normal days.
+        </p>
         <ul class="list">
           @for (period of store.calendar(); track period.name + period.start) {
             <!-- Real " · " text between the parts, so they're read as separate words. -->

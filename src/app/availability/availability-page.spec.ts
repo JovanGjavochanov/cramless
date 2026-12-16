@@ -171,4 +171,34 @@ describe('AvailabilityPage', () => {
       'Winter break · Break · 25 Dec 2026 – 8 Jan 2027',
     ]);
   });
+
+  it('saves a daily limit, refuses quarter hours, and removes it when emptied', async () => {
+    await open();
+    expect(text()).toContain('Now: no limit');
+
+    type('daily-limit', '2.25');
+    await press('Save limit');
+    expect(text()).toContain('Use whole or half hours, like 3 or 3.5.');
+    expect(document.activeElement?.id).toBe('daily-limit');
+
+    type('daily-limit', '3.5');
+    await press('Save limit');
+    expect(text()).toContain('Now: at most 3.5 hours a day');
+    expect(text()).toContain('Saved: at most 3.5 hours a day.');
+
+    type('daily-limit', '');
+    await press('Save limit');
+    expect(text()).toContain('Now: no limit');
+    expect(text()).toContain('Removed the daily limit.');
+  });
+
+  it('refuses a daily limit out of range', async () => {
+    await open();
+
+    type('daily-limit', '20');
+    await press('Save limit');
+
+    expect(text()).toContain('Enter from 0.5 to 16 hours, or leave it empty for no limit.');
+    expect(text()).toContain('Now: no limit');
+  });
 });

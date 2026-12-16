@@ -20,7 +20,12 @@ export type SessionMark = 'done' | 'missed';
     >
       <p class="time">{{ session().start }}–{{ end() }}</p>
       <h3>{{ label().title }}</h3>
-      <p class="meta">{{ label().course }} · {{ label().kind }} · {{ session().minutes }} min</p>
+      <p class="meta">
+        {{ label().course }} · {{ label().kind }} · {{ session().minutes }} min
+        @if (session().pinned) {
+          · <strong>Pinned</strong>
+        }
+      </p>
       @switch (session().status) {
         @case ('done') {
           <p class="status">✓ Done</p>
@@ -29,21 +34,35 @@ export type SessionMark = 'done' | 'missed';
           <p class="status">✗ Missed</p>
         }
         @default {
-          @if (markable()) {
+          @if (markable() || pinnable()) {
             <!-- The names repeat the topic and time, since a day can have several
                  "Done" buttons; they start with the visible word (WCAG label in name). -->
             <div class="actions">
-              <button type="button" [attr.aria-label]="'Done: ' + what()" (click)="mark('done')">
-                Done
-              </button>
-              <button
-                type="button"
-                class="secondary"
-                [attr.aria-label]="'Missed: ' + what()"
-                (click)="mark('missed')"
-              >
-                Missed
-              </button>
+              @if (markable()) {
+                <button type="button" [attr.aria-label]="'Done: ' + what()" (click)="mark('done')">
+                  Done
+                </button>
+                <button
+                  type="button"
+                  class="secondary"
+                  [attr.aria-label]="'Missed: ' + what()"
+                  (click)="mark('missed')"
+                >
+                  Missed
+                </button>
+              }
+              @if (pinnable()) {
+                <!-- A toggle: the name stays "Pin …" and aria-pressed says whether it's on. -->
+                <button
+                  type="button"
+                  class="secondary"
+                  [attr.aria-pressed]="session().pinned"
+                  [attr.aria-label]="'Pin: ' + what()"
+                  (click)="pinToggled.emit()"
+                >
+                  {{ session().pinned ? 'Unpin' : 'Pin' }}
+                </button>
+              }
             </div>
           }
         }
@@ -113,8 +132,11 @@ export class SessionCard {
   readonly label = input.required<SessionLabel>();
   /** Whether it can be marked yet: only today's and past sessions can. */
   readonly markable = input(false);
+  /** Whether it can be pinned to its time, so re-planning never moves or drops it. */
+  readonly pinnable = input(false);
 
   readonly marked = output<SessionMark>();
+  readonly pinToggled = output();
 
   private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
 

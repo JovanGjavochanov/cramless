@@ -23,7 +23,7 @@ describe('BackupService', () => {
     TestBed.configureTestingModule({ providers: [{ provide: TODAY, useValue: '2026-12-14' }] });
   });
 
-  /** The preset with one exam date and a free Monday evening, so a plan exists. */
+  /** The preset with one exam date, a free Monday evening and a daily limit, so a plan exists. */
   function seed(): void {
     const { courses, projects, calendar } = preset();
     TestBed.inject(CourseStore).replaceAll(
@@ -35,6 +35,7 @@ describe('BackupService', () => {
     const availability = TestBed.inject(AvailabilityStore);
     availability.setCalendar(calendar);
     availability.addBlock({ weekday: 'mon', start: '18:00', end: '20:00' });
+    availability.setDailyLimit(4);
   }
 
   it('collects everything, and leaves out a plan that was never marked', () => {
@@ -46,6 +47,7 @@ describe('BackupService', () => {
     expect(backup.courses).toHaveLength(5);
     expect(backup.projects).toHaveLength(preset().projects.length);
     expect(backup.availability?.blocks).toMatchObject([{ weekday: 'mon', start: '18:00' }]);
+    expect(backup.availability?.dailyLimitHours).toBe(4);
     expect(backup.sessions).toEqual([]);
   });
 

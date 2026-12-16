@@ -1,8 +1,9 @@
 // The two small forms of the availability page: a weekly free block and a busy
 // day. Values and rules only (see course-form.ts for the pattern); the rules
 // call the same functions as AvailabilityStore, so the form and the store agree.
-import { required, schema, validate } from '@angular/forms/signals';
+import { max, min, required, schema, validate } from '@angular/forms/signals';
 import { AvailabilityBlock, BusyDay, Weekday } from '../../core/models';
+import { LIMITS } from '../../core/limits';
 import { blockProblem, busyDayProblem } from '../availability-rules';
 
 export interface BlockFormValue {
@@ -61,3 +62,23 @@ export function busyDaySchema(existing: () => readonly BusyDay[]) {
     });
   });
 }
+
+export interface DailyLimitFormValue {
+  /** Empty (null) means no limit. */
+  hours: number | null;
+}
+
+/** The daily limit is optional; when given, it's in range and in half hours like sessions. */
+export const dailyLimitSchema = schema<DailyLimitFormValue>((limit) => {
+  const { min: low, max: high } = LIMITS.dailyLimitHours;
+  const message = `Enter from ${low} to ${high} hours, or leave it empty for no limit.`;
+  min(limit.hours, low, { message });
+  max(limit.hours, high, { message });
+  validate(limit.hours, ({ value }) => {
+    const hours = value();
+    // The planner works in half hours, so 2.25 would quietly become 2.
+    return hours !== null && !Number.isInteger(hours * 2)
+      ? { kind: 'half-hours', message: 'Use whole or half hours, like 3 or 3.5.' }
+      : undefined;
+  });
+});

@@ -66,6 +66,7 @@ export class PlanStore {
           blocks: this.#availability.blocks(),
           busyDays: this.#availability.busyDays(),
           calendar: this.#availability.calendar(),
+          dailyLimitHours: this.#availability.dailyLimitHours() ?? undefined,
         },
       },
       this.today,
@@ -78,7 +79,33 @@ export class PlanStore {
    * mark, so the next plan keeps every other session where it is.
    */
   mark(id: string, status: 'done' | 'missed'): void {
-    const next = this.plan().sessions.map((s) => (s.id === id ? { ...s, status } : s));
+    this.#saveWith(id, (s) => ({ ...s, status }));
+  }
+
+  /**
+   * Pins a session to its time, or unpins it. Saved like a mark, so the session
+   * stays where it is; a pinned one also stays when its work is no longer to do.
+   */
+  togglePin(id: string): void {
+    this.#saveWith(id, (s) => ({ ...s, pinned: !s.pinned }));
+  }
+
+  /** Pins or unpins, and says what happened for the page's status region. Null if it's gone. */
+  togglePinAndDescribe(id: string): string | null {
+    const session = this.plan().sessions.find((s) => s.id === id);
+    if (session === undefined) {
+      return null;
+    }
+    this.togglePin(id);
+    const title = this.label(session.target).title;
+    return session.pinned
+      ? `Unpinned "${title}". It may move when the plan changes.`
+      : `Pinned "${title}" to ${session.date} at ${session.start}.`;
+  }
+
+  /** Saves the whole current plan with one session changed. */
+  #saveWith(id: string, change: (session: StudySession) => StudySession): void {
+    const next = this.plan().sessions.map((s) => (s.id === id ? change(s) : s));
     this.#sessions.set(next);
     this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, next));
   }

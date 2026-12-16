@@ -8,9 +8,9 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 ## What it does
 
 - **Courses**: start from the UACS Computer Science 5th-semester preset or add your own. Each course has topics with estimated hours, an exam date, grading components, projects with deadlines, and a self-assessment (how well you know it, how hard it is).
-- **Availability**: your free time each week, one-off busy days, and the university calendar (holidays, breaks, the exam period) from the preset.
+- **Availability**: your free time each week, one-off busy days, an optional limit on hours a day for all courses together, and the university calendar (holidays, breaks, the exam period) from the preset. Nothing is planned on public holidays.
 - **Plan**: a day-by-day schedule built from all of that, earliest deadline first, in 30- or 60-minute sessions, never more than your chosen hours a day per course. See it a week at a time on `/week`.
-- **Re-planning**: mark a session done or missed. Missed work is planned again in your free time, without moving the sessions you already have.
+- **Re-planning**: mark a session done or missed. Missed work is planned again in your free time, without moving the sessions you already have. Pin a session to keep it at its time.
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
 - **Today** (`/`): today's sessions, a countdown to the next exam, and the courses at risk.
 

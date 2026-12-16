@@ -191,7 +191,29 @@ describe('WeekPage', () => {
     await open('/week?week=2026-12-14');
 
     expect(day('Tuesday').textContent).toContain('18:00–18:30');
-    expect(page().querySelectorAll('button').length).toBe(0);
+    const names = [...page().querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(['Pin: CSCI-3401 basics, 18:00']);
+  });
+
+  it('pins a session as a toggle, says so, and saves it', async () => {
+    withPlan();
+    await open('/week?week=2026-12-14');
+    const pin = button('Pin: CSCI-3401 basics, 18:00');
+    expect(pin.getAttribute('aria-pressed')).toBe('false');
+
+    pin.click();
+    await harness.fixture.whenStable();
+
+    expect(button('Pin: CSCI-3401 basics, 18:00').getAttribute('aria-pressed')).toBe('true');
+    expect(day('Tuesday').textContent).toContain('Pinned');
+    expect(text()).toContain('Pinned "CSCI-3401 basics" to 2026-12-15 at 18:00.');
+    expect(localStorage.getItem('cramless.v1.plan')).toContain('"pinned":true');
+
+    button('Pin: CSCI-3401 basics, 18:00').click();
+    await harness.fixture.whenStable();
+
+    expect(button('Pin: CSCI-3401 basics, 18:00').getAttribute('aria-pressed')).toBe('false');
+    expect(text()).toContain('Unpinned "CSCI-3401 basics".');
   });
 
   it('sends the user to add courses when there are none', async () => {

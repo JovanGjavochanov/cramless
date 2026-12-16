@@ -123,4 +123,28 @@ describe('AvailabilityStore', () => {
     ]);
     expect(store.blocks()).toEqual([]);
   });
+
+  it('sets, saves and removes the daily limit', () => {
+    const store = TestBed.inject(AvailabilityStore);
+    expect(store.dailyLimitHours()).toBeNull();
+
+    store.setDailyLimit(3.5);
+    expect(store.dailyLimitHours()).toBe(3.5);
+    expect(saved()).toMatchObject({ dailyLimitHours: 3.5 });
+
+    store.setDailyLimit(null);
+    expect(store.dailyLimitHours()).toBeNull();
+    // Left out, not saved as null, so the saved shape is the same as before the limit existed.
+    expect(saved()).not.toHaveProperty('dailyLimitHours');
+  });
+
+  it('keeps the daily limit when everything is replaced, e.g. from a backup', () => {
+    const store = TestBed.inject(AvailabilityStore);
+
+    store.replaceAll({ blocks: [], busyDays: [], calendar: [], dailyLimitHours: 4 });
+    expect(store.dailyLimitHours()).toBe(4);
+
+    store.replaceAll({ blocks: [], busyDays: [], calendar: [] });
+    expect(store.dailyLimitHours()).toBeNull();
+  });
 });

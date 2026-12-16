@@ -12,6 +12,8 @@ export interface CalendarDay {
   isPast: boolean;
   /** Today and earlier: sessions can be marked done or missed. */
   markable: boolean;
+  /** Today and later: planned sessions can be pinned. */
+  pinnable: boolean;
   sessions: { session: StudySession; label: SessionLabel }[];
 }
 
@@ -48,7 +50,9 @@ export interface MarkEvent {
                 [session]="item.session"
                 [label]="item.label"
                 [markable]="day().markable"
+                [pinnable]="day().pinnable"
                 (marked)="marked.emit({ id: item.session.id, status: $event })"
+                (pinToggled)="pinToggled.emit(item.session.id)"
               />
             </li>
           }
@@ -103,4 +107,6 @@ export interface MarkEvent {
 export class DayColumn {
   readonly day = input.required<CalendarDay>();
   readonly marked = output<MarkEvent>();
+  /** The id of the session whose pin was switched. */
+  readonly pinToggled = output<string>();
 }

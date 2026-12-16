@@ -2,7 +2,7 @@
 // backup download, the import, and "delete everything" on the settings page.
 import { inject, Service } from '@angular/core';
 import { AvailabilityStore } from '../availability/availability-store';
-import { Backup } from '../core/models';
+import { Availability, Backup } from '../core/models';
 import { CourseStore } from '../courses/course-store';
 import { PlanStore } from '../plan/plan-store';
 import { ProjectStore } from '../projects/project-store';
@@ -16,10 +16,13 @@ export class BackupService {
 
   /** Everything the user has, as one backup. */
   current(): Backup {
-    const availability = {
+    const limit = this.#availability.dailyLimitHours();
+    const availability: Availability = {
       blocks: this.#availability.blocks(),
       busyDays: this.#availability.busyDays(),
       calendar: this.#availability.calendar(),
+      // Left out when there's no limit, like in the saved data.
+      ...(limit === null ? {} : { dailyLimitHours: limit }),
     };
     return {
       version: 1,

@@ -88,7 +88,7 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
          text changes (a region that appears together with its text may be missed). -->
     <p role="status">{{ announcement() }}</p>
 
-    <app-week-grid [days]="days()" (marked)="mark($event)" />
+    <app-week-grid [days]="days()" (marked)="mark($event)" (pinToggled)="togglePin($event)" />
   `,
   styles: `
     :host {
@@ -157,6 +157,7 @@ export class WeekPage {
       isToday: date === this.plan.today,
       isPast: date < this.plan.today,
       markable: date <= this.plan.today,
+      pinnable: date >= this.plan.today,
       sessions: this.plan
         .sessionsOn(date)
         .map((session) => ({ session, label: this.plan.label(session.target) })),
@@ -178,6 +179,13 @@ export class WeekPage {
 
   protected mark({ id, status }: MarkEvent): void {
     const message = this.plan.markAndDescribe(id, status);
+    if (message !== null) {
+      this.announcement.set(message);
+    }
+  }
+
+  protected togglePin(id: string): void {
+    const message = this.plan.togglePinAndDescribe(id);
     if (message !== null) {
       this.announcement.set(message);
     }

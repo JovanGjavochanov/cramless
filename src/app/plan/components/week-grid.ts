@@ -8,7 +8,13 @@ import { CalendarDay, DayColumn, MarkEvent } from './day-column';
   template: `
     <ol class="week">
       @for (day of days(); track day.date) {
-        <li><app-day-column [day]="day" (marked)="marked.emit($event)" /></li>
+        <li>
+          <app-day-column
+            [day]="day"
+            (marked)="marked.emit($event)"
+            (pinToggled)="pinToggled.emit($event)"
+          />
+        </li>
       }
     </ol>
   `,
@@ -33,4 +39,5 @@ export class WeekGrid {
   readonly days = input.required<CalendarDay[]>();
   /** Passed up from the session cards; the page saves it. */
   readonly marked = output<MarkEvent>();
+  readonly pinToggled = output<string>();
 }

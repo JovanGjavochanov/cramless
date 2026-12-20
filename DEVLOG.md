@@ -482,3 +482,19 @@ I was away from my PC on these days, so this is written on Dec 20 and covers bot
 - **"What do I need?"**: the average needed on the parts not graded yet for the letter you pick. It says when the letter is already certain or out of reach, and rounds the needed score *up* to a tenth so the shown number is always enough.
 - GPA in both modes: the plain average my.uacs shows (default) and credit-weighted. For a target GPA it finds the lowest letter that, in every unfinished course, gets there. Floating point bit me here: 3.33 and 3.67 average to 3.4999…, so a target of 3.5 failed until I added a tiny tolerance.
 - The scores are entered on each course's page (a Signal Form, 0–100 or empty), and there's a new Grades page for the overview. All test numbers are made up; none of my real grades are in the repo.
+
+## 2026-12-20: Minesweeper, and feature freeze
+
+**Minesweeper in the relax zone.** Same split as the planner and the timer: the rules are pure functions in `minesweeper.ts`, the board is a component.
+- Mines are placed after the first click and never on it or next to it, so a game can't be lost on the first move. The randomness is a function passed in, so the tests put the mines exactly where they want.
+- Opening an empty cell opens everything around it (flood fill). I used a queue instead of recursion; it's easier to follow and can't overflow the stack.
+- Keyboard play was the part that needed thought. 64 buttons in the tab order would make Tab useless, so only one cell is tabbable (a "roving tabindex") and the arrow keys move between cells. Enter or Space opens, F flags. Every cell has a label like "Row 4, column 4, 1 mine around", because "1" or a flag symbol means nothing to a screen reader. On a phone there's a flag mode button, since there's no right-click.
+- When the break ends, the relax page sends you back to the timer and the game goes with it. No extra code needed for that.
+
+**Feature freeze.** Everything from the plan is in. Today I also:
+- checked the new pages: none load anything asynchronously; Grades has an empty state, and the course page still says when grading isn't published;
+- ran AXE on `/grades`, `/focus` and `/relax` (with the board) in the test suite, and checked them at 320px width: no sideways scrolling;
+- looked for dead code: every export is used or is an injection token the tests replace;
+- rewrote the README's AI usage section so it describes the whole project honestly, not only the first week.
+
+`ng build` and all tests pass (446). From here until the 25th, it's my own polishing.

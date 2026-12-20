@@ -464,3 +464,21 @@ Every rule gets a test first, from small made-up inputs like the v1 tests, plus 
 - Planned reviews are never saved as "kept": they're placed again on every run, in the same spot, so they can't be doubled after a re-plan. One marked done, missed or pinned is kept like any other session.
 
 **Still open from the v1 list:** #5, today's sessions ignore the time of day. The app only knows the date, on purpose, so it stays testable. I'm leaving it.
+
+## 2026-12-18 / 19: Focus timer, relax zone, and the grade calculator
+
+I was away from my PC on these days, so this is written on Dec 20 and covers both.
+
+**Focus timer (Dec 18).** The rules live in `focus/timer.ts` as pure functions of a state and "now" in milliseconds, so the tests just pass a time instead of waiting 25 minutes. Decisions:
+- A finished round starts the break by itself, but after a break the next round waits for Start. Otherwise a long break would silently eat into the next round.
+- The state stores the **end time**, not a countdown. A browser tab in the background gets its timers slowed down, so counting seconds would drift; with an end time it's always right, and phases that ended while the tab slept are caught up.
+- 25/5 with a long break after 4 rounds, or 50/10. Changing the length starts over, which is simpler to explain than converting a half-finished round.
+- The timer isn't saved: a reload resets it. Fine for now.
+
+**Relax zone.** A `canActivate` guard (`relaxGuard`) lets you in only while a break is *running*. Paused doesn't count, or you could pause a break and stay in the zone all evening. The guard only checks on the way in, so the relax page also watches the timer and sends you back the moment the break ends. The tests move a fake clock (`CLOCK` token) instead of waiting.
+
+**Grade calculator (Dec 19).** `grades/grades.ts`, pure, built on the scale and the GPA rules I checked on Nov 23:
+- `percentToGrade` with tests at every boundary (59/60 … 95/96). Rounding is the default (89.5 is an A–) and truncating is a parameter, because I still haven't confirmed which one UACS uses.
+- **"What do I need?"**: the average needed on the parts not graded yet for the letter you pick. It says when the letter is already certain or out of reach, and rounds the needed score *up* to a tenth so the shown number is always enough.
+- GPA in both modes: the plain average my.uacs shows (default) and credit-weighted. For a target GPA it finds the lowest letter that, in every unfinished course, gets there. Floating point bit me here: 3.33 and 3.67 average to 3.4999…, so a target of 3.5 failed until I added a tiny tolerance.
+- The scores are entered on each course's page (a Signal Form, 0–100 or empty), and there's a new Grades page for the overview. All test numbers are made up; none of my real grades are in the repo.

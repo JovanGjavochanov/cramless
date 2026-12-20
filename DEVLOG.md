@@ -446,3 +446,21 @@ Closing what the first entry today listed as not done, so the checkpoint has no 
 Every rule gets a test first, from small made-up inputs like the v1 tests, plus one run on the real preset week (`real-week.spec.ts`) to check nothing absurd comes back. The existing 342 tests must keep passing; the re-planning tests in particular, since "a missed session doesn't move other days" must still hold.
 
 **Not done today:** no code changed; this entry is the whole step.
+
+## 2026-12-17: Planner v2 is done (and catching up on Dec 16)
+
+**Dec 16, part 1** (committed that day, logged here): no study on public holidays from the university calendar, an optional "hours a day, all courses together" limit on the Availability page, and pinned sessions on the week view. Each rule got a test first; six of the new tests failed on the v1 planner, which is how I know they test something.
+
+**Dec 17, part 2: the self-assessment finally matters.**
+- **"Learning" topics need half their hours**, rounded up to a half hour. Simple, and I can change the 50% later if it feels wrong when I use it.
+- **Hard, little-known work goes first.** Every task gets a "priority date": its deadline moved earlier by `difficulty − knowledge` days (0–4), using the topic's own rating if it has one. Tasks are worked on in priority-date order, but the *real* deadline still decides when work stops and how the pace is spread. So a hard course doesn't jump ahead of an exam that's a week earlier; it only wins among exams that are close together.
+- **Review sessions.** The last 2 study days before each exam start with a review of the whole course (up to an hour, inside both daily limits). This needed a third kind of session (`{ kind: 'review', courseId }`), so the model, the validator, the session labels and the planner's helpers all had to learn about it. TypeScript's union type showed me every place that switched on `kind`.
+- **Readiness uses the self-assessment:** a course rated hard and little known (difficulty at least 3 above knowledge) turns yellow when the exam is 14 days or less away, even if the plan fits on paper.
+- **Each course page lists its sessions**: how many are done and missed, and the next 10 to come.
+
+**Mistakes and decisions**
+- Turning reviews on broke 12 store and page tests, because their tiny plans (one exam, two Tuesdays) suddenly had a review on every study day. Rewriting all of them would have hidden what they test (marking, pinning, the week grid). Instead the number of review days is an injection token (`REVIEW_DAYS`, 2 in the app); those three test files set it to 0, and reviews have their own tests in the planner and one in the store. The planner itself takes `reviewDays` as input for the same reason.
+- My first version of the review loop was a one-liner with `slice(-(n ?? 0) || days.length)` that I couldn't explain without reading it three times. Rewrote it as a plain loop.
+- Planned reviews are never saved as "kept": they're placed again on every run, in the same spot, so they can't be doubled after a re-plan. One marked done, missed or pinned is kept like any other session.
+
+**Still open from the v1 list:** #5, today's sessions ignore the time of day. The app only knows the date, on purpose, so it stays testable. I'm leaving it.

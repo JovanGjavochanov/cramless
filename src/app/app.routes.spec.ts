@@ -80,10 +80,11 @@ describe('routes', () => {
     expect(page.querySelectorAll('ul li.topic-row')).toHaveLength(
       preset.value.courses[1].topics.length,
     );
-    const rows = [...page.querySelectorAll('tbody tr')].map((row) => row.textContent?.trim());
-    expect(rows[0]).toContain('Midterm');
-    expect(rows[0]).toContain('30%');
-    expect(rows[0]).toContain('Not graded yet');
+    const rows = [...page.querySelectorAll('tbody tr')];
+    expect(rows[0]?.textContent).toContain('Midterm');
+    expect(rows[0]?.textContent).toContain('30%');
+    // Not graded yet: the score field is empty, ready for a score.
+    expect(rows[0]?.querySelector('input')?.value).toBe('');
   });
 
   it('says when a course has no published grading', async () => {

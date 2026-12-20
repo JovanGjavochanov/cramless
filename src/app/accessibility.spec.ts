@@ -101,6 +101,7 @@ describe('Accessibility (axe-core)', () => {
     '/courses/csci-3701/projects/new',
     '/courses/csci-3701/projects/ip-cramless/edit',
     '/availability',
+    '/grades',
     '/focus',
     '/settings',
     '/no-such-page',

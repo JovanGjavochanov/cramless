@@ -73,4 +73,79 @@ describe('CourseDetailPage', () => {
       expect(text).toContain('Tue 15 Dec, 18:00–19:00');
     });
   });
+
+  describe('grading', () => {
+    function graded(): Course {
+      return {
+        ...course('2026-12-21'),
+        gradeComponents: [
+          { id: 'project', name: 'Project', weight: 40, score: 80 },
+          { id: 'midterm', name: 'Midterm', weight: 20, score: null },
+          { id: 'final', name: 'Final', weight: 40, score: null },
+        ],
+      };
+    }
+
+    function input(id: string): HTMLInputElement {
+      const found = (harness.routeNativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        `#${id}`,
+      );
+      if (!found) {
+        throw new Error(`no #${id}`);
+      }
+      return found;
+    }
+
+    async function saveScores(): Promise<void> {
+      const button = [
+        ...(harness.routeNativeElement as HTMLElement).querySelectorAll('button'),
+      ].find((b) => b.textContent?.trim() === 'Save scores');
+      button?.click();
+      await harness.fixture.whenStable();
+    }
+
+    it('shows the course so far and what is needed for the chosen letter', async () => {
+      TestBed.inject(CourseStore).replaceAll([graded()]);
+      await open();
+
+      const text = section('Grading');
+      expect(text).toContain('So far: 80% on the graded 40% (B– if it stays like this)');
+      // A– needs 89.5: 32 points so far, 57.5 more of the open 60 → 95.9 on average.
+      expect(text).toContain('For an A– you need an average of 95.9 on the 60% still to be graded.');
+    });
+
+    it('saves entered scores and gives the final letter when everything is graded', async () => {
+      TestBed.inject(CourseStore).replaceAll([graded()]);
+      await open();
+
+      input('score-midterm').value = '90';
+      input('score-midterm').dispatchEvent(new Event('input'));
+      input('score-final').value = '95';
+      input('score-final').dispatchEvent(new Event('input'));
+      await saveScores();
+
+      expect(
+        TestBed.inject(CourseStore)
+          .byId('ds')
+          ?.gradeComponents.map((p) => p.score),
+      ).toEqual([80, 90, 95]);
+      // 32 + 18 + 38 = 88 → B+ (9, GPA 3.33).
+      expect(section('Grading')).toContain('Final: 88%, a B+ (9, GPA 3.33).');
+    });
+
+    it('refuses a score over 100 and focuses it', async () => {
+      TestBed.inject(CourseStore).replaceAll([graded()]);
+      await open();
+      document.body.append(harness.fixture.nativeElement as HTMLElement);
+
+      input('score-final').value = '120';
+      input('score-final').dispatchEvent(new Event('input'));
+      await saveScores();
+
+      expect(section('Grading')).toContain('Enter a score from 0 to 100, or leave it empty.');
+      expect(document.activeElement?.id).toBe('score-final');
+      expect(TestBed.inject(CourseStore).byId('ds')?.gradeComponents[2].score).toBeNull();
+      (harness.fixture.nativeElement as HTMLElement).remove();
+    });
+  });
 });

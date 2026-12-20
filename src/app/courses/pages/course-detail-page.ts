@@ -7,6 +7,7 @@ import { PlanStore } from '../../plan/plan-store';
 import { timeAfter } from '../../planner/dates';
 import { CourseStore } from '../course-store';
 import { Course, Rating, SelfAssessment } from '../../core/models';
+import { GradeCalculator } from '../../grades/grade-calculator';
 import { RatingInput } from '../../shared/rating-input';
 import {
   DIFFICULTY_QUESTION,
@@ -19,7 +20,7 @@ import {
 /** One course: its facts, topics, projects and grading, with links to edit them. */
 @Component({
   selector: 'app-course-detail-page',
-  imports: [RouterLink, DatePipe, TopicRow, RatingInput],
+  imports: [RouterLink, DatePipe, TopicRow, RatingInput, GradeCalculator],
   template: `
     <a routerLink="/courses">← All courses</a>
 
@@ -169,25 +170,10 @@ import {
       <section aria-labelledby="grading-title">
         <h2 id="grading-title">Grading</h2>
         @if (course.gradeComponents.length > 0) {
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Part</th>
-                <th scope="col">Weight</th>
-                <th scope="col">Your score</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (part of course.gradeComponents; track part.id) {
-                <tr>
-                  <th scope="row">{{ part.name }}</th>
-                  <td>{{ part.weight }}%</td>
-                  <!-- null means "not graded yet", which is different from a score of 0. -->
-                  <td>{{ part.score === null ? 'Not graded yet' : part.score + ' / 100' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <app-grade-calculator
+            [parts]="course.gradeComponents"
+            (saved)="store.update(course.id, { gradeComponents: $event })"
+          />
         } @else {
           <p>The grading for this course hasn't been published yet.</p>
         }
@@ -245,18 +231,6 @@ import {
     }
     .meta {
       color: var(--text-muted);
-    }
-    table {
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      padding: 0.375rem 1rem 0.375rem 0;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-    tbody th {
-      font-weight: 400;
     }
   `,
 })

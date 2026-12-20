@@ -28,6 +28,11 @@ export const routes: Routes = [
       import('./availability/availability-page').then((m) => m.AvailabilityPage),
   },
   {
+    path: 'grades',
+    title: 'Grades · Cramless',
+    loadComponent: () => import('./grades/grades-page').then((m) => m.GradesPage),
+  },
+  {
     path: 'focus',
     title: 'Focus timer · Cramless',
     loadComponent: () => import('./focus/focus-page').then((m) => m.FocusPage),

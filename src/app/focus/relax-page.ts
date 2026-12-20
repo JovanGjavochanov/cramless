@@ -1,21 +1,28 @@
 import { Component, computed, effect, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { MinesweeperBoard } from './minesweeper/minesweeper-board';
 import { clockText } from './timer';
 import { TimerService } from './timer-service';
 
 /**
  * The relax zone. The route guard only lets the user in during a running
- * break, and this page sends them back to the timer the moment it ends.
+ * break, and this page sends them back to the timer the moment it ends,
+ * which also ends the game (the board is destroyed with the page).
  */
 @Component({
   selector: 'app-relax-page',
-  imports: [RouterLink],
+  imports: [RouterLink, MinesweeperBoard],
   template: `
     <h1>Relax zone</h1>
     <p>
       Break time left: <strong>{{ left() }}</strong>. When it's over you'll go back to the
       <a routerLink="/focus">timer</a>.
     </p>
+
+    <section aria-labelledby="game-title">
+      <h2 id="game-title">Minesweeper</h2>
+      <app-minesweeper-board />
+    </section>
   `,
   styles: `
     :host {
@@ -23,8 +30,13 @@ import { TimerService } from './timer-service';
       gap: 1rem;
     }
     h1,
+    h2,
     p {
       margin: 0;
+    }
+    section {
+      display: grid;
+      gap: 0.75rem;
     }
   `,
 })

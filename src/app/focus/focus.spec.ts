@@ -75,11 +75,13 @@ describe('focus timer and relax zone', () => {
     timer().skip();
     await harness.navigateByUrl('/relax');
     expect(TestBed.inject(Router).url).toBe('/relax');
+    expect(text()).toContain('Minesweeper');
 
     await wait(5);
 
     expect(TestBed.inject(Router).url).toBe('/focus');
     expect(text()).toContain('Ready: 25 minutes of focus. Press Start.');
+    expect(text()).not.toContain('Minesweeper'); // the game ended with the break
   });
 
   it('shuts the relax zone when the break is paused', async () => {

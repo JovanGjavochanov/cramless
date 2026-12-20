@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
 import { AvailabilityStore } from '../availability/availability-store';
 import { Course } from '../core/models';
+import { REVIEW_DAYS } from '../plan/plan-store';
 import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
 
@@ -34,6 +35,7 @@ describe('TodayPage', () => {
       providers: [
         provideRouter(routes, withComponentInputBinding()),
         { provide: TODAY, useValue: '2026-12-08' },
+        { provide: REVIEW_DAYS, useValue: 0 }, // reviews are tested in plan-store.spec
       ],
     });
     harness = await RouterTestingHarness.create();

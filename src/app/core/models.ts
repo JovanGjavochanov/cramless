@@ -163,7 +163,9 @@ export interface Backup extends Preset {
  */
 export type SessionTarget =
   | { kind: 'topic'; courseId: string; topicId: string }
-  | { kind: 'project'; projectId: string };
+  | { kind: 'project'; projectId: string }
+  /** A review of the whole course in the last days before its exam (planner v2). */
+  | { kind: 'review'; courseId: string };
 
 export type SessionStatus = 'planned' | 'done' | 'missed';
 

@@ -244,10 +244,14 @@ describe('parseSessions', () => {
     return result.ok ? [] : result.errors;
   }
 
-  it('accepts topic and project sessions', () => {
+  it('accepts topic, project and review sessions', () => {
     const project = { ...session, id: 'p', target: { kind: 'project', projectId: 'ip-cramless' } };
+    const review = { ...session, id: 'r', target: { kind: 'review', courseId: 'csci-3401' } };
 
-    expect(parseSessions([session, project])).toEqual({ ok: true, value: [session, project] });
+    expect(parseSessions([session, project, review])).toEqual({
+      ok: true,
+      value: [session, project, review],
+    });
   });
 
   it('rejects a status, target or time that the app does not know', () => {

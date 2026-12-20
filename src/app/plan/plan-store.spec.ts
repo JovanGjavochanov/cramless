@@ -4,7 +4,7 @@ import { AvailabilityStore } from '../availability/availability-store';
 import { Course } from '../core/models';
 import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
-import { PlanStore } from './plan-store';
+import { PlanStore, REVIEW_DAYS } from './plan-store';
 
 const course: Course = {
   id: 'ds',
@@ -19,7 +19,12 @@ const course: Course = {
 };
 
 function setUp(): PlanStore {
-  TestBed.configureTestingModule({ providers: [{ provide: TODAY, useValue: '2026-12-08' }] });
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: TODAY, useValue: '2026-12-08' },
+      { provide: REVIEW_DAYS, useValue: 0 }, // see the review test at the end
+    ],
+  });
   return TestBed.inject(PlanStore);
 }
 
@@ -112,5 +117,20 @@ describe('PlanStore', () => {
 
     expect(lines(store)).toEqual(['2026-12-08 18:00 30 planned', '2026-12-15 18:00 30 planned']);
     expect(store.unplaced().outOfTimeHours).toBe(1);
+  });
+
+  it('plans a review on each of the last 2 study days by default', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: TODAY, useValue: '2026-12-08' }] });
+    TestBed.inject(CourseStore).replaceAll([course]);
+    TestBed.inject(AvailabilityStore).addBlock({ weekday: 'tue', start: '18:00', end: '20:00' });
+
+    const store = TestBed.inject(PlanStore);
+
+    expect(
+      store
+        .plan()
+        .sessions.filter((s) => s.target.kind === 'review')
+        .map((s) => `${s.date} ${s.start} ${store.label(s.target).title}`),
+    ).toEqual(['2026-12-08 18:00 Review Data Security', '2026-12-15 18:00 Review Data Security']);
   });
 });

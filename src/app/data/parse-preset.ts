@@ -43,7 +43,7 @@ const RATINGS: readonly Rating[] = [1, 2, 3, 4, 5];
 const WORK_STATUSES: readonly WorkStatus[] = ['not-started', 'learning', 'confident'];
 const CLASS_KINDS: readonly ClassKind[] = ['lecture', 'exercises'];
 const SESSION_STATUSES: readonly SessionStatus[] = ['planned', 'done', 'missed'];
-const TARGET_KINDS: readonly SessionTarget['kind'][] = ['topic', 'project'];
+const TARGET_KINDS: readonly SessionTarget['kind'][] = ['topic', 'project', 'review'];
 const PERIOD_KINDS: readonly CalendarPeriodKind[] = [
   'holiday',
   'break',
@@ -399,13 +399,18 @@ function parseSessionTarget(value: unknown, path: string, errors: string[]): Ses
     return null;
   }
   // The discriminant decides which other fields must be there.
-  return readOneOf(obj, 'kind', path, errors, TARGET_KINDS) === 'topic'
-    ? {
+  switch (readOneOf(obj, 'kind', path, errors, TARGET_KINDS)) {
+    case 'topic':
+      return {
         kind: 'topic',
         courseId: readString(obj, 'courseId', path, errors),
         topicId: readString(obj, 'topicId', path, errors),
-      }
-    : { kind: 'project', projectId: readString(obj, 'projectId', path, errors) };
+      };
+    case 'project':
+      return { kind: 'project', projectId: readString(obj, 'projectId', path, errors) };
+    case 'review':
+      return { kind: 'review', courseId: readString(obj, 'courseId', path, errors) };
+  }
 }
 
 function parseClassMeeting(value: unknown, path: string, errors: string[]): ClassMeeting | null {

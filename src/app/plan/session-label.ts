@@ -5,9 +5,9 @@ import { Course, Project, SessionTarget } from '../core/models';
 export interface SessionLabel {
   /** The course code, e.g. "CSCI-3701". */
   course: string;
-  /** The topic or project title. */
+  /** The topic or project title, or "Review" for a course review. */
   title: string;
-  kind: 'Topic' | 'Project';
+  kind: 'Topic' | 'Project' | 'Review';
 }
 
 /**
@@ -20,6 +20,14 @@ export function sessionLabel(
   courses: readonly Course[],
   projects: readonly Project[],
 ): SessionLabel {
+  if (target.kind === 'review') {
+    const course = courses.find((c) => c.id === target.courseId);
+    return {
+      course: course?.code ?? 'Unknown course',
+      title: `Review ${course?.name ?? 'the course'}`,
+      kind: 'Review',
+    };
+  }
   if (target.kind === 'topic') {
     const course = courses.find((c) => c.id === target.courseId);
     const topic = course?.topics.find((t) => t.id === target.topicId);

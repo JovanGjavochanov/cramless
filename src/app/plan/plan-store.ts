@@ -6,7 +6,7 @@
 // they are, and only work that isn't covered (a missed session's, or a new
 // course's) is planned around them. That's what keeps a missed session from
 // moving every other day.
-import { computed, inject, Service, signal } from '@angular/core';
+import { computed, inject, InjectionToken, Service, signal } from '@angular/core';
 import { AvailabilityStore } from '../availability/availability-store';
 import { IsoDate, SessionTarget, StudySession } from '../core/models';
 import { StorageService } from '../core/storage';
@@ -19,6 +19,13 @@ import { ProjectStore } from '../projects/project-store';
 import { SessionLabel, sessionLabel } from './session-label';
 
 const STORAGE_KEY = 'plan';
+
+/**
+ * How many study days before each exam get a review session (planner rule 12).
+ * A token, so the tests of marking and re-planning can turn reviews off and
+ * keep their small plans readable; the app always uses the default.
+ */
+export const REVIEW_DAYS = new InjectionToken<number>('REVIEW_DAYS', { factory: () => 2 });
 
 /** Work the planner couldn't place, added up for a warning. */
 export interface UnplacedSummary {
@@ -35,6 +42,7 @@ export class PlanStore {
   readonly #projects = inject(ProjectStore);
   readonly #availability = inject(AvailabilityStore);
   readonly #storage = inject(StorageService);
+  readonly #reviewDays = inject(REVIEW_DAYS);
 
   readonly today = inject(TODAY);
 
@@ -68,6 +76,7 @@ export class PlanStore {
           calendar: this.#availability.calendar(),
           dailyLimitHours: this.#availability.dailyLimitHours() ?? undefined,
         },
+        reviewDays: this.#reviewDays,
       },
       this.today,
       this.#sessions(),
@@ -171,6 +180,19 @@ export class PlanStore {
       outOfTimeHours: outOfTimeMinutes / 60,
     };
   });
+
+  /** A course's sessions (its topics, reviews and projects), in time order. */
+  sessionsForCourse(courseId: string): StudySession[] {
+    const projectIds = new Set(
+      this.#projects
+        .projects()
+        .filter((p) => p.courseId === courseId)
+        .map((p) => p.id),
+    );
+    return this.plan().sessions.filter(({ target }) =>
+      target.kind === 'project' ? projectIds.has(target.projectId) : target.courseId === courseId,
+    );
+  }
 
   sessionsOn(date: IsoDate): StudySession[] {
     return this.#byDate().get(date) ?? [];

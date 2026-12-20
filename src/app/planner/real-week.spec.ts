@@ -49,12 +49,13 @@ function realInput(): PlanInput {
     courses,
     projects: preset.value.projects,
     availability: { blocks: MY_WEEK, busyDays: [], calendar: preset.value.calendar },
+    reviewDays: 2, // as the app plans
   };
 }
 
 function courseOf({ target }: StudySession, data: PlanInput): string {
-  if (target.kind === 'topic') {
-    return target.courseId;
+  if (target.kind !== 'project') {
+    return target.courseId; // a topic or a review
   }
   return data.projects.find((p) => p.id === target.projectId)?.courseId ?? '';
 }
@@ -72,7 +73,7 @@ describe('planner v1 on my real courses and week', () => {
     for (const session of plan.sessions) {
       const { target } = session;
       const lastDay =
-        target.kind === 'topic'
+        target.kind !== 'project'
           ? EXAM_DATES[target.courseId]
           : data.projects.find((p) => p.id === target.projectId)?.deadline;
       expect(session.date < (lastDay ?? '')).toBe(true);
@@ -116,10 +117,22 @@ describe('planner v1 on my real courses and week', () => {
       .filter((t) => t.status !== 'confident')
       .reduce((sum, t) => sum + t.estimatedHours * 60, 0);
     const projectMinutes = data.projects.reduce((sum, p) => sum + p.estimatedHours * 60, 0);
-    const planned = plan.sessions.reduce((sum, s) => sum + s.minutes, 0);
+    // Reviews are extra time on top of the work, so they're counted apart.
+    const work = plan.sessions.filter((s) => s.target.kind !== 'review');
+    const planned = work.reduce((sum, s) => sum + s.minutes, 0);
     const left = plan.unplaced.reduce((sum, u) => sum + u.minutes, 0);
 
     expect(planned + left).toBe(topicMinutes + projectMinutes);
+  });
+
+  it('reviews each course on its last 2 study days before the exam', () => {
+    for (const course of data.courses) {
+      const reviews = plan.sessions.filter(
+        (s) => s.target.kind === 'review' && s.target.courseId === course.id,
+      );
+      expect(reviews.length).toBe(2);
+      expect(reviews.every((s) => s.date < EXAM_DATES[course.id])).toBe(true);
+    }
   });
 
   // v1 failure #1: Data Security was finished on Dec 24 for a Jan 18 exam.

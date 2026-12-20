@@ -19,7 +19,11 @@ function course(
   id: string,
   exam: IsoDate | null,
   topicHours: number[],
-  options: { hoursPerDay?: number; status?: WorkStatus } = {},
+  options: {
+    hoursPerDay?: number;
+    status?: WorkStatus;
+    assessment?: Course['assessment'];
+  } = {},
 ): Course {
   return {
     id,
@@ -35,7 +39,7 @@ function course(
       status: options.status ?? 'not-started',
     })),
     gradeComponents: [],
-    assessment: { knowledge: 3, difficulty: 3 },
+    assessment: options.assessment ?? { knowledge: 3, difficulty: 3 },
   };
 }
 
@@ -67,7 +71,12 @@ function input(
 /** "2026-12-08 16:00 60 a-t1": one line per session, easy to read in a failing test. */
 function lines(plan: ReturnType<typeof buildPlan>): string[] {
   return plan.sessions.map((s) => {
-    const what = s.target.kind === 'topic' ? s.target.topicId : s.target.projectId;
+    const what =
+      s.target.kind === 'topic'
+        ? s.target.topicId
+        : s.target.kind === 'project'
+          ? s.target.projectId
+          : 'review';
     return `${s.date} ${s.start} ${s.minutes} ${what}`;
   });
 }
@@ -526,5 +535,122 @@ describe('buildPlan v2: holidays, a daily limit, pinned sessions', () => {
 
     expect(lines(plan)).toEqual(['2026-12-08 16:00 60 a-t1', '2026-12-08 17:00 60 a-t1']);
     expect(plan.sessions.find((s) => s.id === 'pinned')?.pinned).toBe(true);
+  });
+});
+
+// Planner v2, part 2 (Dec 17): the self-assessment, "learning" topics and
+// review sessions before each exam.
+describe('buildPlan v2: self-assessment, learning topics, reviews', () => {
+  it('plans half the hours for a topic that is already being learned', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-09', [3], { status: 'learning' })], [block('tue', '16:00', '19:00')]),
+      MONDAY,
+    );
+
+    // 3 hours → 1.5, rounded up to whole half hours.
+    expect(lines(plan)).toEqual(['2026-12-08 16:00 60 a-t1', '2026-12-08 17:00 30 a-t1']);
+  });
+
+  it('uses a topic rating over the course rating', () => {
+    const hard = { knowledge: 1, difficulty: 5 } as const;
+    const a = course('a', '2026-12-09', [1, 1]);
+    a.topics[1] = { ...a.topics[1], assessment: hard };
+
+    const plan = buildPlan(input([a], [block('tue', '16:00', '17:00')]), MONDAY);
+
+    // Only one hour fits: the hard topic gets it.
+    expect(lines(plan)).toEqual(['2026-12-08 16:00 60 a-t2']);
+  });
+
+  it('starts a course rated hard and little known before an easy one with the same exam', () => {
+    const easy = course('a', '2026-12-09', [1], { assessment: { knowledge: 5, difficulty: 1 } });
+    const hard = course('b', '2026-12-09', [1], { assessment: { knowledge: 1, difficulty: 5 } });
+
+    const plan = buildPlan(input([easy, hard], [block('tue', '16:00', '18:00')]), MONDAY);
+
+    expect(lines(plan)).toEqual(['2026-12-08 16:00 60 b-t1', '2026-12-08 17:00 60 a-t1']);
+  });
+
+  it('still works on an earlier exam first, however hard the later one is', () => {
+    const soon = course('a', '2026-12-09', [1]);
+    // Rated as hard as it gets: treated as 4 days earlier, still after the 9th.
+    const later = course('b', '2026-12-16', [1], { assessment: { knowledge: 1, difficulty: 5 } });
+
+    const plan = buildPlan(input([soon, later], [block('tue', '16:00', '17:00')]), MONDAY);
+
+    expect(lines(plan)[0]).toBe('2026-12-08 16:00 60 a-t1');
+  });
+
+  function reviewLines(plan: Plan): string[] {
+    return plan.sessions
+      .filter((s) => s.target.kind === 'review')
+      .map((s) => `${s.date} ${s.start} ${s.minutes} review`);
+  }
+
+  it('puts a review session first on each of the last 2 study days before an exam', () => {
+    const data = {
+      ...input(
+        [course('a', '2026-12-11', [2])],
+        [block('mon', '16:00', '18:00'), block('wed', '16:00', '18:00'), block('thu', '16:00', '18:00')],
+      ),
+      reviewDays: 2,
+    };
+
+    const plan = buildPlan(data, MONDAY);
+
+    expect(reviewLines(plan)).toEqual(['2026-12-09 16:00 60 review', '2026-12-10 16:00 60 review']);
+    expect(lines(plan)).toContain('2026-12-07 16:00 60 a-t1');
+  });
+
+  it('plans no review for a course with every topic confident', () => {
+    const data = {
+      ...input([course('a', '2026-12-11', [2], { status: 'confident' })], [block('thu', '16:00', '18:00')]),
+      reviewDays: 2,
+    };
+
+    expect(buildPlan(data, MONDAY).sessions).toEqual([]);
+  });
+
+  it('keeps a review under the daily limit, and makes none without room', () => {
+    const data = {
+      ...input([course('a', '2026-12-09', [1])], [block('tue', '16:00', '18:00')], {
+        dailyLimitHours: 0.5,
+      }),
+      reviewDays: 1,
+    };
+
+    const plan = buildPlan(data, MONDAY);
+
+    expect(reviewLines(plan)).toEqual(['2026-12-08 16:00 30 review']);
+  });
+
+  it('places the review again in the same spot when re-planning, not twice', () => {
+    const data = {
+      ...input([course('a', '2026-12-09', [1])], [block('tue', '16:00', '18:00')]),
+      reviewDays: 1,
+    };
+    const first = buildPlan(data, MONDAY);
+
+    const again = buildPlan(data, MONDAY, first.sessions);
+
+    expect(again).toEqual(first);
+    expect(reviewLines(again)).toEqual(['2026-12-08 16:00 60 review']);
+  });
+
+  it('keeps a review that was marked done', () => {
+    const data = {
+      ...input([course('a', '2026-12-09', [1])], [block('tue', '16:00', '18:00')]),
+      reviewDays: 1,
+    };
+    const first = buildPlan(data, MONDAY);
+    const marked = first.sessions.map((s) =>
+      s.target.kind === 'review' ? { ...s, status: 'done' as const } : s,
+    );
+
+    const again = buildPlan(data, MONDAY, marked);
+
+    expect(again.sessions.filter((s) => s.target.kind === 'review').map((s) => s.status)).toEqual([
+      'done',
+    ]);
   });
 });

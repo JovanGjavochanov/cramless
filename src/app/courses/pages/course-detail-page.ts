@@ -3,6 +3,8 @@ import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TopicRow } from '../components/topic-row';
 import { ProjectStore } from '../../projects/project-store';
+import { PlanStore } from '../../plan/plan-store';
+import { timeAfter } from '../../planner/dates';
 import { CourseStore } from '../course-store';
 import { Course, Rating, SelfAssessment } from '../../core/models';
 import { RatingInput } from '../../shared/rating-input';
@@ -122,6 +124,48 @@ import {
         <p><a [routerLink]="['/courses', course.id, 'projects', 'new']">Add a project</a></p>
       </section>
 
+      <section aria-labelledby="sessions-title">
+        <h2 id="sessions-title">Study sessions</h2>
+        @if (sessions().all.length === 0) {
+          <p>
+            Nothing is planned for this course yet.
+            @if (!course.exam) {
+              Add the exam date so Cramless can plan towards it.
+            } @else {
+              Check your <a routerLink="/availability">free time</a>.
+            }
+          </p>
+        } @else {
+          <p>
+            {{ sessions().done }} done, {{ sessions().missed }} missed,
+            {{ sessions().upcoming.length }} to come.
+          </p>
+          @if (sessions().upcoming.length > 0) {
+            <ul class="projects">
+              @for (session of sessions().upcoming.slice(0, 10); track session.id) {
+                <li>
+                  <span>{{ plan.label(session.target).title }}</span>
+                  <span class="meta">
+                    {{ session.date | date: 'EEE d MMM' }}, {{ session.start }}–{{
+                      end(session.start, session.minutes)
+                    }}
+                    @if (session.pinned) {
+                      · Pinned
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+            @if (sessions().upcoming.length > 10) {
+              <p>
+                And {{ sessions().upcoming.length - 10 }} more. See them all on the
+                <a routerLink="/week">week view</a>.
+              </p>
+            }
+          }
+        }
+      </section>
+
       <section aria-labelledby="grading-title">
         <h2 id="grading-title">Grading</h2>
         @if (course.gradeComponents.length > 0) {
@@ -219,6 +263,7 @@ import {
 export class CourseDetailPage {
   protected readonly store = inject(CourseStore);
   readonly #projects = inject(ProjectStore);
+  protected readonly plan = inject(PlanStore);
 
   /** The `:id` from the URL, passed in by the router (withComponentInputBinding). */
   readonly id = input.required<string>();
@@ -227,12 +272,24 @@ export class CourseDetailPage {
   readonly totalHours = computed(() => formatHours(totalTopicHours(this.course()?.topics ?? [])));
   readonly pace = computed(() => formatHours(this.course()?.hoursPerDay ?? 0));
   readonly projects = computed(() => this.#projects.forCourse(this.id()));
+  /** The course's sessions: counts of what's done and missed, and what's still to come. */
+  readonly sessions = computed(() => {
+    const all = this.plan.sessionsForCourse(this.id());
+    return {
+      all,
+      done: all.filter((s) => s.status === 'done').length,
+      missed: all.filter((s) => s.status === 'missed').length,
+      // Today's planned ones count as to come: the day isn't over.
+      upcoming: all.filter((s) => s.status === 'planned' && s.date >= this.plan.today),
+    };
+  });
   /** A project form saves and comes back here, so a failed project save is shown here too. */
   protected readonly saveFailed = computed(
     () => this.store.saveFailed() || this.#projects.saveFailed(),
   );
 
   protected readonly hours = formatHours;
+  protected readonly end = timeAfter;
   protected readonly statusLabel = statusLabel;
   protected readonly knowledge = KNOWLEDGE_QUESTION;
   protected readonly difficulty = DIFFICULTY_QUESTION;

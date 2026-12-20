@@ -11,12 +11,16 @@
 //    The planner re-plans missed work, but missing sessions is the early sign
 //    of falling behind. After a week it's forgotten, so one bad day
 //    doesn't paint the course yellow for the whole semester.
-// 5. Otherwise → green.
+// 5. The self-assessment (Dec 17): the course is rated hard and little known
+//    (difficulty at least 3 above knowledge) and the exam is within 14 days
+//    → yellow. The plan may fit on paper, but the estimate is least reliable
+//    exactly there.
+// 6. Otherwise → green.
 //
 // "Progress" isn't a separate input: it's the done sessions in the plan, plus
 // topics marked confident. Pure TypeScript, no Angular.
 import { Course, IsoDate, SessionTarget } from '../core/models';
-import { addDays } from './dates';
+import { addDays, daysBetween } from './dates';
 import { Plan } from './plan';
 
 export type ReadinessLevel = 'green' | 'yellow' | 'red';
@@ -31,6 +35,8 @@ export interface Readiness {
 
 /** How far back a missed or unmarked session still counts (rule 4). */
 const RECENT_DAYS = 7;
+/** How close the exam must be for a weak self-assessment to matter (rule 5). */
+const WEAK_WINDOW_DAYS = 14;
 
 export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness {
   // Only exam work counts; projects have their own deadlines.
@@ -85,6 +91,16 @@ export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness
         ? '1 session in the last 7 days was'
         : `${behind} sessions in the last 7 days were`;
     return { level: 'yellow', reason: `${what} missed or not marked.`, ...hours };
+  }
+
+  const { knowledge, difficulty } = course.assessment;
+  const daysLeft = daysBetween(today, course.exam.date);
+  if (difficulty - knowledge >= 3 && daysLeft <= WEAK_WINDOW_DAYS) {
+    return {
+      level: 'yellow',
+      reason: `You rated it hard (${difficulty}/5) and know it ${knowledge}/5, with the exam in ${daysLeft} days.`,
+      ...hours,
+    };
   }
 
   return {

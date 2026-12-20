@@ -39,6 +39,14 @@ describe('sessionLabel', () => {
     });
   });
 
+  it('names a review after the course', () => {
+    expect(sessionLabel({ kind: 'review', courseId: 'ip' }, courses, projects)).toEqual({
+      course: 'CSCI-3701',
+      title: 'Review Internet Programming',
+      kind: 'Review',
+    });
+  });
+
   it('says what is missing instead of failing', () => {
     expect(sessionLabel({ kind: 'topic', courseId: 'ip', topicId: 'gone' }, courses, projects))
       .toEqual({ course: 'CSCI-3701', title: 'Unknown topic', kind: 'Topic' });

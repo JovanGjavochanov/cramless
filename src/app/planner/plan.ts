@@ -33,6 +33,20 @@
 //    topic is marked confident. The user chose that time, so the planner
 //    doesn't take it away.
 //
+// Planner v2, part 2 (Dec 17), for v1 failure #6 (the self-assessment was ignored):
+// 10. A topic marked "learning" needs half its estimated hours (rounded up to
+//     whole half hours): part of the work is already done.
+// 11. Rated hard and little known goes first. Each task gets a "priority date":
+//     its deadline moved earlier by (difficulty − knowledge) days, 0 to 4, from
+//     the topic's own rating or else the course's. Tasks are worked on in
+//     priority-date order; the real deadline still decides when work must stop
+//     and how the pace is spread.
+// 12. Review sessions: on each of the last `reviewDays` study days before an
+//     exam, the course gets one review (up to an hour) at the first free time
+//     of the day, before any new material. A course whose topics are all
+//     confident gets none. Planned reviews are placed again on every run, so
+//     they're never doubled; a review marked done, missed or pinned is kept.
+//
 // Pure TypeScript with no Angular imports: the same input always gives the same
 // plan, and the input is never changed.
 import {
@@ -41,6 +55,7 @@ import {
   Course,
   IsoDate,
   Project,
+  SelfAssessment,
   SessionTarget,
   StudySession,
 } from '../core/models';
@@ -51,6 +66,12 @@ export interface PlanInput {
   projects: readonly Project[];
   /** The blocks, busy days, public holidays and the daily limit are used. */
   availability: Availability;
+  /**
+   * How many study days before each exam get a review session (rule 12).
+   * The app uses 2; left out, there are none, so the tests of the other rules
+   * stay small.
+   */
+  reviewDays?: number;
 }
 
 /** Why some work isn't in the plan. */
@@ -80,6 +101,8 @@ interface Task {
   courseId: string;
   /** The exam or deadline day: sessions must be on an earlier day. */
   deadline: IsoDate;
+  /** The order tasks are worked on in (rule 11): the deadline, earlier for hard work. */
+  priority: IsoDate;
   remaining: number;
 }
 
@@ -101,28 +124,44 @@ export function buildPlan(
         continue;
       }
       const target: SessionTarget = { kind: 'topic', courseId: course.id, topicId: topic.id };
-      const minutes = topic.estimatedHours * 60;
+      const full = topic.estimatedHours * 60;
+      // Rule 10: half for a topic already being learned, in whole half hours.
+      const minutes = topic.status === 'learning' ? Math.ceil(full / 2 / STEP) * STEP : full;
       if (course.exam === null) {
         unplaced.push({ target, minutes, reason: 'no-exam-date' });
       } else {
-        tasks.push({ target, courseId: course.id, deadline: course.exam.date, remaining: minutes });
+        const deadline = course.exam.date;
+        const need = urgency(topic.assessment ?? course.assessment);
+        tasks.push({
+          target,
+          courseId: course.id,
+          deadline,
+          priority: addDays(deadline, -need),
+          remaining: minutes,
+        });
       }
     }
   }
   for (const project of input.projects) {
     if (project.status !== 'confident') {
+      const course = input.courses.find((c) => c.id === project.courseId);
+      const need = course === undefined ? 0 : urgency(course.assessment);
       tasks.push({
         target: { kind: 'project', projectId: project.id },
         courseId: project.courseId,
         deadline: project.deadline,
+        priority: addDays(project.deadline, -need),
         remaining: project.estimatedHours * 60,
       });
     }
   }
 
-  // Earliest deadline first. Array.sort is stable, so equal deadlines keep the
-  // input order (courses, then their topics, then projects).
-  tasks.sort((a, b) => a.deadline.localeCompare(b.deadline));
+  // Earliest priority date first (rule 11), then the earliest deadline. With
+  // every rating the same, that's plain earliest deadline first. Array.sort is
+  // stable, so ties keep the input order (courses, their topics, then projects).
+  tasks.sort(
+    (a, b) => a.priority.localeCompare(b.priority) || a.deadline.localeCompare(b.deadline),
+  );
 
   // Step 6: keep the sessions already in the plan, and take their work off.
   const taskOf = new Map(tasks.map((task) => [targetKey(task.target), task]));
@@ -161,6 +200,45 @@ export function buildPlan(
   const dailyLimit = new Map(input.courses.map((c) => [c.id, c.hoursPerDay * 60]));
   // Rule 8: minutes a day for all courses together.
   const dayLimit = (input.availability.dailyLimitHours ?? Infinity) * 60;
+
+  // Rule 12: reviews go in first, so new material is planned around them.
+  const reviewDays = input.reviewDays ?? 0;
+  for (const course of reviewDays > 0 ? input.courses : []) {
+    const exam = course.exam?.date;
+    if (exam === undefined || course.topics.every((t) => t.status === 'confident')) {
+      continue;
+    }
+    // The last study days before the exam, from today on.
+    for (const day of days.filter((d) => d.date < exam).slice(-reviewDays)) {
+      const already = kept.some(
+        (s) => s.target.kind === 'review' && s.target.courseId === course.id && s.date === day.date,
+      );
+      const used = usedByDate.get(day.date) ?? new Map<string, number>();
+      const usedAll = [...used.values()].reduce((sum, m) => sum + m, 0);
+      const fits = Math.min(
+        MAX_SESSION,
+        course.hoursPerDay * 60 - (used.get(course.id) ?? 0),
+        dayLimit - usedAll,
+      );
+      const minutes = Math.floor(fits / STEP) * STEP;
+      const start = already || minutes <= 0 ? null : firstFree(day, taken.get(day.date) ?? [], minutes);
+      if (start === null) {
+        continue; // a kept review, or no room left that day
+      }
+      sessions.push({
+        id: `${day.date}-${timeAfter('00:00', start)}`,
+        target: { kind: 'review', courseId: course.id },
+        date: day.date,
+        start: timeAfter('00:00', start),
+        minutes,
+        status: 'planned',
+        pinned: false,
+      });
+      taken.set(day.date, [...(taken.get(day.date) ?? []), { start, end: start + minutes }]);
+      used.set(course.id, (used.get(course.id) ?? 0) + minutes);
+      usedByDate.set(day.date, used);
+    }
+  }
 
   for (const [index, { date, blocks }] of days.entries()) {
     // Minutes each course has used today, for its "hours a day" limit. Kept
@@ -217,27 +295,57 @@ export function buildPlan(
   return { sessions: all, unplaced };
 }
 
-/** One string per topic or project, to match sessions with their task. */
+/** One string per topic, project or course review, to match sessions with their task. */
 function targetKey(target: SessionTarget): string {
-  return target.kind === 'topic'
-    ? `topic ${target.courseId} ${target.topicId}`
-    : `project ${target.projectId}`;
+  switch (target.kind) {
+    case 'topic':
+      return `topic ${target.courseId} ${target.topicId}`;
+    case 'project':
+      return `project ${target.projectId}`;
+    case 'review':
+      return `review ${target.courseId}`; // never a task, so a planned review is placed again
+  }
 }
 
 function targetExists(target: SessionTarget, input: PlanInput): boolean {
-  if (target.kind === 'topic') {
-    const course = input.courses.find((c) => c.id === target.courseId);
-    return course?.topics.some((t) => t.id === target.topicId) ?? false;
+  switch (target.kind) {
+    case 'topic': {
+      const course = input.courses.find((c) => c.id === target.courseId);
+      return course?.topics.some((t) => t.id === target.topicId) ?? false;
+    }
+    case 'project':
+      return input.projects.some((p) => p.id === target.projectId);
+    case 'review':
+      return input.courses.some((c) => c.id === target.courseId);
   }
-  return input.projects.some((p) => p.id === target.projectId);
 }
 
 /** The course a session's work belongs to, for "hours a day" ('' for an unknown project). */
 function courseOf(target: SessionTarget, input: PlanInput): string {
-  if (target.kind === 'topic') {
-    return target.courseId;
+  if (target.kind === 'project') {
+    return input.projects.find((p) => p.id === target.projectId)?.courseId ?? '';
   }
-  return input.projects.find((p) => p.id === target.projectId)?.courseId ?? '';
+  return target.courseId;
+}
+
+/** Rule 11: how many days earlier hard, little-known work starts, 0 to 4. */
+function urgency(rating: SelfAssessment): number {
+  return Math.max(0, rating.difficulty - rating.knowledge);
+}
+
+/** The start (minutes since midnight) of the first free stretch of `minutes` in a day, or null. */
+function firstFree(
+  day: StudyDay,
+  taken: readonly { start: number; end: number }[],
+  minutes: number,
+): number | null {
+  for (const block of day.blocks) {
+    const gap = freeGaps(block, taken).find((g) => g.end - g.start >= minutes);
+    if (gap !== undefined) {
+      return gap.start;
+    }
+  }
+  return null;
 }
 
 /**

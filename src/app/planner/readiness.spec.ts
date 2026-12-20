@@ -180,4 +180,28 @@ describe('readiness', () => {
 
     expect(result.level).toBe('green');
   });
+
+  it('is yellow when the course is rated hard and little known and the exam is close', () => {
+    const weak = { ...course([{ hours: 2 }]), assessment: { knowledge: 1, difficulty: 5 } } as const;
+
+    const result = readiness(weak, plan([]), TODAY);
+
+    expect(result.level).toBe('yellow');
+    expect(result.reason).toBe('You rated it hard (5/5) and know it 1/5, with the exam in 11 days.');
+  });
+
+  it('ignores a weak rating while the exam is more than 14 days away', () => {
+    const weak = {
+      ...course([{ hours: 2 }], '2027-01-18'),
+      assessment: { knowledge: 1, difficulty: 5 },
+    } as const;
+
+    expect(readiness(weak, plan([]), TODAY).level).toBe('green');
+  });
+
+  it('ignores a rating that is only a little weak', () => {
+    const fair = { ...course([{ hours: 2 }]), assessment: { knowledge: 2, difficulty: 4 } } as const;
+
+    expect(readiness(fair, plan([]), TODAY).level).toBe('green');
+  });
 });

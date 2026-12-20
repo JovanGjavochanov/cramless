@@ -52,5 +52,9 @@ The project was first hosted on Netlify (https://cramless-uacs.netlify.app). Tha
 
 ## AI usage
 
-To be completed as the project goes. So far:
-- **Claude Code** (agent): read the course materials with me, helped brainstorm and scope the project idea, ran `ng new`, wrote the first drafts of the proposal and DEVLOG entries (which I reviewed and edited), set up hosting (Netlify, then Vercel), and replaced the scaffold welcome page with an empty app shell. Project rules for the agent are in [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md).
+I used **Claude Code** (an AI coding agent) throughout the project. To be clear about what that means:
+
+- **What it did:** helped read the course materials and scope the idea; ran `ng new`; wrote most of the code and the tests, one feature at a time, from my requests: the planner and its v2 rules, the stores, the pages, the timer, the grade calculator and Minesweeper. It wrote first drafts of the proposal and of DEVLOG entries, set up hosting (Netlify, then Vercel), ran `ng build` and `ng test` before calling a step done, and checked the pages in a browser. On the days I asked, it also made the commits.
+- **What I did:** chose the project and what's in and out of scope; found and checked the UACS grading scale and the GPA rules against my own transcript; decided the rules (e.g. the plain-average GPA by default, rounding before the letter, breaks that start by themselves but rounds that wait for Start); reviewed the diffs, asked for changes, and edited the DEVLOG so it says what I think.
+- **The rules it worked under** are in [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md): small steps, no new packages without asking, the planner as pure tested functions, every async state handled, AXE-clean and keyboard-usable pages, and no secrets or real grades in the repo.
+- **What it didn't do:** nothing in the app calls an AI model at runtime, and no API keys are used anywhere.

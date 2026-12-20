@@ -2,6 +2,7 @@
 // on the first visit, so the start page doesn't wait for the whole app.
 // `title` sets the browser tab title, which screen readers announce on navigation.
 import { Routes } from '@angular/router';
+import { relaxGuard } from './focus/relax-guard';
 
 export const routes: Routes = [
   {
@@ -25,6 +26,18 @@ export const routes: Routes = [
     title: 'Availability · Cramless',
     loadComponent: () =>
       import('./availability/availability-page').then((m) => m.AvailabilityPage),
+  },
+  {
+    path: 'focus',
+    title: 'Focus timer · Cramless',
+    loadComponent: () => import('./focus/focus-page').then((m) => m.FocusPage),
+  },
+  {
+    // Only during a running break; otherwise the guard sends the user to /focus.
+    path: 'relax',
+    title: 'Relax zone · Cramless',
+    canActivate: [relaxGuard],
+    loadComponent: () => import('./focus/relax-page').then((m) => m.RelaxPage),
   },
   {
     path: 'settings',

@@ -1,0 +1,45 @@
+import { Component, computed, effect, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { clockText } from './timer';
+import { TimerService } from './timer-service';
+
+/**
+ * The relax zone. The route guard only lets the user in during a running
+ * break, and this page sends them back to the timer the moment it ends.
+ */
+@Component({
+  selector: 'app-relax-page',
+  imports: [RouterLink],
+  template: `
+    <h1>Relax zone</h1>
+    <p>
+      Break time left: <strong>{{ left() }}</strong>. When it's over you'll go back to the
+      <a routerLink="/focus">timer</a>.
+    </p>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: 1rem;
+    }
+    h1,
+    p {
+      margin: 0;
+    }
+  `,
+})
+export class RelaxPage {
+  readonly #timer = inject(TimerService);
+  readonly #router = inject(Router);
+
+  protected readonly left = computed(() => clockText(this.#timer.remainingMs()));
+
+  constructor() {
+    // The guard checks only on the way in; this closes the zone when the break ends.
+    effect(() => {
+      if (!this.#timer.relaxOpen()) {
+        void this.#router.navigate(['/focus']);
+      }
+    });
+  }
+}

@@ -14,6 +14,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { TODAY } from './core/today';
 import { parsePreset } from './data/parse-preset';
+import { TimerService } from './focus/timer-service';
 
 /** The preset with exam dates on three courses (the real ones aren't announced yet). */
 function seedPreset(): void {
@@ -100,6 +101,7 @@ describe('Accessibility (axe-core)', () => {
     '/courses/csci-3701/projects/new',
     '/courses/csci-3701/projects/ip-cramless/edit',
     '/availability',
+    '/focus',
     '/settings',
     '/no-such-page',
   ];
@@ -114,6 +116,16 @@ describe('Accessibility (axe-core)', () => {
       expect(await violations()).toEqual([]);
     });
   }
+
+  it('finds nothing in the relax zone during a break', async () => {
+    const timer = TestBed.inject(TimerService);
+    timer.start();
+    timer.skip(); // focus → a running break, so the guard lets us in
+    await open('/relax');
+
+    expect(document.querySelector('main h1')?.textContent).toBe('Relax zone');
+    expect(await violations()).toEqual([]);
+  });
 
   it('finds nothing on the first run, with no data', async () => {
     await open('/courses');

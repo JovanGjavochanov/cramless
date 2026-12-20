@@ -76,6 +76,7 @@ describe('App shell', () => {
       ['Week', '/week'],
       ['Courses', '/courses'],
       ['Availability', '/availability'],
+      ['Focus', '/focus'],
       ['Settings', '/settings'],
     ]);
   });

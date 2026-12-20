@@ -119,6 +119,7 @@ export class App {
     { path: '/week', label: 'Week' },
     { path: '/courses', label: 'Courses' },
     { path: '/availability', label: 'Availability' },
+    { path: '/focus', label: 'Focus' },
     { path: '/settings', label: 'Settings' },
   ];
 

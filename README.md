@@ -13,6 +13,7 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Re-planning**: mark a session done or missed. Missed work is planned again in your free time, without moving the sessions you already have. Pin a session to keep it at its time.
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
 - **Today** (`/`): today's sessions, a countdown to the next exam, and the courses at risk.
+- **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, or 50/10. The **relax zone** (`/relax`) only opens while a break is running, and closes when it ends.
 
 - **Settings**: download a backup file of everything, restore from one, or delete all your data.
 

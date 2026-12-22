@@ -2,6 +2,7 @@
 // Angular imports. The store, the forms and the saved-data validator all use
 // them, so a block the form accepts is always one the store and the file accept.
 import { AvailabilityBlock, BusyDay, CalendarPeriodKind, Weekday } from '../core/models';
+import { minutesOfDay } from '../planner/dates';
 
 /** Monday first, as in the Macedonian (and ISO) week. */
 export const WEEKDAYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -64,11 +65,6 @@ export function busyDayProblem(date: string, others: readonly BusyDay[]): string
 /** How long a block is, in minutes. "16:00"–"18:30" is 150. */
 export function blockMinutes(block: Omit<AvailabilityBlock, 'id'>): number {
   return minutesOfDay(block.end) - minutesOfDay(block.start);
-}
-
-function minutesOfDay(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number);
-  return hours * 60 + minutes;
 }
 
 /** Blocks in week order: by weekday, then by start time. Returns a new array. */

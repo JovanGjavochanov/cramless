@@ -103,7 +103,15 @@ const NOT_COUNTED: Record<Exclude<NotCounted, null>, string> = {
           <button type="button" class="quiet" (click)="session.playReplay()">Watch replay</button>
         }
       } @else {
-        <button type="button" class="quiet" (click)="hint()">Hint</button>
+        <!-- A hint needs an open cell to reason from, so not before the first click. -->
+        <button
+          type="button"
+          class="quiet"
+          [disabled]="session.status() !== 'playing'"
+          (click)="hint()"
+        >
+          Hint
+        </button>
       }
     </div>
 

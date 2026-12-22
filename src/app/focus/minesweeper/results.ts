@@ -1,5 +1,5 @@
 // What a finished game was worth, and the records for each level. Pure
-// functions; MinesweeperRecords saves what they return.
+// functions; MinesweeperStore saves what they return.
 import { IsoDate } from '../../core/models';
 import { Level, StandardLevel } from './minesweeper';
 

@@ -95,7 +95,7 @@ export class OnboardingPanel {
   readonly started = output();
 
   start(preset: Preset): void {
-    // The timetable gets its store later, with the planner that needs it.
+    // The timetable isn't kept: the planner only uses the free time the user enters.
     this.#courses.replaceAll(preset.courses);
     this.#projects.replaceAll(preset.projects);
     this.#availability.setCalendar(preset.calendar);

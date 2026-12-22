@@ -522,3 +522,5 @@ My first own change after the freeze (nothing on the 21st). The Minesweeper from
 - At 320px the options made the whole page scroll sideways, because of one long menu option. Only looking at it in the browser showed that.
 
 **Checked:** 480 tests and the build pass. In the browser, three expert no-guessing games were won by only following hints, and AXE finds nothing in the light or dark theme.
+
+**Later the same day: a game may outlast the break.** An expert board can take longer than 5 minutes, and losing it halfway felt unfair. When the break ends, a game that has begun stays open until I leave its board; starting a new one sends me back to the timer.

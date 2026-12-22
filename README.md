@@ -13,10 +13,12 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Re-planning**: mark a session done or missed, and undo it if that was a mistake. Missed work is planned again in your free time, without moving the sessions you already have. Those only change when they're no longer possible, for example after you add a busy day or an exam moves. Pin a session to keep it at its time.
 - **Calendar file**: download the sessions still to come and your exams as an `.ics` file from the Week page, for Google Calendar, Outlook or a phone.
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
-- **Today** (`/`): today's sessions, a countdown to the next exam, and the courses at risk.
+- **Today** (`/`): today's sessions and classes, a countdown to the next exam, the courses at risk, and every course's scores.
+- **Timetable** (`/timetable`): your weekly classes, from the UACS preset or added by hand.
 - **Grades** (`/grades`): every course's grade from the scores entered on its page (UACS scale, final percent rounded), the term GPA both as my.uacs shows it and weighted by credits, and the lowest letter needed in every unfinished course for a target GPA. The grading parts and their weights can be edited per course. Each course page also says what average you need on the rest for the letter you want.
 - **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, or 50/10. When the time is up it plays a short sound (you can turn it off) and, in another tab, changes the tab's title. The **relax zone** (`/relax`) only opens while a break is running, and closes when it ends; a game you've begun may be finished first. It has **Minesweeper**: beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
-- **Settings**: download a backup file of everything, restore from one, or delete all your data.
+- **Look**: modelled on my.uacs.edu.mk, so it feels familiar to UACS students, with a light and a dark mode. It follows your device until you choose one. It's a student project, not an official UACS website.
+- **Settings**: choose light or dark, download a backup file of everything, restore from one, or delete all your data.
 
 Everything is saved in your browser (localStorage). There is no account and no server, so the backup file is how you keep your data safe or move it to another device.
 
@@ -24,7 +26,7 @@ Everything is saved in your browser (localStorage). There is no account and no s
 
 Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, Vitest for tests.
 
-- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `availability`, `plan`, `today`, `grades`, `focus`, `onboarding`, `settings`), each with its store, pages and components.
+- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `timetable`, `availability`, `plan`, `today`, `grades`, `focus`, `onboarding`, `settings`), each with its store, pages and components.
 - `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own.
 - `src/app/core/`: the domain types and the one storage service everything is saved through.
 - `src/app/data/`: runtime validation of anything read from storage or files, because TypeScript types don't exist at runtime.

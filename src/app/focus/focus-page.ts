@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { clockText, Phase, phaseMinutes, TimerPreset } from './timer';
+import { TimerAlert } from './timer-alert';
 import { TimerService } from './timer-service';
 
 const PHASE_NAMES: Record<Phase, string> = {
@@ -58,6 +59,16 @@ const PHASE_NAMES: Record<Phase, string> = {
       }
       <p class="hint">Changing the length starts over from round 1.</p>
     </fieldset>
+
+    <label>
+      <input
+        type="checkbox"
+        [checked]="alert.soundOn()"
+        (change)="alert.setSound(sound.checked)"
+        #sound
+      />
+      Play a sound when the time is up
+    </label>
   `,
   styles: `
     :host {
@@ -109,6 +120,7 @@ const PHASE_NAMES: Record<Phase, string> = {
 })
 export class FocusPage {
   protected readonly timer = inject(TimerService);
+  protected readonly alert = inject(TimerAlert);
 
   protected readonly presets: { id: TimerPreset; label: string }[] = [
     { id: 'short', label: '25 minutes of focus, 5-minute breaks' },

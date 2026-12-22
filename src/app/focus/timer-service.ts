@@ -17,6 +17,7 @@ import {
   TIMER_PRESETS,
   TimerPreset,
 } from './timer';
+import { TimerAlert } from './timer-alert';
 
 /** The time in ms, behind a token so tests can move time by hand. */
 export const CLOCK = new InjectionToken<() => number>('CLOCK', { factory: () => () => Date.now() });
@@ -24,6 +25,7 @@ export const CLOCK = new InjectionToken<() => number>('CLOCK', { factory: () => 
 @Service()
 export class TimerService {
   readonly #clock = inject(CLOCK);
+  readonly #alert = inject(TimerAlert);
 
   readonly #preset = signal<TimerPreset>('short');
   readonly #state = signal(initialTimer(TIMER_PRESETS.short));
@@ -44,6 +46,7 @@ export class TimerService {
   }
 
   start(): void {
+    this.#alert.prepare();
     this.#state.update((s) => start(s, this.#clock()));
     this.#startTicking();
   }
@@ -54,8 +57,10 @@ export class TimerService {
 
   /** Ends the current phase now (e.g. to start a break early). */
   skip(): void {
+    this.#alert.prepare();
     this.#state.update((s) => skip(s, this.#clock(), this.settings()));
-    this.tick();
+    // Ticking, because a break that starts this way runs without Start being pressed.
+    this.#startTicking();
   }
 
   /** Switches between 25/5 and 50/10, starting over from the first round. */
@@ -69,7 +74,12 @@ export class TimerService {
   tick(): void {
     const now = this.#clock();
     this.#now.set(now);
+    const before = this.phase();
     this.#state.update((s) => advance(s, now, this.settings()));
+    // Only a phase that ran out changes here: skip() and usePreset() change it before the tick.
+    if (this.phase() !== before) {
+      this.#alert.phaseEnded(this.phase());
+    }
   }
 
   #startTicking(): void {

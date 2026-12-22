@@ -1,4 +1,5 @@
 // The timer rules, one case each. Times are in ms from 0, so 25 minutes is 1_500_000.
+import { TestBed } from '@angular/core/testing';
 import {
   advance,
   clockText,
@@ -11,6 +12,7 @@ import {
   TIMER_PRESETS,
   TimerState,
 } from './timer';
+import { TimerService } from './timer-service';
 
 const SHORT = TIMER_PRESETS.short;
 const MIN = 60_000;
@@ -96,5 +98,20 @@ describe('focus timer', () => {
     expect(clockText(299_001)).toBe('05:00');
     expect(clockText(1)).toBe('00:01');
     expect(clockText(0)).toBe('00:00');
+  });
+});
+
+describe('TimerService', () => {
+  it('counts down a break that was started without pressing Start first', () => {
+    vi.useFakeTimers();
+    try {
+      const timer = TestBed.inject(TimerService);
+      timer.skip();
+      vi.advanceTimersByTime(60_000);
+
+      expect(clockText(timer.remainingMs())).toBe('04:00');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

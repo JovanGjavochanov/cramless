@@ -2,8 +2,9 @@
 // moves between pages, and the relax-zone guard can ask it whether a break is on.
 // State pattern as in the stores: a private signal, read-only views, and
 // methods that replace the state with the result of a pure function (timer.ts).
-// Not saved: reloading the page resets the timer.
+// Only the chosen length is saved: reloading the page resets the timer itself.
 import { computed, DestroyRef, inject, InjectionToken, Service, signal } from '@angular/core';
+import { StorageService } from '../core/storage';
 import {
   advance,
   initialTimer,
@@ -15,31 +16,45 @@ import {
   skip,
   start,
   TIMER_PRESETS,
-  TimerPreset,
+  TimerSettings,
 } from './timer';
 import { TimerAlert } from './timer-alert';
+import { DEFAULT_LENGTH, parseLength, SavedLength, TimerLength } from './timer-length';
 
 /** The time in ms, behind a token so tests can move time by hand. */
 export const CLOCK = new InjectionToken<() => number>('CLOCK', { factory: () => () => Date.now() });
+
+const LENGTH_KEY = 'timer-length';
 
 @Service()
 export class TimerService {
   readonly #clock = inject(CLOCK);
   readonly #alert = inject(TimerAlert);
+  readonly #storage = inject(StorageService);
 
-  readonly #preset = signal<TimerPreset>('short');
-  readonly #state = signal(initialTimer(TIMER_PRESETS.short));
+  readonly #loaded = this.#storage.read(LENGTH_KEY, parseLength);
+  // A length that can't be read just goes back to 25/5.
+  readonly #chosen = signal<SavedLength>(
+    this.#loaded.status === 'ok' ? this.#loaded.value : DEFAULT_LENGTH,
+  );
+  readonly length = computed(() => this.#chosen().length);
+  /** The student's own times, also while a preset is on. */
+  readonly custom = computed(() => this.#chosen().custom);
+  readonly settings = computed<TimerSettings>(() => {
+    const { length, custom } = this.#chosen();
+    return length === 'custom' ? custom : TIMER_PRESETS[length];
+  });
+
+  readonly #state = signal(initialTimer(this.settings()));
   /** The last time the timer looked at the clock; the display reads it. */
   readonly #now = signal(this.#clock());
   #interval: ReturnType<typeof setInterval> | null = null;
 
-  readonly preset = this.#preset.asReadonly();
   readonly phase = computed<Phase>(() => this.#state().phase);
   readonly completedRounds = computed(() => this.#state().completedRounds);
   readonly running = computed(() => isRunning(this.#state()));
   readonly remainingMs = computed(() => remainingMs(this.#state(), this.#now()));
   readonly relaxOpen = computed(() => relaxOpen(this.#state()));
-  readonly settings = computed(() => TIMER_PRESETS[this.#preset()]);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.#stopTicking());
@@ -63,10 +78,26 @@ export class TimerService {
     this.#startTicking();
   }
 
-  /** Switches between 25/5 and 50/10, starting over from the first round. */
-  usePreset(preset: TimerPreset): void {
-    this.#preset.set(preset);
-    this.#state.set(initialTimer(TIMER_PRESETS[preset]));
+  /** Switches between the presets and the student's own times. */
+  useLength(length: TimerLength): void {
+    this.#choose({ ...this.#chosen(), length });
+  }
+
+  /** Sets the student's own times and switches to them. */
+  useCustom(custom: TimerSettings): void {
+    this.#choose({ length: 'custom', custom });
+  }
+
+  /** Back to 25/5, for "delete everything". */
+  reset(): void {
+    this.#choose(DEFAULT_LENGTH);
+  }
+
+  /** Any change of length starts over from the first round. */
+  #choose(chosen: SavedLength): void {
+    this.#chosen.set(chosen);
+    this.#storage.write(LENGTH_KEY, chosen);
+    this.#state.set(initialTimer(this.settings()));
     this.tick();
   }
 
@@ -76,7 +107,7 @@ export class TimerService {
     this.#now.set(now);
     const before = this.phase();
     this.#state.update((s) => advance(s, now, this.settings()));
-    // Only a phase that ran out changes here: skip() and usePreset() change it before the tick.
+    // Only a phase that ran out changes here: skip() and #choose() change it before the tick.
     if (this.phase() !== before) {
       this.#alert.phaseEnded(this.phase());
     }

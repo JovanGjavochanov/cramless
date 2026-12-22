@@ -6,6 +6,7 @@ import { Availability, Backup } from '../core/models';
 import { ThemeStore } from '../core/theme-store';
 import { CourseStore } from '../courses/course-store';
 import { MinesweeperStore } from '../focus/minesweeper/minesweeper-store';
+import { TimerService } from '../focus/timer-service';
 import { PlanStore } from '../plan/plan-store';
 import { ProjectStore } from '../projects/project-store';
 import { TimetableStore } from '../timetable/timetable-store';
@@ -18,6 +19,7 @@ export class BackupService {
   readonly #plan = inject(PlanStore);
   readonly #timetable = inject(TimetableStore);
   readonly #minesweeper = inject(MinesweeperStore);
+  readonly #timer = inject(TimerService);
   readonly #theme = inject(ThemeStore);
 
   /** Everything the user has, as one backup. */
@@ -69,6 +71,7 @@ export class BackupService {
     this.#availability.replaceAll({ blocks: [], busyDays: [], calendar: [] });
     this.#plan.replaceSessions([]);
     this.#minesweeper.reset();
+    this.#timer.reset();
     this.#theme.choose('system');
   }
 }

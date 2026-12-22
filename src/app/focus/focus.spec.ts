@@ -13,6 +13,7 @@ describe('focus timer and relax zone', () => {
   let harness: RouterTestingHarness;
 
   beforeEach(async () => {
+    localStorage.clear(); // the chosen length is saved
     now = 0;
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), { provide: CLOCK, useValue: () => now }],
@@ -127,5 +128,62 @@ describe('focus timer and relax zone', () => {
 
     expect(timer().running()).toBe(false);
     expect(text()).toContain('50:00');
+  });
+
+  /** Picks "My own times" and types them in. */
+  async function enterTimes(focus: string, shortBreak: string, longBreak: string): Promise<void> {
+    const page = harness.routeNativeElement as HTMLElement;
+    page.querySelector<HTMLInputElement>('input[value="custom"]')?.click();
+    await harness.fixture.whenStable();
+    for (const [id, value] of [
+      ['focus-minutes', focus],
+      ['break-minutes', shortBreak],
+      ['long-break-minutes', longBreak],
+    ]) {
+      const input = page.querySelector<HTMLInputElement>(`#${id}`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    press('Use these times');
+    await harness.fixture.whenStable();
+  }
+
+  it("runs with the student's own times, and remembers them after a reload", async () => {
+    await harness.navigateByUrl('/focus');
+    await enterTimes('40', '8', '25');
+    expect(text()).toContain('40:00');
+    expect(text()).toContain('Ready: 40 minutes of focus.');
+
+    press('Start');
+    await wait(40);
+    expect(text()).toContain('Short break');
+    expect(text()).toContain('08:00');
+
+    // Rounds 2 to 4; the break after the 4th is the long one.
+    for (let round = 2; round <= 4; round++) {
+      timer().skip(); // ends the break
+      timer().start();
+      await wait(40);
+    }
+    expect(text()).toContain('Long break');
+    expect(text()).toContain('25:00');
+
+    // A reload: new services, same storage.
+    TestBed.resetTestingModule();
+    expect(timer().length()).toBe('custom');
+    expect(timer().settings().focusMinutes).toBe(40);
+  });
+
+  it.each([
+    ['0', 'Enter from 1 to 180 minutes.'],
+    ['181', 'Enter from 1 to 180 minutes.'],
+    ['', 'Enter from 1 to 180 minutes.'],
+    ['12.5', 'Enter whole minutes.'],
+  ])('refuses "%s" minutes of focus', async (focus, message) => {
+    await harness.navigateByUrl('/focus');
+    await enterTimes(focus, '5', '15');
+
+    expect(text()).toContain(message);
+    expect(timer().settings().focusMinutes).toBe(25); // unchanged
   });
 });

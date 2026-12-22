@@ -7,6 +7,9 @@ export const LIMITS = {
   dailyLimitHours: { min: 0.5, max: 16 },
   topicHours: { min: 0.5, max: 200 },
   projectHours: { min: 0.5, max: 500 },
+  /** The focus timer's own times, in whole minutes. */
+  focusMinutes: { min: 1, max: 180 },
+  breakMinutes: { min: 1, max: 60 },
   /** A grading part's share of the grade, in percent. */
   weight: { min: 1, max: 100 },
   /** Dates the user types. The top catches a year with a digit too many or a typo. */

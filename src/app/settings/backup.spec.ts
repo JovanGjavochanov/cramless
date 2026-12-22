@@ -6,6 +6,7 @@ import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
 import { parsePreset } from '../data/parse-preset';
 import { MinesweeperStore } from '../focus/minesweeper/minesweeper-store';
+import { TimerService } from '../focus/timer-service';
 import { PlanStore } from '../plan/plan-store';
 import { ProjectStore } from '../projects/project-store';
 import { TimetableStore } from '../timetable/timetable-store';
@@ -108,6 +109,8 @@ describe('BackupService', () => {
     seed();
     TestBed.inject(MinesweeperStore).updateSettings({ level: 'expert' });
 
+    TestBed.inject(TimerService).useLength('long');
+
     TestBed.inject(BackupService).deleteAll();
 
     expect(TestBed.inject(CourseStore).courses()).toEqual([]);
@@ -116,6 +119,7 @@ describe('BackupService', () => {
     expect(TestBed.inject(AvailabilityStore).blocks()).toEqual([]);
     expect(TestBed.inject(PlanStore).plan().sessions).toEqual([]);
     expect(TestBed.inject(MinesweeperStore).settings().level).toBe('beginner');
+    expect(TestBed.inject(TimerService).length()).toBe('short');
     expect(JSON.parse(localStorage.getItem('cramless.v1.courses') ?? 'null')).toEqual([]);
   });
 });

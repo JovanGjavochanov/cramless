@@ -131,6 +131,14 @@ describe('Accessibility (axe-core)', () => {
     expect(await violations()).toEqual([]);
   });
 
+  it('finds nothing in the form for custom timer lengths', async () => {
+    TestBed.inject(TimerService).useLength('custom');
+    await open('/focus');
+
+    expect(document.querySelector('#focus-minutes')).not.toBeNull();
+    expect(await violations()).toEqual([]);
+  });
+
   it('finds nothing in the relax zone during a break', async () => {
     const timer = TestBed.inject(TimerService);
     timer.start();

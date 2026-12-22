@@ -1,7 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { clockText, Phase, phaseMinutes, TimerPreset } from './timer';
+import { CustomLength } from './custom-length';
+import { clockText, Phase, phaseMinutes } from './timer';
 import { TimerAlert } from './timer-alert';
+import { TimerLength } from './timer-length';
 import { TimerService } from './timer-service';
 
 const PHASE_NAMES: Record<Phase, string> = {
@@ -13,7 +15,7 @@ const PHASE_NAMES: Record<Phase, string> = {
 /** The focus timer: study, then a break, with the relax zone open during breaks. */
 @Component({
   selector: 'app-focus-page',
-  imports: [RouterLink],
+  imports: [CustomLength, RouterLink],
   template: `
     <h1>Focus timer</h1>
 
@@ -45,17 +47,20 @@ const PHASE_NAMES: Record<Phase, string> = {
 
     <fieldset class="card">
       <legend>Length</legend>
-      @for (option of presets; track option.id) {
+      @for (option of lengths; track option.id) {
         <label class="choice">
           <input
             type="radio"
-            name="preset"
+            name="length"
             [value]="option.id"
-            [checked]="timer.preset() === option.id"
-            (change)="timer.usePreset(option.id)"
+            [checked]="timer.length() === option.id"
+            (change)="timer.useLength(option.id)"
           />
           {{ option.label }}
         </label>
+      }
+      @if (timer.length() === 'custom') {
+        <app-custom-length />
       }
       <p class="hint">Changing the length starts over from round 1.</p>
     </fieldset>
@@ -100,9 +105,10 @@ export class FocusPage {
   protected readonly timer = inject(TimerService);
   protected readonly alert = inject(TimerAlert);
 
-  protected readonly presets: { id: TimerPreset; label: string }[] = [
+  protected readonly lengths: { id: TimerLength; label: string }[] = [
     { id: 'short', label: '25 minutes of focus, 5-minute breaks' },
     { id: 'long', label: '50 minutes of focus, 10-minute breaks' },
+    { id: 'custom', label: 'My own times' },
   ];
 
   protected readonly phaseName = computed(() => PHASE_NAMES[this.timer.phase()]);
@@ -115,14 +121,15 @@ export class FocusPage {
   });
   /** Read out when the phase or running state changes, not every second. */
   protected readonly status = computed(() => {
-    const minutes = phaseMinutes(this.timer.phase(), this.timer.settings());
+    const count = phaseMinutes(this.timer.phase(), this.timer.settings());
+    const minutes = count === 1 ? '1 minute' : `${count} minutes`;
     if (!this.timer.running()) {
       return this.timer.phase() === 'focus'
-        ? `Ready: ${minutes} minutes of focus. Press Start.`
+        ? `Ready: ${minutes} of focus. Press Start.`
         : `${this.phaseName()} paused.`;
     }
     return this.timer.phase() === 'focus'
-      ? `Focus started: ${minutes} minutes.`
+      ? `Focus started: ${minutes}.`
       : `${this.phaseName()}: the relax zone is open.`;
   });
 }

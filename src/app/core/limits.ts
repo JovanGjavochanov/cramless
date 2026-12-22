@@ -7,4 +7,8 @@ export const LIMITS = {
   dailyLimitHours: { min: 0.5, max: 16 },
   topicHours: { min: 0.5, max: 200 },
   projectHours: { min: 0.5, max: 500 },
+  /** A grading part's share of the grade, in percent. */
+  weight: { min: 1, max: 100 },
+  /** Dates the user types. The top catches a year with a digit too many or a typo. */
+  date: { min: '2020-01-01', max: '2035-12-31' },
 } as const;

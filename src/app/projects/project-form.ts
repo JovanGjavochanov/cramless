@@ -4,6 +4,7 @@ import { LIMITS } from '../core/limits';
 import { Project, WorkStatus } from '../core/models';
 import { requireNumber } from '../shared/forms/require-number';
 import { requiredText } from '../shared/forms/required-text';
+import { validDate } from '../shared/forms/valid-date';
 
 export interface ProjectFormValue {
   title: string;
@@ -35,6 +36,7 @@ export function projectFromForm(value: ProjectFormValue, courseId: string): Omit
 export const projectSchema = schema<ProjectFormValue>((project) => {
   requiredText(project.title, 'Enter what the project is called.');
   required(project.deadline, { message: 'Enter the deadline.' });
+  validDate(project.deadline);
 
   const hours = `Enter from ${LIMITS.projectHours.min} to ${LIMITS.projectHours.max} hours.`;
   required(project.estimatedHours, { message: hours });

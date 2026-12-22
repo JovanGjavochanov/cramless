@@ -4,6 +4,7 @@
 import { max, min, required, schema, validate } from '@angular/forms/signals';
 import { AvailabilityBlock, BusyDay, Weekday } from '../../core/models';
 import { LIMITS } from '../../core/limits';
+import { validDate } from '../../shared/forms/valid-date';
 import { blockProblem, busyDayProblem } from '../availability-rules';
 
 export interface BlockFormValue {
@@ -56,6 +57,7 @@ export function busyDayFromForm(value: BusyDayFormValue): BusyDay {
 export function busyDaySchema(existing: () => readonly BusyDay[]) {
   return schema<BusyDayFormValue>((day) => {
     required(day.date, { message: 'Choose the day.' });
+    validDate(day.date);
     validate(day.date, ({ value }) => {
       const problem = value() === '' ? null : busyDayProblem(value(), existing());
       return problem === null ? undefined : { kind: 'duplicate', message: problem };

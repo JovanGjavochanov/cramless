@@ -5,6 +5,7 @@ import { LIMITS } from '../../core/limits';
 import { Course } from '../../core/models';
 import { requireNumber } from '../../shared/forms/require-number';
 import { requiredText } from '../../shared/forms/required-text';
+import { validDate } from '../../shared/forms/valid-date';
 
 /**
  * What the inputs hold. Numbers are `number | null` because an empty number
@@ -83,6 +84,7 @@ export function courseSchema(otherCodes: () => readonly string[]) {
     min(course.hoursPerDay, LIMITS.hoursPerDay.min, { message: pace });
     max(course.hoursPerDay, LIMITS.hoursPerDay.max, { message: pace });
 
+    validDate(course.examDate);
     // The exam is optional, but a date without a time (or the other way round) is a mistake.
     validate(course.examStart, ({ value, valueOf }) =>
       valueOf(course.examDate) !== '' && value() === ''

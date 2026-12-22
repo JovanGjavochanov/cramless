@@ -10,7 +10,7 @@ import { dailyLimitSchema } from '../forms/availability-forms';
   selector: 'app-daily-limit',
   imports: [FormRoot, FormField, FieldErrors],
   template: `
-    <section aria-labelledby="limit-heading">
+    <section class="card" aria-labelledby="limit-heading">
       <h2 id="limit-heading">Hours a day, all courses together</h2>
       <p class="hint">
         Each course has its own hours a day. This limit is for the whole day, so a free Saturday
@@ -46,22 +46,12 @@ import { dailyLimitSchema } from '../forms/availability-forms';
         </div>
       </form>
 
-      <p role="status" class="status">{{ announcement() }}</p>
+      <p role="status">{{ announcement() }}</p>
     </section>
   `,
   styles: `
-    :host {
-      display: block;
-    }
-    .hint {
-      color: var(--text-muted);
-    }
     .field {
       max-width: 20rem;
-    }
-    .status {
-      min-height: 1.5em;
-      margin: 0.5rem 0 0;
     }
   `,
 })

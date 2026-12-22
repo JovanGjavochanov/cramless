@@ -11,6 +11,13 @@ const READINESS_LABELS: Record<ReadinessLevel, string> = {
   red: 'At risk.',
 };
 
+/** The badge's colour; its text already says the level. */
+const READINESS_BADGES: Record<ReadinessLevel, string> = {
+  green: 'ok',
+  yellow: 'warn',
+  red: 'danger',
+};
+
 /** One course in the list: the main facts and a link to its page. */
 @Component({
   selector: 'app-course-card',
@@ -44,33 +51,30 @@ const READINESS_LABELS: Record<ReadinessLevel, string> = {
         </div>
       </dl>
       <!-- The label and the reason say it in words; the colour only repeats it. -->
-      <p class="readiness" [attr.data-level]="readiness().level">
-        <strong>{{ levelLabel() }}</strong> {{ readiness().reason }}
+      <p class="readiness">
+        <strong [class]="'badge ' + badge()">{{ levelLabel() }}</strong> {{ readiness().reason }}
       </p>
     </article>
   `,
   styles: `
     .card {
       height: 100%;
-      padding: 1rem;
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
-      background: var(--surface);
+      grid-template-rows: auto auto 1fr; /* the readiness line sits at the bottom of every card */
     }
-    h2 {
-      margin: 0 0 0.5rem;
-      font-size: 1.125rem;
-    }
-    a {
+    h2 a {
       color: inherit;
+      text-decoration: none;
     }
-    .code {
+    h2 a:hover {
+      text-decoration: underline;
+    }
+    h2 .code {
       display: block;
-      font-size: 0.875rem;
-      color: var(--text-muted);
     }
     dl {
-      margin: 0;
+      display: grid;
+      gap: 0.125rem;
+      font-size: 0.9375rem;
     }
     dl div {
       display: flex;
@@ -80,24 +84,11 @@ const READINESS_LABELS: Record<ReadinessLevel, string> = {
       min-width: 4rem;
       color: var(--text-muted);
     }
-    dd {
-      margin: 0;
-    }
     .readiness {
-      margin: 0.75rem 0 0;
-      padding: 0.25rem 0.5rem;
-      border-left: 4px solid;
-    }
-    .readiness[data-level='green'] {
-      border-color: var(--ok);
-    }
-    .readiness[data-level='yellow'] {
-      border-color: var(--warn);
-    }
-    /* Red also gets a thicker edge, a difference that isn't only colour. */
-    .readiness[data-level='red'] {
-      border-left-width: 8px;
-      border-color: var(--danger);
+      align-self: end;
+      padding-top: 0.75rem;
+      font-size: 0.9375rem;
+      border-top: 1px solid var(--border);
     }
   `,
 })
@@ -106,6 +97,7 @@ export class CourseCard {
   readonly readiness = input.required<Readiness>();
 
   readonly levelLabel = computed(() => READINESS_LABELS[this.readiness().level]);
+  protected readonly badge = computed(() => READINESS_BADGES[this.readiness().level]);
 
   readonly confident = computed(() => countByStatus(this.course().topics, 'confident'));
   readonly hours = computed(() => formatHours(totalTopicHours(this.course().topics)));

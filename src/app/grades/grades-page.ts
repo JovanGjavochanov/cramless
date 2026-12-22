@@ -4,12 +4,15 @@ import { form, FormField, FormRoot, max, min, required, schema } from '@angular/
 import { RouterLink } from '@angular/router';
 import { CourseStore } from '../courses/course-store';
 import { FieldErrors, showErrors } from '../shared/forms/field-errors';
+import { Icon } from '../shared/icon';
 import {
+  CourseStanding,
   courseStanding,
   gpa,
   GpaMode,
   lowestLetterFor,
   percentToGrade,
+  wholePercent,
   withArticle,
 } from './grades';
 
@@ -23,55 +26,122 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
 /** Every course's grade so far, the term GPA, and what it takes to reach a target GPA. */
 @Component({
   selector: 'app-grades-page',
-  imports: [RouterLink, DecimalPipe, FormRoot, FormField, FieldErrors],
+  imports: [Icon, RouterLink, DecimalPipe, FormRoot, FormField, FieldErrors],
   template: `
     <h1>Grades</h1>
 
     @if (rows().length === 0) {
       <p>No courses yet. <a routerLink="/courses">Add your courses</a> to see your grades.</p>
     } @else {
-      <div class="scroll">
-        <table>
-          <caption class="visually-hidden">
-            Your courses and their grades
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Course</th>
-              <th scope="col">ECTS</th>
-              <th scope="col">Grade</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of rows(); track row.id) {
-              <tr>
-                <th scope="row">
-                  <a [routerLink]="['/courses', row.id]">{{ row.code }}</a> {{ row.name }}
-                </th>
-                <td>{{ row.ects }}</td>
-                <td>{{ row.text }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      <p class="hint">Enter scores on each course's page, under Grading.</p>
+      <dl class="stats">
+        <div>
+          <dt>GPA</dt>
+          <dd>
+            {{ (gpaAverage() | number: '1.2-2') ?? '–' }}
+            <span class="sub">as my.uacs shows it (plain average)</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Weighted GPA</dt>
+          <dd>
+            {{ (gpaWeighted() | number: '1.2-2') ?? '–' }}
+            <span class="sub">weighted by credits</span>
+          </dd>
+        </div>
+        <div>
+          <dt>ECTS finished</dt>
+          <dd>
+            {{ totals().finishedEcts }}
+            <span class="sub">of {{ totals().ects }} this semester</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Quality points</dt>
+          <dd>
+            {{ totals().points | number: '1.2-2' }}
+            <span class="sub">credits × GPA</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Completed</dt>
+          <dd>
+            {{ finished().length }}
+            <span class="sub">of {{ rows().length }} courses</span>
+          </dd>
+        </div>
+      </dl>
+      @if (finished().length === 0) {
+        <p class="muted">No course has all its grades yet, so there's no GPA.</p>
+      }
 
-      <section aria-labelledby="gpa-title">
-        <h2 id="gpa-title">GPA this term</h2>
-        @if (finished().length === 0) {
-          <p>No course has all its grades yet, so there's no GPA.</p>
-        } @else {
-          <p>
-            From the {{ finished().length }} finished
-            {{ finished().length === 1 ? 'course' : 'courses' }}:
-            <strong>{{ gpaAverage() | number: '1.2-2' }}</strong> as my.uacs shows it (the plain
-            average), or <strong>{{ gpaWeighted() | number: '1.2-2' }}</strong> weighted by credits.
-          </p>
-        }
+      <section class="card" aria-labelledby="courses-title">
+        <div class="card-head">
+          <h2 id="courses-title"><app-icon name="grades" />This semester</h2>
+        </div>
+        <!-- tabindex: keyboard users can scroll it sideways on a narrow phone. -->
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="courses-title">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Course</th>
+                <th scope="col" class="number">ECTS</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="number">Percent</th>
+                <th scope="col">Letter</th>
+                <th scope="col" class="number">Grade</th>
+                <th scope="col" class="number">GPA</th>
+                <th scope="col" class="number">QP</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr>
+                  <th scope="row">
+                    <a [routerLink]="['/courses', row.id]">{{ row.name }}</a>&ngsp;
+                    <span class="code">{{ row.code }}</span>
+                  </th>
+                  <td class="number">{{ row.ects }}</td>
+                  <td>{{ row.status }}</td>
+                  @if (row.grade; as grade) {
+                    <td class="number">{{ row.percent }}%</td>
+                    <td>
+                      <span class="badge" [class.danger]="grade.letter === 'F'">{{
+                        grade.letter
+                      }}</span>
+                    </td>
+                    <td class="number">{{ grade.mk }}</td>
+                    <td class="number">{{ grade.gpa | number: '1.2-2' }}</td>
+                    <td class="number">
+                      {{ row.isFinal ? (row.ects * grade.gpa | number: '1.2-2') : '–' }}
+                    </td>
+                  } @else {
+                    <td class="number">–</td>
+                    <td>–</td>
+                    <td class="number">–</td>
+                    <td class="number">–</td>
+                    <td class="number">–</td>
+                  }
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Finished courses</th>
+                <td class="number">{{ totals().finishedEcts }}</td>
+                <td colspan="4"></td>
+                <td class="number">{{ (gpaAverage() | number: '1.2-2') ?? '–' }}</td>
+                <td class="number">{{ totals().points | number: '1.2-2' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p class="hint">
+          Enter scores on each course's page, under Grading. A grade "so far" counts only the parts
+          already graded.
+        </p>
       </section>
 
-      <section aria-labelledby="target-title">
+      <section class="card" aria-labelledby="target-title">
         <h2 id="target-title">What do I need for a target GPA?</h2>
         <form class="form" [formRoot]="targetForm">
           <div class="field">
@@ -89,7 +159,7 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
           </div>
           <fieldset>
             <legend>Count the GPA</legend>
-            <label>
+            <label class="choice">
               <input
                 type="radio"
                 name="mode"
@@ -98,7 +168,7 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
               />
               As my.uacs shows it (plain average)
             </label>
-            <label>
+            <label class="choice">
               <input
                 type="radio"
                 name="mode"
@@ -129,36 +199,11 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
     }
   `,
   styles: `
-    :host {
-      display: grid;
-      gap: 1.25rem;
+    .table {
+      min-width: 44rem; /* narrower than this it scrolls instead of squeezing */
     }
-    h1,
-    h2,
-    p {
-      margin: 0;
-    }
-    section {
-      display: grid;
-      gap: 0.75rem;
-    }
-    .scroll {
-      overflow-x: auto; /* the table scrolls on its own on a narrow phone */
-    }
-    table {
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      padding: 0.375rem 1rem 0.375rem 0;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-    tbody th {
-      font-weight: 400;
-    }
-    .hint {
-      color: var(--text-muted);
+    tbody .code {
+      display: block;
     }
     .field {
       max-width: 12rem;
@@ -171,7 +216,16 @@ export class GradesPage {
   protected readonly rows = computed(() =>
     this.#courses.courses().map((course) => {
       const standing = courseStanding(course.gradeComponents);
-      return { ...course, standing, text: gradeText(course.gradeComponents.length, standing) };
+      // The final percent once everything is graded; the percent so far until then.
+      const { soFar } = standing;
+      return {
+        ...course,
+        standing,
+        isFinal: standing.final !== null,
+        percent: soFar === null ? null : wholePercent(soFar),
+        grade: soFar === null ? null : percentToGrade(soFar),
+        status: statusText(course.gradeComponents.length, standing),
+      };
     }),
   );
 
@@ -183,6 +237,12 @@ export class GradesPage {
         : [{ credits: row.ects, gpa: percentToGrade(row.standing.final).gpa }],
     ),
   );
+  /** The bottom row of the table: credits and quality points of the finished courses. */
+  protected readonly totals = computed(() => ({
+    ects: this.rows().reduce((sum, row) => sum + row.ects, 0),
+    finishedEcts: this.finished().reduce((sum, course) => sum + course.credits, 0),
+    points: this.finished().reduce((sum, course) => sum + course.credits * course.gpa, 0),
+  }));
   protected readonly gpaAverage = computed(() => gpa(this.finished(), 'average'));
   protected readonly gpaWeighted = computed(() => gpa(this.finished(), 'credit-weighted'));
 
@@ -239,16 +299,14 @@ export class GradesPage {
   protected readonly showErrors = showErrors;
 }
 
-function gradeText(parts: number, standing: ReturnType<typeof courseStanding>): string {
+function statusText(parts: number, standing: CourseStanding): string {
   if (parts === 0) {
     return 'No grading parts yet';
   }
   if (standing.final !== null) {
-    const grade = percentToGrade(standing.final);
-    return `${Math.round(standing.final)}%, ${grade.letter} (final)`;
+    return 'Final';
   }
-  if (standing.soFar !== null) {
-    return `${Math.round(standing.soFar)}% so far on ${standing.gradedWeight}%, ${percentToGrade(standing.soFar).letter}`;
-  }
-  return 'Nothing graded yet';
+  return standing.gradedWeight === 0
+    ? 'Nothing graded yet'
+    : `So far, on ${standing.gradedWeight}%`;
 }

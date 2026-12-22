@@ -1,0 +1,190 @@
+/* Narrow screens first: a top bar with a menu button. From 64rem it's a sidebar. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.sidebar {
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--border);
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 1rem;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: #ffffff;
+  background: var(--accent);
+  border-radius: 0.4375rem;
+}
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+}
+.menu {
+  display: none;
+  padding: 0 0.75rem 1rem;
+}
+.open .menu {
+  display: block;
+}
+.group {
+  padding: 0.75rem 0.625rem 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+ul {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+nav a,
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.4375rem 0.625rem;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+}
+nav a:hover,
+.theme:hover {
+  background: var(--neutral-soft);
+}
+/* Not colour alone: the active link is also a bold white box with a border. */
+nav a.active {
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--surface);
+  border-color: var(--border);
+}
+.theme {
+  width: 100%;
+  margin-top: 0.75rem;
+  background: transparent;
+}
+.track {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  margin-left: auto;
+  background: var(--border-strong);
+  border-radius: 1rem;
+}
+.track::after {
+  content: '';
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--surface);
+  border-radius: 50%;
+}
+.theme[aria-checked='true'] .track {
+  background: var(--accent-text);
+}
+.theme[aria-checked='true'] .track::after {
+  left: 1.1875rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track::after {
+    transition: left 150ms ease-out;
+  }
+}
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0; /* lets wide tables scroll inside instead of widening the page */
+}
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding: 1.25rem 1rem 2rem;
+}
+.app-main:focus {
+  outline: none;
+}
+.app-footer {
+  padding: 0.875rem 1rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+/* Hidden until focused with the keyboard (first Tab on the page). */
+.skip-link {
+  position: absolute;
+  top: -4rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--focus);
+  border-radius: var(--radius-small);
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  :host {
+    flex-direction: row;
+  }
+  .sidebar {
+    position: sticky; /* stays in view while the page scrolls */
+    top: 0;
+    display: flex;
+    flex: 0 0 14.5rem;
+    flex-direction: column;
+    height: 100dvh;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    border-bottom: none;
+  }
+  .top {
+    padding: 1.125rem 1.25rem 0.5rem;
+  }
+  .menu-button {
+    display: none;
+  }
+  .menu {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .app-main {
+    padding: 2rem 2rem 3rem;
+  }
+  .app-footer {
+    padding-inline: 2rem;
+  }
+}

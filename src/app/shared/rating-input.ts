@@ -51,7 +51,7 @@ let nextId = 0;
         <span>5 = {{ highLabel() }}</span>
       </p>
       @if (clearable() && value() !== null) {
-        <button type="button" class="clear" (click)="value.set(null)">
+        <button type="button" class="secondary small clear" (click)="value.set(null)">
           Clear<span class="visually-hidden"> {{ label() }}</span>
         </button>
       }
@@ -59,6 +59,7 @@ let nextId = 0;
   `,
   styles: `
     .rating {
+      display: block;
       margin: 0;
       padding: 0;
       border: none;
@@ -89,8 +90,8 @@ let nextId = 0;
       place-items: center;
       width: 2.75rem; /* 44px: a comfortable touch target */
       height: 2.75rem;
-      border: 1px solid var(--text-muted);
-      border-radius: 0.375rem;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-small);
       font-weight: 600;
     }
     /* Selected: filled in and bold, so it isn't shown by colour alone. */
@@ -116,11 +117,6 @@ let nextId = 0;
     .clear {
       justify-self: start; /* inside a .form fieldset (a grid) it would stretch to the full width */
       margin-top: 0.5rem;
-      padding: 0.25rem 0.75rem;
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted);
-      font-weight: 400;
     }
   `,
 })

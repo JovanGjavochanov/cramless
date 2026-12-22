@@ -27,7 +27,7 @@ const scoresSchema = schema<ScoresValue>((value) => {
   imports: [FormRoot, FormField, FieldErrors, DecimalPipe],
   template: `
     <form class="form" [formRoot]="scoresForm">
-      <table>
+      <table class="table">
         <caption class="visually-hidden">
           Grading parts, their weights and your scores
         </caption>
@@ -67,7 +67,7 @@ const scoresSchema = schema<ScoresValue>((value) => {
       <div class="actions">
         <button type="submit">Save scores</button>
       </div>
-      <p role="status" class="status">{{ announcement() }}</p>
+      <p role="status">{{ announcement() }}</p>
     </form>
 
     <!-- From the saved scores, so it always matches what's stored. -->
@@ -75,7 +75,7 @@ const scoresSchema = schema<ScoresValue>((value) => {
     @let soFar = standing().soFar;
     <p class="standing">
       @if (final !== null) {
-        Final: <strong>{{ final | number: '1.0-1' }}%</strong>,
+        Final: <strong class="badge ok">{{ final | number: '1.0-1' }}%</strong>,
         <strong>{{ withArticle(grade(final).letter) }}</strong> ({{ grade(final).mk }}, GPA
         {{ grade(final).gpa | number: '1.2-2' }}).
       } @else if (soFar !== null) {
@@ -106,25 +106,14 @@ const scoresSchema = schema<ScoresValue>((value) => {
       display: grid;
       gap: 0.75rem;
     }
-    table {
-      border-collapse: collapse;
+    .table {
+      max-width: 34rem;
     }
-    th,
-    td {
-      padding: 0.375rem 1rem 0.375rem 0;
-      text-align: left;
-      vertical-align: top;
-      border-bottom: 1px solid var(--border);
+    .table label {
+      font-weight: 500;
     }
-    tbody th {
-      font-weight: 400;
-    }
-    td input {
+    .table td input {
       max-width: 8rem;
-    }
-    .standing,
-    .need p {
-      margin: 0;
     }
     .need {
       display: flex;
@@ -134,10 +123,6 @@ const scoresSchema = schema<ScoresValue>((value) => {
     }
     .need p {
       flex-basis: 100%;
-    }
-    .status {
-      min-height: 1.5em;
-      margin: 0.5rem 0 0;
     }
   `,
 })

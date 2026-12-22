@@ -32,6 +32,7 @@ function seedPreset(): void {
   );
   const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   localStorage.setItem('cramless.v1.courses', JSON.stringify(courses));
+  localStorage.setItem('cramless.v1.timetable', JSON.stringify(result.value.timetable));
   localStorage.setItem('cramless.v1.projects', JSON.stringify(result.value.projects));
   localStorage.setItem(
     'cramless.v1.availability',
@@ -103,6 +104,7 @@ describe('Accessibility (axe-core)', () => {
     '/courses/csci-3701/projects/ip-cramless/edit',
     '/availability',
     '/grades',
+    '/timetable',
     '/focus',
     '/settings',
     '/no-such-page',

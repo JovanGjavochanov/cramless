@@ -3,6 +3,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { TimetableStore } from '../timetable/timetable-store';
 import { routes } from '../app.routes';
 import { AvailabilityStore } from '../availability/availability-store';
 import { Course } from '../core/models';
@@ -145,6 +146,19 @@ describe('TodayPage', () => {
       "CSCI-3401 Course CSCI-3401: 8 hours of work don't fit before the exam.",
     );
     expect(atRisk).not.toContain('CSCI-3701');
+  });
+
+  it("lists only today's classes", async () => {
+    TestBed.inject(CourseStore).replaceAll([course('ds', 'CSCI-3401', '2026-12-21')]);
+    const time = { courseId: 'ds', kind: 'lecture', end: '18:00' } as const;
+    TestBed.inject(TimetableStore).replaceAll([
+      { ...time, weekday: 'tue', start: '16:00' },
+      { ...time, weekday: 'fri', start: '17:00' },
+    ]);
+    await harness.navigateByUrl('/');
+
+    expect(section('Classes today')).toContain('16:00–18:00');
+    expect(section('Classes today')).not.toContain('17:00');
   });
 
   it('says when no course is at risk', async () => {

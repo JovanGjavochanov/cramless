@@ -80,7 +80,7 @@ describe('routes', () => {
     await harness.navigateByUrl('/courses/csci-3511');
     const page = harness.routeNativeElement as HTMLElement;
 
-    expect(page.querySelectorAll('ul li.topic-row')).toHaveLength(
+    expect(page.querySelectorAll('li[app-topic-row]')).toHaveLength(
       preset.value.courses[1].topics.length,
     );
     const rows = [...page.querySelectorAll('tbody tr')];

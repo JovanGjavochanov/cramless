@@ -46,8 +46,8 @@ describe('AvailabilityPage', () => {
   }
 
   async function press(text: string): Promise<void> {
-    const button = [...page().querySelectorAll('button')].find(
-      (b) => b.textContent?.trim().startsWith(text),
+    const button = [...page().querySelectorAll('button')].find((b) =>
+      b.textContent?.trim().startsWith(text),
     );
     if (!button) {
       throw new Error(`no button "${text}"`);
@@ -85,9 +85,7 @@ describe('AvailabilityPage', () => {
     ]);
     expect(text()).toContain('Tuesday 18:00–20:30');
     expect(text()).toContain('2.5 hours a week in total.');
-    expect(page().querySelector('[role="status"]')?.textContent).toBe(
-      'Added Tuesday 18:00–20:30.',
-    );
+    expect(page().querySelector('[role="status"]')?.textContent).toBe('Added Tuesday 18:00–20:30.');
     // The times are cleared for the next block, without errors for the empty fields.
     expect(control('block-start').value).toBe('');
     expect(page().querySelector('#block-start-errors')?.textContent?.trim()).toBe('');
@@ -167,8 +165,8 @@ describe('AvailabilityPage', () => {
       li.textContent?.replace(/\s+/g, ' ').trim(),
     );
     expect(items).toEqual([
-      'St. Clement of Ohrid · Holiday · 8 Dec 2026',
-      'Winter break · Break · 25 Dec 2026 – 8 Jan 2027',
+      'St. Clement of Ohrid Holiday 8 Dec 2026',
+      'Winter break Break 25 Dec 2026 – 8 Jan 2027',
     ]);
   });
 

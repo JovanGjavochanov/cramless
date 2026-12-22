@@ -42,6 +42,13 @@ describe('GradesPage', () => {
     return (harness.routeNativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ') ?? '';
   }
 
+  /** The cells of the table row with this heading. */
+  function row(heading: string): string[] {
+    const rows = [...(harness.routeNativeElement as HTMLElement).querySelectorAll('table tr')];
+    const found = rows.find((tr) => tr.querySelector('th')?.textContent?.includes(heading));
+    return [...(found?.querySelectorAll('td') ?? [])].map((td) => td.textContent?.trim() ?? '');
+  }
+
   async function ask(target: string, weighted = false): Promise<void> {
     const page = harness.routeNativeElement as HTMLElement;
     const input = page.querySelector<HTMLInputElement>('#target-gpa');
@@ -65,8 +72,10 @@ describe('GradesPage', () => {
   it('lists each grade, and the GPA of the finished courses in both modes', async () => {
     await open([course('a', 6, all(97)), course('b', 2, all(84)), course('c', 6, all(null))]);
 
-    expect(text()).toContain('97%, A (final)');
-    expect(text()).toContain('84%, B (final)');
+    // ECTS, status, percent, letter, grade, GPA, quality points.
+    expect(row('Course a')).toEqual(['6', 'Final', '97%', 'A', '10', '4.00', '24.00']);
+    expect(row('Course b')).toEqual(['2', 'Final', '84%', 'B', '9', '3.00', '6.00']);
+    expect(row('Finished courses')).toEqual(['8', '', '3.50', '30.00']);
     expect(text()).toContain('Nothing graded yet');
     // (4 + 3) / 2 = 3.50; (24 + 6) / 8 = 3.75.
     expect(text()).toContain('3.50 as my.uacs shows it');

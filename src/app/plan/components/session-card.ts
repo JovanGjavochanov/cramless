@@ -1,35 +1,47 @@
 import { Component, computed, ElementRef, input, output, viewChild } from '@angular/core';
 import { SessionStatus, StudySession } from '../../core/models';
 import { timeAfter } from '../../planner/dates';
+import { Icon } from '../../shared/icon';
 import { SessionLabel } from '../session-label';
+
+/** Badge colours, as on my.uacs; the badge's text already says the kind. */
+const KIND_COLOURS: Record<SessionLabel['kind'], string> = {
+  Topic: 'violet',
+  Project: 'cyan',
+  Review: 'warn',
+};
 
 /** One study session in the calendar: when, which course, what to work on, and how it went. */
 @Component({
   selector: 'app-session-card',
+  imports: [Icon],
   template: `
     <!-- tabindex="-1": focus can be moved here after marking, when the pressed button is gone. -->
-    <article
-      #card
-      tabindex="-1"
-      class="card"
-      [class.project]="label().kind === 'Project'"
-      [class.marked]="session().status !== 'planned'"
-    >
-      <p class="time">{{ session().start }}–{{ end() }}</p>
-      <h3>{{ label().title }}</h3>
-      <p class="meta">
-        {{ label().course }} · {{ label().kind }} · {{ session().minutes }} min
+    <article #card tabindex="-1" class="session" [class.marked]="session().status !== 'planned'">
+      <p class="chips">
+        <span class="badge time"><app-icon name="free" />{{ session().start }}–{{ end() }}</span
+        >&ngsp;
+        <span [class]="'badge ' + kindColour()">{{ label().kind }}</span>
         @if (session().pinned) {
-          · <strong>Pinned</strong>
+          &ngsp;<span class="badge"><app-icon name="pin" />Pinned</span>
         }
       </p>
+      <h3>{{ label().title }}</h3>
+      <p class="meta">
+        <span class="code">{{ label().course }}</span> ·
+        <span class="minutes">{{ session().minutes }} min</span>
+      </p>
       @if (session().status !== 'planned') {
-        <p class="status">{{ session().status === 'done' ? '✓ Done' : '✗ Missed' }}</p>
+        <p>
+          <strong class="badge" [class.ok]="session().status === 'done'">{{
+            session().status === 'done' ? '✓ Done' : '✗ Missed'
+          }}</strong>
+        </p>
         @if (markable()) {
           <div class="actions">
             <button
               type="button"
-              class="secondary"
+              class="secondary small"
               [attr.aria-label]="'Undo: ' + what()"
               (click)="mark('planned')"
             >
@@ -42,12 +54,17 @@ import { SessionLabel } from '../session-label';
              "Done" buttons; they start with the visible word (WCAG label in name). -->
         <div class="actions">
           @if (markable()) {
-            <button type="button" [attr.aria-label]="'Done: ' + what()" (click)="mark('done')">
+            <button
+              type="button"
+              class="small"
+              [attr.aria-label]="'Done: ' + what()"
+              (click)="mark('done')"
+            >
               Done
             </button>
             <button
               type="button"
-              class="secondary"
+              class="secondary small"
               [attr.aria-label]="'Missed: ' + what()"
               (click)="mark('missed')"
             >
@@ -58,7 +75,7 @@ import { SessionLabel } from '../session-label';
             <!-- A toggle: the name stays "Pin …" and aria-pressed says whether it's on. -->
             <button
               type="button"
-              class="secondary"
+              class="secondary small"
               [attr.aria-pressed]="session().pinned"
               [attr.aria-label]="'Pin: ' + what()"
               (click)="pinToggled.emit()"
@@ -71,25 +88,28 @@ import { SessionLabel } from '../session-label';
     </article>
   `,
   styles: `
-    .card {
-      padding: 0.5rem 0.625rem;
+    .session {
+      display: grid;
+      gap: 0.375rem;
+      padding: 0.5rem;
+      background: var(--inset);
       border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: 0.375rem;
-      background: var(--surface);
-    }
-    /* Projects get a dashed edge, so the difference isn't shown by colour alone. */
-    .card.project {
-      border-left-style: dashed;
+      border-radius: var(--radius-small);
     }
     /* Marked sessions step back; the ✓/✗ text says why, not the colour. */
-    .card.marked {
-      border-left-color: var(--border);
+    .session.marked {
       background: transparent;
+      border-style: dashed;
     }
-    p,
-    h3 {
-      margin: 0;
+    .badge {
+      --icon-size: 0.875rem;
+    }
+    .time {
+      font-variant-numeric: tabular-nums;
+    }
+    .time,
+    .minutes {
+      white-space: nowrap;
     }
     h3 {
       font-size: 0.9375rem;
@@ -99,32 +119,12 @@ import { SessionLabel } from '../session-label';
       hyphens: auto;
       overflow-wrap: break-word;
     }
-    .time,
-    .meta,
-    .status {
+    .meta {
       font-size: 0.8125rem;
       color: var(--text-muted);
     }
-    .time {
-      font-variant-numeric: tabular-nums;
-    }
-    .status {
-      font-weight: 700;
-    }
     .actions {
-      display: flex;
-      flex-wrap: wrap;
       gap: 0.25rem;
-      margin-top: 0.375rem;
-    }
-    .actions button {
-      padding: 0.25rem 0.625rem; /* still over 24px tall, the WCAG target size */
-      font-size: 0.875rem;
-    }
-    .actions .secondary {
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted); /* over 3:1, so the button's edge can be seen */
     }
   `,
 })
@@ -135,6 +135,8 @@ export class SessionCard {
   readonly markable = input(false);
   /** Whether it can be pinned to its time, so re-planning never moves or drops it. */
   readonly pinnable = input(false);
+
+  protected readonly kindColour = computed(() => KIND_COLOURS[this.label().kind]);
 
   /** Done or missed, or "planned" to take the mark back. */
   readonly marked = output<SessionStatus>();

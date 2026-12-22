@@ -10,12 +10,11 @@ import { assessmentSummary, formatHours, statusLabel } from '../course-summary';
 @Component({
   selector: 'li[app-topic-row]',
   imports: [RouterLink],
-  host: { class: 'topic-row' },
   template: `
     <span class="title">{{ topic().title }}</span>
     <span class="meta">
       {{ hours() }} ·
-      <span [class]="'status ' + topic().status">{{ status() }}</span> ·
+      <span class="badge" [class.ok]="topic().status === 'confident'">{{ status() }}</span> ·
       @if (assessment()) {
         {{ assessment() }} ·
       }
@@ -26,20 +25,12 @@ import { assessmentSummary, formatHours, statusLabel } from '../course-summary';
     </span>
   `,
   styles: `
-    :host {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0.25rem 1rem;
-      padding: 0.5rem 0;
-      border-bottom: 1px solid var(--border);
+    .title {
+      font-weight: 500;
     }
     .meta {
+      font-size: 0.9375rem;
       color: var(--text-muted);
-    }
-    /* The status is in words, so the bold here is only extra. */
-    .status.confident {
-      font-weight: 700;
     }
   `,
 })

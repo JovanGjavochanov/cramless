@@ -26,7 +26,7 @@ import { topicFormValue, topicFromForm, TopicFormValue, topicSchema } from '../f
       <h1>{{ existing() ? 'Edit topic' : 'Add a topic' }}</h1>
       <p>{{ course()?.code }} {{ course()?.name }}</p>
 
-      <form class="form" [formRoot]="topicForm">
+      <form class="form card" [formRoot]="topicForm">
         <div class="field">
           <label for="topic-title">Title</label>
           <input

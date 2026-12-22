@@ -94,7 +94,8 @@ describe('WeekPage', () => {
     const tuesday = day('Tuesday').textContent?.replace(/\s+/g, ' ');
     expect(tuesday).toContain('18:00–18:30');
     expect(tuesday).toContain('CSCI-3401 basics');
-    expect(tuesday).toContain('CSCI-3401 · Topic · 30 min');
+    expect(tuesday).toContain('Topic');
+    expect(tuesday).toContain('CSCI-3401 · 30 min');
     expect(day('Wednesday').textContent).toContain('Nothing planned');
     expect(day('Monday').textContent).toContain('Past');
     expect(text()).toContain('0.5 hours planned this week.');

@@ -28,7 +28,7 @@ export interface MarkEvent {
   selector: 'app-day-column',
   imports: [DatePipe, SessionCard],
   template: `
-    <section class="day" [class.today]="day().isToday" [class.past]="day().isPast">
+    <section class="day" [class.today]="day().isToday">
       <!-- aria-current="date" tells screen readers this is today, not only the colour. -->
       <!-- &ngsp; keeps a real space between the spans (Angular drops whitespace-only
            text between elements), so a screen reader says "Monday 7 Dec", not "Monday7 Dec". -->
@@ -37,7 +37,7 @@ export interface MarkEvent {
           day().date | date: 'd MMM'
         }}</span>
         @if (day().isToday) {
-          &ngsp;<span class="badge">Today</span>
+          &ngsp;<span class="badge solid">Today</span>
         }
       </h2>
       @if (day().sessions.length === 0) {
@@ -64,31 +64,25 @@ export interface MarkEvent {
     .day {
       height: 100%;
       padding: 0.5rem;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 0.5rem;
+      border-radius: var(--radius);
     }
     .day.today {
-      border: 2px solid var(--focus);
+      border-color: var(--accent-text);
+      box-shadow: 0 0 0 1px var(--accent-text);
     }
     h2 {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
       gap: 0 0.375rem;
-      margin: 0 0 0.5rem;
+      margin-bottom: 0.5rem;
       font-size: 1rem;
     }
     .date {
       font-weight: 400;
       color: var(--text-muted);
-    }
-    .badge {
-      padding: 0 0.375rem;
-      border-radius: 0.25rem;
-      background: var(--accent);
-      color: #ffffff; /* 6.1:1 on the accent */
-      font-size: 0.75rem;
-      font-weight: 700;
     }
     ul {
       display: grid;
@@ -98,7 +92,6 @@ export interface MarkEvent {
       list-style: none;
     }
     .none {
-      margin: 0;
       font-size: 0.875rem;
       color: var(--text-muted);
     }

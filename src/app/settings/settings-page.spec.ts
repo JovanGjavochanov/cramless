@@ -56,6 +56,19 @@ describe('SettingsPage', () => {
     await harness.fixture.whenStable();
   }
 
+  it('switches between light, dark and the device setting', () => {
+    const radio = (value: string) => page().querySelector<HTMLInputElement>(`[value="${value}"]`)!;
+    expect(radio('system').checked).toBe(true);
+
+    radio('dark').click();
+    TestBed.tick();
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+
+    radio('system').click();
+    TestBed.tick();
+    expect(document.documentElement.style.colorScheme).toBe('');
+  });
+
   it('downloads a dated backup file of everything', async () => {
     const createUrl = vi.fn((_blob: Blob) => 'blob:backup');
     URL.createObjectURL = createUrl;

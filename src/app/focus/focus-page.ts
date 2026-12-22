@@ -17,7 +17,7 @@ const PHASE_NAMES: Record<Phase, string> = {
   template: `
     <h1>Focus timer</h1>
 
-    <section class="timer" aria-labelledby="phase-name">
+    <section class="card timer" aria-labelledby="phase-name">
       <h2 id="phase-name">{{ phaseName() }}</h2>
       <!-- Not a live region: it changes every second. The status below says when the phase changes. -->
       <p class="clock" aria-describedby="phase-name">{{ clock() }}</p>
@@ -43,10 +43,10 @@ const PHASE_NAMES: Record<Phase, string> = {
       <p class="hint">The relax zone opens during a running break.</p>
     }
 
-    <fieldset class="presets">
+    <fieldset class="card">
       <legend>Length</legend>
       @for (option of presets; track option.id) {
-        <label>
+        <label class="choice">
           <input
             type="radio"
             name="preset"
@@ -60,7 +60,7 @@ const PHASE_NAMES: Record<Phase, string> = {
       <p class="hint">Changing the length starts over from round 1.</p>
     </fieldset>
 
-    <label>
+    <label class="choice">
       <input
         type="checkbox"
         [checked]="alert.soundOn()"
@@ -72,49 +72,27 @@ const PHASE_NAMES: Record<Phase, string> = {
   `,
   styles: `
     :host {
-      display: grid;
-      gap: 1rem;
-      max-width: 32rem;
-    }
-    h1,
-    h2,
-    p {
-      margin: 0;
+      max-width: 34rem;
     }
     .timer {
-      display: grid;
-      gap: 0.5rem;
-      padding: 1.5rem;
-      border: 1px solid var(--border);
-      border-radius: 0.75rem;
+      padding-block: 2rem;
       text-align: center;
     }
+    .timer h2 {
+      color: var(--accent-text);
+    }
     .clock {
-      font-size: clamp(3rem, 18vw, 5rem);
+      font-size: clamp(3rem, 18vw, 5.5rem);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
       line-height: 1;
     }
-    .round,
-    .hint {
+    .round {
       color: var(--text-muted);
     }
     .actions {
-      display: flex;
-      flex-wrap: wrap;
       justify-content: center;
-      gap: 0.5rem;
-    }
-    .secondary {
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted);
-    }
-    .presets {
-      display: grid;
-      gap: 0.5rem;
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
     }
   `,
 })

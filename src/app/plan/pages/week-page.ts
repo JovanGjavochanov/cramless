@@ -17,7 +17,7 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
   selector: 'app-week-page',
   imports: [DatePipe, RouterLink, WeekGrid],
   template: `
-    <div class="top">
+    <div class="page-head">
       <h1>
         Week of {{ monday() | date: 'd MMMM' }}
         <span class="range"
@@ -25,11 +25,17 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
         >
       </h1>
       <nav aria-label="Weeks">
-        <a [routerLink]="[]" [queryParams]="{ week: previous() }">← Previous week</a>
+        <a class="button secondary small" [routerLink]="[]" [queryParams]="{ week: previous() }"
+          >← Previous week</a
+        >
         @if (!isThisWeek()) {
-          <a [routerLink]="[]" [queryParams]="{ week: null }">This week</a>
+          <a class="button secondary small" [routerLink]="[]" [queryParams]="{ week: null }"
+            >This week</a
+          >
         }
-        <a [routerLink]="[]" [queryParams]="{ week: next() }">Next week →</a>
+        <a class="button secondary small" [routerLink]="[]" [queryParams]="{ week: next() }"
+          >Next week →</a
+        >
       </nav>
     </div>
 
@@ -53,30 +59,36 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
 
     <!-- Empty states: say what's missing and where to add it, instead of an empty grid. -->
     @if (noCourses()) {
-      <p class="note">
-        There's nothing to plan yet. <a routerLink="/courses">Add your courses</a> first.
-      </p>
+      <div class="note">
+        <p>There's nothing to plan yet. <a routerLink="/courses">Add your courses</a> first.</p>
+      </div>
     } @else if (noFreeTime()) {
-      <p class="note">
-        You haven't said when you can study.
-        <a routerLink="/availability">Add your free time</a> and the plan fills in.
-      </p>
+      <div class="note">
+        <p>
+          You haven't said when you can study.
+          <a routerLink="/availability">Add your free time</a> and the plan fills in.
+        </p>
+      </div>
     } @else {
       @if (plan.unplaced().noExamDate.length > 0) {
-        <p class="note">
-          <strong>Not planned yet, because there's no exam date:</strong>
-          {{ plan.unplaced().noExamDate.join(', ') }} ({{
-            hours(plan.unplaced().noExamDateHours)
-          }}
-          of work). Add the date on each <a routerLink="/courses">course's page</a>.
-        </p>
+        <div class="note">
+          <p>
+            <strong>Not planned yet, because there's no exam date:</strong>
+            {{ plan.unplaced().noExamDate.join(', ') }} ({{
+              hours(plan.unplaced().noExamDateHours)
+            }}
+            of work). Add the date on each <a routerLink="/courses">course's page</a>.
+          </p>
+        </div>
       }
       @if (plan.unplaced().outOfTimeHours > 0) {
-        <p class="note">
-          <strong>{{ hours(plan.unplaced().outOfTimeHours) }} of work didn't fit</strong> before its
-          exam or deadline. More <a routerLink="/availability">free time</a> or more hours a day
-          would help.
-        </p>
+        <div class="note">
+          <p>
+            <strong>{{ hours(plan.unplaced().outOfTimeHours) }} of work didn't fit</strong> before
+            its exam or deadline. More <a routerLink="/availability">free time</a> or more hours a
+            day would help.
+          </p>
+        </div>
       }
       <p>
         @if (isPastWeek() && isEmpty()) {
@@ -97,64 +109,33 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
     <app-week-grid [days]="days()" (marked)="mark($event)" (pinToggled)="togglePin($event)" />
 
     @if (!noCourses()) {
-      <section aria-labelledby="calendar-heading">
+      <section class="card" aria-labelledby="calendar-heading">
         <h2 id="calendar-heading">Use it in your own calendar</h2>
-        <p>
+        <p class="muted">
           The file has every session still to come and your exams, for Google Calendar, Outlook or
           your phone. It's a copy: it doesn't follow later changes to the plan.
         </p>
-        <button type="button" (click)="downloadCalendar()">Download calendar file (.ics)</button>
+        <button type="button" class="secondary" (click)="downloadCalendar()">
+          Download calendar file (.ics)
+        </button>
       </section>
     }
   `,
   styles: `
-    :host {
-      display: grid;
-      gap: 1rem;
-    }
-    .top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: end;
-      justify-content: space-between;
-      gap: 0.5rem 1rem;
-    }
-    h1,
-    h2,
-    p {
-      margin: 0;
-    }
-    h2 {
-      font-size: 1.25rem;
-    }
-    section {
-      display: grid;
-      justify-items: start;
-      gap: 0.5rem;
-    }
     .range {
       display: block;
       font-size: 1rem;
       font-weight: 400;
+      letter-spacing: normal;
       color: var(--text-muted);
     }
     nav {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.25rem 1rem;
+      gap: 0.5rem;
     }
-    nav a {
-      padding-block: 0.25rem; /* a taller target than the text alone */
-    }
-    .note {
-      padding: 0.5rem 0.75rem;
-      border-left: 4px solid var(--accent);
-      background: var(--surface);
-    }
-    .alert {
-      padding: 0.75rem 1rem;
-      border: 2px solid var(--danger);
-      border-radius: 0.5rem;
+    .card button {
+      justify-self: start;
     }
   `,
 })

@@ -26,7 +26,7 @@ import { ProjectStore } from '../project-store';
       <h1>{{ existing() ? 'Edit project' : 'Add a project' }}</h1>
       <p>{{ course()?.code }} {{ course()?.name }}</p>
 
-      <form class="form" [formRoot]="projectForm">
+      <form class="form card" [formRoot]="projectForm">
         <div class="field">
           <label for="project-title">Title</label>
           <input

@@ -74,10 +74,11 @@ describe('App shell', () => {
     expect(links).toEqual([
       ['Today', '/'],
       ['Week', '/week'],
-      ['Courses', '/courses'],
-      ['Availability', '/availability'],
-      ['Grades', '/grades'],
       ['Focus', '/focus'],
+      ['Courses', '/courses'],
+      ['Timetable', '/timetable'],
+      ['Grades', '/grades'],
+      ['Availability', '/availability'],
       ['Settings', '/settings'],
     ]);
   });
@@ -91,6 +92,42 @@ describe('App shell', () => {
       a.textContent?.trim(),
     );
     expect(current).toEqual(['Courses']);
+  });
+
+  it('opens the phone menu, and closes it with Escape or after following a link', async () => {
+    const { el, go } = await renderAttached();
+    const button = el.querySelector<HTMLButtonElement>('button[aria-controls="menu"]')!;
+    const expanded = () => {
+      TestBed.tick();
+      return button.getAttribute('aria-expanded');
+    };
+    expect(expanded()).toBe('false');
+
+    button.click();
+    expect(expanded()).toBe('true');
+    el.querySelector('nav a')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(expanded()).toBe('false');
+
+    button.click();
+    await go('/settings');
+    expect(expanded()).toBe('false');
+  });
+
+  it('switches to dark mode and back', async () => {
+    localStorage.clear();
+    const { el } = await renderAttached();
+    const toggle = el.querySelector<HTMLButtonElement>('[role="switch"]')!;
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+
+    toggle.click();
+    TestBed.tick();
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+
+    toggle.click();
+    expect(document.documentElement.style.colorScheme).toBe('light');
   });
 
   it('leaves focus alone on the page load, then moves it to main after each navigation', async () => {

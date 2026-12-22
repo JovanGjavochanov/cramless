@@ -12,27 +12,27 @@ import { blockFormValue, BlockFormValue, blockSchema } from '../forms/availabili
   selector: 'app-weekly-blocks',
   imports: [FormRoot, FormField, FieldErrors],
   template: `
-    <section aria-labelledby="blocks-heading">
+    <section class="card" aria-labelledby="blocks-heading">
       <h2 id="blocks-heading" #heading tabindex="-1">Weekly free time</h2>
       <p class="hint">
-        When you can study in a normal week, around your classes. The plan only puts study
-        sessions inside these blocks.
+        When you can study in a normal week, around your classes. The plan only puts study sessions
+        inside these blocks.
       </p>
 
       @if (store.blocks().length === 0) {
         <p>
-          No free time added yet. Add at least one block, so the plan has somewhere to put
-          your study sessions.
+          No free time added yet. Add at least one block, so the plan has somewhere to put your
+          study sessions.
         </p>
       } @else {
         <p>{{ total() }} a week in total.</p>
-        <ul class="list">
+        <ul class="rows">
           @for (block of store.blocks(); track block.id) {
             <li>
               <span>
                 <strong>{{ dayName(block.weekday) }}</strong> {{ block.start }}–{{ block.end }}
               </span>
-              <button type="button" class="remove" (click)="remove(block)">
+              <button type="button" class="secondary small" (click)="remove(block)">
                 Remove<span class="visually-hidden"> {{ describe(block) }}</span>
               </button>
             </li>
@@ -82,56 +82,12 @@ import { blockFormValue, BlockFormValue, blockSchema } from '../forms/availabili
       </form>
 
       <!-- Read out by screen readers after adding or removing; the list changes silently otherwise. -->
-      <p role="status" class="status">{{ announcement() }}</p>
+      <p role="status">{{ announcement() }}</p>
     </section>
   `,
   styles: `
-    :host {
-      display: block;
-    }
     h2:focus {
       outline: none;
-    }
-    .hint {
-      color: var(--text-muted);
-    }
-    .list {
-      display: grid;
-      gap: 0.5rem;
-      max-width: 32rem;
-      margin: 0 0 1rem;
-      padding: 0;
-      list-style: none;
-    }
-    .list li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.5rem 0.75rem;
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
-    }
-    /* The three inputs side by side when there's room, stacked on a phone. */
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-    .row .field {
-      flex: 1 1 8rem;
-      align-content: start; /* an error under one field mustn't push the others' inputs down */
-    }
-    .remove {
-      padding: 0.25rem 0.75rem;
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted);
-      font-weight: 400;
-    }
-    .status {
-      min-height: 1.5em; /* keeps the page from jumping when a message appears */
-      margin: 0.5rem 0 0;
     }
   `,
 })

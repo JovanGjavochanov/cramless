@@ -22,7 +22,7 @@ import {
   selector: 'app-course-detail-page',
   imports: [RouterLink, DatePipe, TopicRow, RatingInput, GradeCalculator],
   template: `
-    <a routerLink="/courses">← All courses</a>
+    <a class="back" routerLink="/courses">← All courses</a>
 
     @if (saveFailed()) {
       <div class="alert" role="alert">
@@ -34,17 +34,20 @@ import {
     }
 
     @if (course(); as course) {
-      <h1>
-        <span class="code">{{ course.code }}</span> {{ course.name }}
-      </h1>
-      <a [routerLink]="['/courses', course.id, 'edit']">Edit course</a>
+      <div class="page-head">
+        <h1>
+          <span class="code">{{ course.code }}</span> {{ course.name }}
+        </h1>
+        <a class="button secondary" [routerLink]="['/courses', course.id, 'edit']">Edit course</a>
+      </div>
 
-      <dl class="facts">
+      <dl class="stats">
         <div>
           <dt>Exam</dt>
           <dd>
             @if (course.exam; as exam) {
-              {{ exam.date | date: 'EEEE d MMMM y' }} at {{ exam.start }}
+              {{ exam.date | date: 'EEE d MMM' }}
+              <span class="sub">{{ exam.date | date: 'y' }} at {{ exam.start }}</span>
             } @else {
               Not set yet
             }
@@ -64,7 +67,7 @@ import {
         </div>
       </dl>
 
-      <section aria-labelledby="feel-title">
+      <section class="card" aria-labelledby="feel-title">
         <h2 id="feel-title">How do you feel about this course?</h2>
         <p class="hint">
           The study plan will use this to decide where your time goes. It's saved as soon as you
@@ -88,10 +91,15 @@ import {
         </div>
       </section>
 
-      <section aria-labelledby="topics-title">
-        <h2 id="topics-title">Topics</h2>
+      <section class="card" aria-labelledby="topics-title">
+        <div class="card-head">
+          <h2 id="topics-title">Topics</h2>
+          <a class="button secondary small" [routerLink]="['/courses', course.id, 'topics', 'new']"
+            >Add a topic</a
+          >
+        </div>
         @if (course.topics.length > 0) {
-          <ul class="topics">
+          <ul class="rows">
             @for (topic of course.topics; track topic.id) {
               <li app-topic-row [topic]="topic" [courseId]="course.id"></li>
             }
@@ -99,13 +107,19 @@ import {
         } @else {
           <p>This course has no topics yet.</p>
         }
-        <p><a [routerLink]="['/courses', course.id, 'topics', 'new']">Add a topic</a></p>
       </section>
 
-      <section aria-labelledby="projects-title">
-        <h2 id="projects-title">Projects</h2>
+      <section class="card" aria-labelledby="projects-title">
+        <div class="card-head">
+          <h2 id="projects-title">Projects</h2>
+          <a
+            class="button secondary small"
+            [routerLink]="['/courses', course.id, 'projects', 'new']"
+            >Add a project</a
+          >
+        </div>
         @if (projects().length > 0) {
-          <ul class="projects">
+          <ul class="rows">
             @for (project of projects(); track project.id) {
               <li>
                 <span>{{ project.title }}</span>
@@ -122,10 +136,9 @@ import {
         } @else {
           <p>This course has no projects.</p>
         }
-        <p><a [routerLink]="['/courses', course.id, 'projects', 'new']">Add a project</a></p>
       </section>
 
-      <section aria-labelledby="sessions-title">
+      <section class="card" aria-labelledby="sessions-title">
         <h2 id="sessions-title">Study sessions</h2>
         @if (sessions().all.length === 0) {
           <p>
@@ -142,7 +155,7 @@ import {
             {{ sessions().upcoming.length }} to come.
           </p>
           @if (sessions().upcoming.length > 0) {
-            <ul class="projects">
+            <ul class="rows">
               @for (session of sessions().upcoming.slice(0, 10); track session.id) {
                 <li>
                   <span>{{ plan.label(session.target).title }}</span>
@@ -167,8 +180,13 @@ import {
         }
       </section>
 
-      <section aria-labelledby="grading-title">
-        <h2 id="grading-title">Grading</h2>
+      <section class="card" aria-labelledby="grading-title">
+        <div class="card-head">
+          <h2 id="grading-title">Grading</h2>
+          <a class="button secondary small" [routerLink]="['/courses', course.id, 'grading']">{{
+            course.gradeComponents.length > 0 ? 'Edit the grading parts' : 'Add the grading parts'
+          }}</a>
+        </div>
         @if (course.gradeComponents.length > 0) {
           <app-grade-calculator
             [parts]="course.gradeComponents"
@@ -177,11 +195,6 @@ import {
         } @else {
           <p>No grading parts yet. Add them from the syllabus to see where your grade stands.</p>
         }
-        <p>
-          <a [routerLink]="['/courses', course.id, 'grading']">{{
-            course.gradeComponents.length > 0 ? 'Edit the grading parts' : 'Add the grading parts'
-          }}</a>
-        </p>
       </section>
     } @else {
       <h1>Course not found</h1>
@@ -189,52 +202,20 @@ import {
     }
   `,
   styles: `
-    .code {
-      display: block;
-      font-size: 1rem;
-      font-weight: 400;
-      color: var(--text-muted);
+    .back {
+      justify-self: start;
     }
-    .hint {
-      color: var(--text-muted);
+    h1 .code {
+      display: block;
+      font-size: 0.9375rem;
     }
     .ratings {
       display: flex;
       flex-wrap: wrap;
       gap: 1.5rem 3rem;
     }
-    .alert {
-      margin: 1rem 0;
-      padding: 0.75rem 1rem;
-      border: 2px solid var(--danger);
-      border-radius: 0.5rem;
-    }
-    .facts div {
-      display: flex;
-      gap: 0.5rem;
-    }
-    .facts dt {
-      min-width: 7rem;
-      color: var(--text-muted);
-    }
-    .facts dd {
-      margin: 0;
-    }
-    .topics,
-    .projects {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .projects li {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0.25rem 1rem;
-      padding: 0.5rem 0;
-      border-bottom: 1px solid var(--border);
-    }
     .meta {
+      font-size: 0.9375rem;
       color: var(--text-muted);
     }
   `,

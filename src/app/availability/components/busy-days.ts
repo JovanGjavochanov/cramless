@@ -16,17 +16,17 @@ import {
   selector: 'app-busy-days',
   imports: [FormRoot, FormField, FieldErrors, DatePipe],
   template: `
-    <section aria-labelledby="busy-heading">
+    <section class="card" aria-labelledby="busy-heading">
       <h2 id="busy-heading" #heading tabindex="-1">Days you can't study</h2>
       <p class="hint">
-        A birthday, a trip, a shift at work: on these days the plan leaves you alone, even if
-        the day has free blocks.
+        A birthday, a trip, a shift at work: on these days the plan leaves you alone, even if the
+        day has free blocks.
       </p>
 
       @if (store.busyDays().length === 0) {
         <p>No busy days added.</p>
       } @else {
-        <ul class="list">
+        <ul class="rows">
           @for (day of store.busyDays(); track day.date) {
             <li>
               <span>
@@ -35,7 +35,7 @@ import {
                   · {{ day.reason }}
                 }
               </span>
-              <button type="button" class="remove" (click)="remove(day)">
+              <button type="button" class="secondary small" (click)="remove(day)">
                 Remove<span class="visually-hidden"> {{ day.date | date: 'd MMMM y' }}</span>
               </button>
             </li>
@@ -69,56 +69,12 @@ import {
         </fieldset>
       </form>
 
-      <p role="status" class="status">{{ announcement() }}</p>
+      <p role="status">{{ announcement() }}</p>
     </section>
   `,
-  // The same layout as WeeklyBlocks, so the two sections look alike.
   styles: `
-    :host {
-      display: block;
-    }
     h2:focus {
       outline: none;
-    }
-    .hint {
-      color: var(--text-muted);
-    }
-    .list {
-      display: grid;
-      gap: 0.5rem;
-      max-width: 32rem;
-      margin: 0 0 1rem;
-      padding: 0;
-      list-style: none;
-    }
-    .list li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.5rem 0.75rem;
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-    .row .field {
-      flex: 1 1 10rem;
-      align-content: start; /* an error under one field mustn't push the others' inputs down */
-    }
-    .remove {
-      padding: 0.25rem 0.75rem;
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted);
-      font-weight: 400;
-    }
-    .status {
-      min-height: 1.5em;
-      margin: 0.5rem 0 0;
     }
   `,
 })

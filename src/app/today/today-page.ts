@@ -3,24 +3,29 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AvailabilityStore } from '../availability/availability-store';
 import { SessionStatus } from '../core/models';
+import { CourseScores } from '../courses/components/course-scores';
 import { CourseStore } from '../courses/course-store';
 import { SessionCard } from '../plan/components/session-card';
 import { PlanStore } from '../plan/plan-store';
+import { weekdayOf } from '../planner/dates';
 import { readiness } from '../planner/readiness';
+import { Icon } from '../shared/icon';
+import { ClassList } from '../timetable/components/class-list';
+import { TimetableStore } from '../timetable/timetable-store';
 import { countdownText, nextExam } from './next-exam';
 
 /**
- * The start page: what to study today, how long until the next exam, and which
- * courses are at risk. Everything here comes from the stores, which read
+ * The start page: what to study today, the next exam, today's classes,
+ * the courses at risk, and every course's scores. Everything here comes from the stores, which read
  * localStorage synchronously, so there is no loading state to show.
  */
 @Component({
   selector: 'app-today-page',
-  imports: [DatePipe, RouterLink, SessionCard],
+  imports: [ClassList, CourseScores, DatePipe, Icon, RouterLink, SessionCard],
   template: `
-    <div>
+    <div class="page-head">
       <h1>Today</h1>
-      <p class="date">{{ plan.today | date: 'EEEE d MMMM y' }}</p>
+      <p class="badge date">{{ plan.today | date: 'EEEE d MMMM y' }}</p>
     </div>
 
     @if (plan.saveFailed()) {
@@ -43,71 +48,115 @@ import { countdownText, nextExam } from './next-exam';
 
     @if (noCourses()) {
       <!-- First run: the onboarding offer lives on the Courses page. -->
-      <p class="note">
-        Welcome to Cramless. Start on the <a routerLink="/courses">Courses page</a>: load the UACS
-        5th-semester preset or add your own courses.
-      </p>
+      <div class="card welcome">
+        <h2>Welcome to Cramless.</h2>
+        <p>
+          Your courses, exam dates and free time become a day-by-day study plan. Load the UACS
+          5th-semester preset or add your own courses.
+        </p>
+        <a class="button" routerLink="/courses">Add your courses</a>
+      </div>
     } @else {
-      <section aria-labelledby="exam-heading">
-        <h2 id="exam-heading">Next exam</h2>
-        @if (exam(); as exam) {
-          <p class="countdown">
-            <strong>{{ exam.course.code }} {{ exam.course.name }}</strong>
-            {{ countdown(exam.daysLeft) }}
-          </p>
-          <p class="muted">
-            {{ exam.date | date: 'EEEE d MMMM' }} at {{ exam.start }}.
-            <a [routerLink]="['/courses', exam.course.id]">See the course</a>
-          </p>
-        } @else {
-          <p>No exam dates yet. Add them on each <a routerLink="/courses">course's page</a>.</p>
-        }
-      </section>
-
-      <section aria-labelledby="sessions-heading">
-        <h2 id="sessions-heading">Today's sessions</h2>
-        @if (noFreeTime()) {
-          <p>
-            You haven't said when you can study.
-            <a routerLink="/availability">Add your free time</a> and the plan fills in.
-          </p>
-        } @else if (sessions().length === 0) {
-          <p>Nothing is planned for today. <a routerLink="/week">See the whole week</a>.</p>
-        } @else {
-          <p class="muted">
-            {{ doneCount() }} of {{ sessions().length }} done.
+      <div class="columns">
+        <section class="card" aria-labelledby="sessions-heading">
+          <div class="card-head">
+            <h2 id="sessions-heading"><app-icon name="target" />Today's sessions</h2>
             <a routerLink="/week">See the whole week</a>
-          </p>
-          <ul class="sessions">
-            @for (item of sessions(); track item.session.id) {
-              <li>
-                <app-session-card
-                  [session]="item.session"
-                  [label]="item.label"
-                  [markable]="true"
-                  (marked)="mark(item.session.id, $event)"
-                />
-              </li>
-            }
-          </ul>
-        }
-      </section>
+          </div>
+          @if (noFreeTime()) {
+            <p>
+              You haven't said when you can study.
+              <a routerLink="/availability">Add your free time</a> and the plan fills in.
+            </p>
+          } @else if (sessions().length === 0) {
+            <p>Nothing is planned for today.</p>
+          } @else {
+            <p class="muted">{{ doneCount() }} of {{ sessions().length }} done.</p>
+            <!-- Decoration: the line above says the same in words. -->
+            <div class="bar" aria-hidden="true">
+              <span [style.width.%]="(doneCount() / sessions().length) * 100"></span>
+            </div>
+            <ul class="sessions">
+              @for (item of sessions(); track item.session.id) {
+                <li>
+                  <app-session-card
+                    [session]="item.session"
+                    [label]="item.label"
+                    [markable]="true"
+                    (marked)="mark(item.session.id, $event)"
+                  />
+                </li>
+              }
+            </ul>
+          }
+        </section>
 
-      <section aria-labelledby="risk-heading">
-        <h2 id="risk-heading">At risk</h2>
-        @if (atRisk().length === 0) {
-          <p>No course is at risk.</p>
-        } @else {
-          <ul class="risk">
-            @for (item of atRisk(); track item.id) {
-              <li>
-                <a [routerLink]="['/courses', item.id]">{{ item.code }} {{ item.name }}</a
-                >:
-                {{ item.reason }}
-              </li>
+        <div class="side">
+          <section class="card" aria-labelledby="exam-heading">
+            <div class="card-head">
+              <h2 id="exam-heading"><app-icon name="grades" />Next exam</h2>
+            </div>
+            @if (exam(); as exam) {
+              <div>
+                <span class="code">{{ exam.course.code }}</span>
+                &ngsp;<a class="exam" [routerLink]="['/courses', exam.course.id]">{{
+                  exam.course.name
+                }}</a>
+                &ngsp;<strong class="countdown">{{ countdown(exam.daysLeft) }}</strong>
+              </div>
+              <p class="muted">{{ exam.date | date: 'EEEE d MMMM' }} at {{ exam.start }}.</p>
+            } @else {
+              <p>No exam dates yet. Add them on each <a routerLink="/courses">course's page</a>.</p>
             }
-          </ul>
-        }
+          </section>
+
+          <section class="card" aria-labelledby="classes-heading">
+            <div class="card-head">
+              <h2 id="classes-heading"><app-icon name="timetable" />Classes today</h2>
+              <a routerLink="/timetable">See the timetable</a>
+            </div>
+            @if (classes().length === 0) {
+              <p class="muted">No classes today.</p>
+            } @else {
+              <app-class-list [classes]="classes()" />
+            }
+          </section>
+
+          <section class="card" aria-labelledby="risk-heading">
+            <div class="card-head">
+              <h2 id="risk-heading"><app-icon name="alert" />At risk</h2>
+              @if (atRisk().length > 0) {
+                <span class="badge danger">{{ atRisk().length }}</span>
+              }
+            </div>
+            @if (atRisk().length === 0) {
+              <p class="muted">No course is at risk.</p>
+            } @else {
+              <ul class="rows">
+                @for (item of atRisk(); track item.id) {
+                  <li>
+                    <p>
+                      <a [routerLink]="['/courses', item.id]">{{ item.code }} {{ item.name }}</a
+                      >: {{ item.reason }}
+                    </p>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        </div>
+      </div>
+
+      <section class="semester" aria-labelledby="courses-heading">
+        <div class="card-head">
+          <h2 id="courses-heading"><app-icon name="courses" />Courses this semester</h2>
+          <a routerLink="/grades">See your grades</a>
+        </div>
+        <ul class="card-grid">
+          @for (course of courses(); track course.id) {
+            <li><app-course-scores [course]="course" /></li>
+          }
+        </ul>
       </section>
     }
 
@@ -115,58 +164,57 @@ import { countdownText, nextExam } from './next-exam';
     <p role="status" class="visually-hidden">{{ announcement() }}</p>
   `,
   styles: `
-    :host {
+    .date {
+      padding: 0.375rem 0.75rem;
+      font-size: 0.9375rem;
+    }
+    .welcome {
+      justify-items: start;
+      max-width: 40rem;
+    }
+    .columns,
+    .side,
+    .semester {
       display: grid;
-      gap: 1.25rem;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: 1rem;
     }
-    h1,
-    h2,
-    p {
-      margin: 0;
+    /* Sessions beside the rest where there's room for both. */
+    @media (min-width: 52rem) {
+      .columns {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        align-items: start;
+      }
     }
-    h2 {
-      margin-bottom: 0.5rem;
-      font-size: 1.25rem;
+    .bar {
+      height: 0.375rem;
+      overflow: hidden;
+      background: var(--neutral-soft);
+      border-radius: 1rem;
     }
-    .date,
-    .muted {
-      color: var(--text-muted);
+    .bar span {
+      display: block;
+      height: 100%;
+      background: var(--accent-text);
     }
-    .countdown {
-      font-size: 1.25rem;
-    }
-    .note {
-      padding: 0.5rem 0.75rem;
-      border-left: 4px solid var(--accent);
-      background: var(--surface);
-    }
-    .alert {
-      padding: 0.75rem 1rem;
-      border: 2px solid var(--danger);
-      border-radius: 0.5rem;
-    }
-    /* One column on a phone, side by side when there's room. */
     .sessions {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
       gap: 0.5rem;
-      margin: 0.5rem 0 0;
-      padding: 0;
-      list-style: none;
-    }
-    .risk {
       margin: 0;
       padding: 0;
       list-style: none;
     }
-    /* The same red edge as a red course card, with the reason in words beside it. */
-    .risk li {
-      padding: 0.375rem 0.75rem;
-      border-left: 8px solid var(--danger);
-      background: var(--surface);
+    .exam {
+      display: block;
+      font-weight: 600;
     }
-    .risk li + li {
-      margin-top: 0.375rem;
+    .countdown {
+      display: block;
+      margin-top: 0.25rem;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      color: var(--accent-text);
     }
   `,
 })
@@ -174,12 +222,18 @@ export class TodayPage {
   protected readonly plan = inject(PlanStore);
   readonly #courses = inject(CourseStore);
   readonly #availability = inject(AvailabilityStore);
+  readonly #timetable = inject(TimetableStore);
 
-  protected readonly noCourses = computed(() => this.#courses.courses().length === 0);
+  protected readonly courses = this.#courses.courses;
+  protected readonly noCourses = computed(() => this.courses().length === 0);
   protected readonly noFreeTime = computed(() => this.#availability.blocks().length === 0);
 
   protected readonly exam = computed(() => nextExam(this.#courses.courses(), this.plan.today));
   protected readonly countdown = countdownText;
+
+  protected readonly classes = computed(() =>
+    this.#timetable.classesOn(weekdayOf(this.plan.today)),
+  );
 
   protected readonly sessions = computed(() =>
     this.plan

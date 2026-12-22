@@ -22,9 +22,7 @@ import {
       <div class="ask" role="group" aria-labelledby="delete-question">
         <p id="delete-question">{{ question() }}</p>
         <div class="actions">
-          <button #yes type="button" class="danger" (click)="confirmed.emit()">
-            Yes, delete it
-          </button>
+          <button #yes type="button" (click)="confirmed.emit()">Yes, delete it</button>
           <button type="button" class="secondary" (click)="cancel()">Cancel</button>
         </div>
       </div>
@@ -35,27 +33,11 @@ import {
   styles: `
     :host {
       display: block;
-      max-width: 32rem;
-      margin-top: 2rem;
-      padding-top: 1rem;
-      border-top: 1px solid var(--border);
+      max-width: 34rem;
     }
-    p {
-      margin: 0 0 0.75rem;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-    /* The light-mode red in both modes: 6.5:1 with white (see SettingsPage). */
-    .danger {
-      background: #b3261e;
-    }
-    .secondary {
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted);
+    .ask {
+      display: grid;
+      gap: 0.75rem;
     }
   `,
 })

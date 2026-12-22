@@ -10,8 +10,10 @@ import { WeeklyBlocks } from './components/weekly-blocks';
   selector: 'app-availability-page',
   imports: [WeeklyBlocks, DailyLimit, BusyDays, UniversityDates],
   template: `
-    <h1>Availability</h1>
-    <p>Tell Cramless when you can study. Your changes are saved as you make them.</p>
+    <div>
+      <h1>Availability</h1>
+      <p class="lead">Tell Cramless when you can study. Your changes are saved as you make them.</p>
+    </div>
 
     <!-- Problems with the saved data come first, so they're never missed. -->
     @switch (store.loadStatus) {
@@ -38,8 +40,8 @@ import { WeeklyBlocks } from './components/weekly-blocks';
     @if (store.saveFailed()) {
       <div class="alert" role="alert">
         <p>
-          <strong>Your last change couldn't be saved.</strong> The browser's storage may be
-          full. It's still shown here, but it will be lost when you close the tab.
+          <strong>Your last change couldn't be saved.</strong> The browser's storage may be full.
+          It's still shown here, but it will be lost when you close the tab.
         </p>
       </div>
     }
@@ -48,24 +50,6 @@ import { WeeklyBlocks } from './components/weekly-blocks';
     <app-daily-limit />
     <app-busy-days />
     <app-university-dates />
-  `,
-  styles: `
-    :host {
-      display: grid;
-      gap: 1.5rem;
-    }
-    h1,
-    :host > p {
-      margin: 0;
-    }
-    .alert {
-      padding: 0.75rem 1rem;
-      border: 2px solid var(--danger);
-      border-radius: 0.5rem;
-    }
-    .alert p {
-      margin: 0.25rem 0;
-    }
   `,
 })
 export class AvailabilityPage {

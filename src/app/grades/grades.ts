@@ -1,8 +1,8 @@
 // Grades and GPA at UACS, as pure functions. The scale and the GPA rules come
 // from the official table and were checked against the my.uacs transcript
-// (DEVLOG, 2026-11-23). Still unconfirmed: whether the final percentage is
-// rounded or truncated before the letter is given, so that's a parameter
-// (rounding by default).
+// (DEVLOG, 2026-11-23). The transcript shows course grades as whole numbers and
+// averages with 2 decimals. The final percentage is rounded before the letter is
+// given; truncating is the other mode of `Rounding`.
 import { GradeComponent } from '../core/models';
 
 export interface GradeStep {

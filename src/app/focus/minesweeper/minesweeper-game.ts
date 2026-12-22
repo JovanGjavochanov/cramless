@@ -33,7 +33,7 @@ const NOT_COUNTED: Record<Exclude<NotCounted, null>, string> = {
       @for (level of levels; track level) {
         <button
           type="button"
-          class="quiet"
+          class="secondary small"
           [attr.aria-pressed]="settings().level === level"
           (click)="setLevel(level)"
         >
@@ -88,25 +88,31 @@ const NOT_COUNTED: Record<Exclude<NotCounted, null>, string> = {
     <div class="row">
       <button
         type="button"
-        class="quiet"
+        class="secondary small"
         [attr.aria-pressed]="flagMode()"
         (click)="flagMode.set(!flagMode())"
       >
         ⚑ Flag mode
       </button>
       @if (session.finished()) {
-        <button type="button" class="quiet" (click)="session.playAgain()">Same board again</button>
+        <button type="button" class="secondary small" (click)="session.playAgain()">
+          Same board again
+        </button>
         @if (session.status() === 'lost') {
-          <button type="button" class="quiet" (click)="continueGame()">Continue anyway</button>
+          <button type="button" class="secondary small" (click)="continueGame()">
+            Continue anyway
+          </button>
         }
         @if (session.replayStep() === null) {
-          <button type="button" class="quiet" (click)="session.playReplay()">Watch replay</button>
+          <button type="button" class="secondary small" (click)="session.playReplay()">
+            Watch replay
+          </button>
         }
       } @else {
         <!-- A hint needs an open cell to reason from, so not before the first click. -->
         <button
           type="button"
-          class="quiet"
+          class="secondary small"
           [disabled]="session.status() !== 'playing'"
           (click)="hint()"
         >
@@ -134,11 +140,17 @@ const NOT_COUNTED: Record<Exclude<NotCounted, null>, string> = {
         />
         <div class="row">
           @if (session.replaying()) {
-            <button type="button" class="quiet" (click)="session.pauseReplay()">Pause</button>
+            <button type="button" class="secondary small" (click)="session.pauseReplay()">
+              Pause
+            </button>
           } @else {
-            <button type="button" class="quiet" (click)="session.playReplay()">Play</button>
+            <button type="button" class="secondary small" (click)="session.playReplay()">
+              Play
+            </button>
           }
-          <button type="button" class="quiet" (click)="session.closeReplay()">Close replay</button>
+          <button type="button" class="secondary small" (click)="session.closeReplay()">
+            Close replay
+          </button>
         </div>
       </div>
     }
@@ -218,12 +230,6 @@ const NOT_COUNTED: Record<Exclude<NotCounted, null>, string> = {
       grid-template-columns: minmax(0, 1fr); /* lets the board scroll instead of the page */
       gap: 0.75rem;
     }
-    p,
-    h3,
-    dl,
-    dd {
-      margin: 0;
-    }
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -234,22 +240,16 @@ const NOT_COUNTED: Record<Exclude<NotCounted, null>, string> = {
       align-items: center;
       gap: 0.5rem;
     }
-    .quiet {
-      padding: 0.375rem 0.75rem;
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted);
-    }
-    .quiet[aria-pressed='true'] {
+    .secondary[aria-pressed='true'] {
       color: var(--bg);
       background: var(--text);
     }
     .frame {
       width: fit-content;
       max-width: 100%;
-      background: var(--surface);
+      background: var(--inset);
       border: 1px solid var(--border);
-      border-radius: 0.5rem;
+      border-radius: var(--radius-small);
     }
     .counters {
       display: grid;
@@ -270,8 +270,8 @@ const NOT_COUNTED: Record<Exclude<NotCounted, null>, string> = {
       padding: 0.125rem 0.5rem;
       font-size: 1.5rem;
       line-height: 1.4;
-      background: transparent;
-      border: 1px solid var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
     }
     .status {
       min-height: 1.5em; /* so the page doesn't jump when a message appears */

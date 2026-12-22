@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { readBackupFile, toBackupFile } from '../data/backup-file';
+import { Theme, ThemeStore } from '../core/theme-store';
 import { downloadFile } from '../shared/download-file';
 import { BackupService } from './backup';
 
@@ -20,7 +21,25 @@ import { BackupService } from './backup';
   template: `
     <h1>Settings</h1>
 
-    <section aria-labelledby="export-heading">
+    <section class="card" aria-labelledby="theme-heading">
+      <h2 id="theme-heading">Appearance</h2>
+      <div role="radiogroup" aria-labelledby="theme-heading">
+        @for (option of themes; track option.id) {
+          <label class="choice">
+            <input
+              type="radio"
+              name="theme"
+              [value]="option.id"
+              [checked]="theme.theme() === option.id"
+              (change)="theme.choose(option.id)"
+            />
+            {{ option.label }}
+          </label>
+        }
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="export-heading">
       <h2 id="export-heading">Back up your data</h2>
       <p>
         Cramless keeps everything in this browser only. Download a backup file to keep it safe or to
@@ -29,11 +48,11 @@ import { BackupService } from './backup';
       <button type="button" (click)="download()">Download a backup</button>
     </section>
 
-    <section aria-labelledby="import-heading">
+    <section class="card" aria-labelledby="import-heading">
       <h2 id="import-heading">Restore from a backup</h2>
       <p>
         <strong>This replaces all your current data</strong> with the file's: courses, projects,
-        free time and plan.
+        timetable, free time and plan.
       </p>
       <label for="backup-file">Backup file (.json)</label>
       <input
@@ -56,19 +75,17 @@ import { BackupService } from './backup';
       }
     </section>
 
-    <section aria-labelledby="delete-heading">
+    <section class="card" aria-labelledby="delete-heading">
       <h2 id="delete-heading">Delete everything</h2>
       <p>Removes all your data from this browser, back to the first run. It can't be undone.</p>
       @if (confirmingDelete()) {
         <p id="delete-question"><strong>Delete all your data?</strong></p>
         <div class="actions" role="group" aria-labelledby="delete-question">
-          <button #confirmButton type="button" class="danger" (click)="deleteAll()">
-            Yes, delete everything
-          </button>
+          <button #confirmButton type="button" (click)="deleteAll()">Yes, delete everything</button>
           <button type="button" class="secondary" (click)="cancelDelete()">Cancel</button>
         </div>
       } @else {
-        <button #deleteButton type="button" class="danger" (click)="askDelete()">
+        <button #deleteButton type="button" class="secondary" (click)="askDelete()">
           Delete all data
         </button>
       }
@@ -79,54 +96,28 @@ import { BackupService } from './backup';
   `,
   styles: `
     :host {
-      display: grid;
-      gap: 1.5rem;
+      max-width: 44rem;
     }
-    h1,
-    h2,
-    p {
-      margin: 0;
-    }
-    h2 {
-      font-size: 1.25rem;
-    }
-    section {
-      display: grid;
+    .card {
       justify-items: start;
-      gap: 0.5rem;
     }
-    label {
-      font-weight: 700;
+    label[for] {
+      font-weight: 600;
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-    /* Not var(--danger): in dark mode that's a light red, and white text on it is 2:1.
-       This red is the light-mode one, 6.5:1 with white, in both modes. */
-    .danger {
-      background: #b3261e;
-    }
-    .secondary {
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted);
-    }
-    .alert {
-      padding: 0.75rem 1rem;
-      border: 2px solid var(--danger);
-      border-radius: 0.5rem;
-    }
-    .alert ul {
-      margin: 0.25rem 0 0;
-    }
-    .status:empty {
-      display: none;
+    input[type='file'] {
+      max-width: 100%;
+      font: inherit;
     }
   `,
 })
 export class SettingsPage {
+  protected readonly theme = inject(ThemeStore);
+  protected readonly themes: { id: Theme; label: string }[] = [
+    { id: 'system', label: 'Same as my device' },
+    { id: 'light', label: 'Light' },
+    { id: 'dark', label: 'Dark' },
+  ];
+
   readonly #backup = inject(BackupService);
   readonly #injector = inject(Injector);
 

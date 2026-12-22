@@ -19,18 +19,20 @@ import { CalendarDay, DayColumn, MarkEvent } from './day-column';
     </ol>
   `,
   styles: `
+    /* One column on a phone, then as many as fit. */
     .week {
       display: grid;
-      gap: 0.5rem;
+      grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+      gap: 0.75rem;
       margin: 0;
       padding: 0;
       list-style: none;
     }
-    /* 7 columns only where each is wide enough for a topic name: at 1024px they were
-       about 130px and "Programming" broke in the middle. Narrower screens get a list. */
-    @media (min-width: 72rem) {
+    /* All 7 days in a row only where each is wide enough for a topic name. */
+    @media (min-width: 88rem) {
       .week {
         grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 0.5rem;
       }
     }
   `,

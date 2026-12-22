@@ -28,27 +28,10 @@ import { TimerService } from './timer-service';
       }
     </p>
 
-    <section aria-labelledby="game-title">
+    <section class="card" aria-labelledby="game-title">
       <h2 id="game-title">Minesweeper</h2>
       <app-minesweeper-game />
     </section>
-  `,
-  styles: `
-    :host {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr); /* a wide board scrolls, not the page */
-      gap: 1rem;
-    }
-    h1,
-    h2,
-    p {
-      margin: 0;
-    }
-    section {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.75rem;
-    }
   `,
 })
 export class RelaxPage {

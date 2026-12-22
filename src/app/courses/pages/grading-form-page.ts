@@ -31,7 +31,7 @@ import {
       <h1>Grading parts</h1>
       <p>{{ course.code }} {{ course.name }}</p>
 
-      <form class="form" [formRoot]="gradingForm">
+      <form class="form card" [formRoot]="gradingForm">
         <p class="hint">
           What the final grade is made of, from the syllabus. Scores you've entered stay with their
           part; removing a part removes its score.
@@ -65,18 +65,18 @@ import {
                 <app-field-errors [id]="'part-weight-' + i + '-errors'" [state]="part.weight()" />
               </div>
             </div>
-            <button type="button" class="quiet" (click)="removePart(i)">
+            <button type="button" class="secondary small" (click)="removePart(i)">
               Remove<span class="visually-hidden"> part {{ i + 1 }}</span>
             </button>
           </fieldset>
         }
 
         <div>
-          <button #add type="button" class="quiet" (click)="addPart()">Add a part</button>
+          <button #add type="button" class="secondary small" (click)="addPart()">Add a part</button>
         </div>
 
         <!-- Says the total as it changes, so it isn't a surprise on saving. -->
-        <p role="status" class="total">Total: {{ total() }}% of 100%</p>
+        <p role="status">Total: {{ total() }}% of 100%</p>
         <app-field-errors [state]="gradingForm.parts()" />
 
         <div class="actions">
@@ -91,30 +91,15 @@ import {
     }
   `,
   styles: `
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem 1rem;
-    }
-    .field {
-      align-content: start;
-    }
-    .name {
+    /* The name gets most of the row, the weight only needs three digits. */
+    .form .name {
       flex: 3 1 10rem;
     }
-    .weight {
+    .form .weight {
       flex: 1 1 6rem;
     }
-    .quiet {
+    fieldset button {
       justify-self: start;
-      padding: 0.25rem 0.75rem;
-      color: var(--text);
-      background: transparent;
-      border: 1px solid var(--text-muted);
-      font-weight: 400;
-    }
-    .total {
-      margin: 0;
     }
   `,
 })

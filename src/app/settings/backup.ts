@@ -4,6 +4,7 @@ import { inject, Service } from '@angular/core';
 import { AvailabilityStore } from '../availability/availability-store';
 import { Availability, Backup } from '../core/models';
 import { CourseStore } from '../courses/course-store';
+import { MinesweeperStore } from '../focus/minesweeper/minesweeper-store';
 import { PlanStore } from '../plan/plan-store';
 import { ProjectStore } from '../projects/project-store';
 
@@ -13,6 +14,7 @@ export class BackupService {
   readonly #projects = inject(ProjectStore);
   readonly #availability = inject(AvailabilityStore);
   readonly #plan = inject(PlanStore);
+  readonly #minesweeper = inject(MinesweeperStore);
 
   /** Everything the user has, as one backup. */
   current(): Backup {
@@ -60,5 +62,6 @@ export class BackupService {
     this.#projects.replaceAll([]);
     this.#availability.replaceAll({ blocks: [], busyDays: [], calendar: [] });
     this.#plan.replaceSessions([]);
+    this.#minesweeper.reset();
   }
 }

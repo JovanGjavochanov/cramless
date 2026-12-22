@@ -95,7 +95,14 @@ export function parseProjects(data: unknown): ParseResult<Project[]> {
   return errors.length === 0 ? { ok: true, value: projects } : { ok: false, errors };
 }
 
-/** Checks the saved availability (what AvailabilityStore keeps in storage). */
+/** Checks the saved timetable (what TimetableStore keeps in storage). */
+export function parseTimetable(data: unknown): ParseResult<ClassMeeting[]> {
+  const errors: string[] = [];
+  const timetable = readList({ timetable: data }, 'timetable', '', errors, parseClassMeeting);
+  return errors.length === 0 ? { ok: true, value: timetable } : { ok: false, errors };
+}
+
+/** Checks saved availability, the same way. */
 export function parseAvailability(data: unknown): ParseResult<Availability> {
   const errors: string[] = [];
   const root = asObject(data, 'availability', errors);

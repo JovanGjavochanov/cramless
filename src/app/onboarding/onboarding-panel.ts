@@ -6,12 +6,13 @@ import { Preset } from '../core/models';
 import { CourseStore } from '../courses/course-store';
 import { parsePreset } from '../data/parse-preset';
 import { ProjectStore } from '../projects/project-store';
+import { TimetableStore } from '../timetable/timetable-store';
 import { PresetInvalidError } from './preset-error';
 
 export const PRESET_URL = '/presets/uacs-cs-sem5.json';
 
 /** Checks the downloaded JSON. Throwing here puts the resource in its error state. */
-function parsePresetOrThrow(data: unknown): Preset {
+export function parsePresetOrThrow(data: unknown): Preset {
   const result = parsePreset(data);
   if (!result.ok) {
     throw new PresetInvalidError(result.errors);
@@ -22,11 +23,11 @@ function parsePresetOrThrow(data: unknown): Preset {
 @Component({
   selector: 'app-onboarding-panel',
   template: `
-    <section class="panel" aria-labelledby="onboarding-title">
+    <section class="card" aria-labelledby="onboarding-title">
       <h2 id="onboarding-title">Start from a preset</h2>
       <p>
-        Load the courses of the UACS Computer Science 5th semester, with their topics and grading.
-        You can change all of it later.
+        Load the courses of the UACS Computer Science 5th semester, with their topics, grading and
+        timetable. You can change all of it later.
       </p>
 
       <!-- One live region for every state, so screen readers hear each change. -->
@@ -50,9 +51,11 @@ function parsePresetOrThrow(data: unknown): Preset {
           </div>
         } @else if (preset.hasValue()) {
           <p>{{ preset.value().name }}:</p>
-          <ul>
+          <ul class="rows">
             @for (course of preset.value().courses; track course.id) {
-              <li>{{ course.code }} {{ course.name }}</li>
+              <li>
+                {{ course.name }} <span class="code">{{ course.code }}</span>
+              </li>
             }
           </ul>
           <button type="button" (click)="start(preset.value())">
@@ -63,14 +66,14 @@ function parsePresetOrThrow(data: unknown): Preset {
     </section>
   `,
   styles: `
-    .panel {
-      padding: 1rem;
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
-      background: var(--surface);
+    [aria-live],
+    .error {
+      display: grid;
+      justify-items: start;
+      gap: 0.75rem;
     }
-    h2 {
-      margin-top: 0;
+    .rows {
+      width: 100%;
     }
     .error strong {
       color: var(--danger);
@@ -81,6 +84,7 @@ export class OnboardingPanel {
   readonly #courses = inject(CourseStore);
   readonly #projects = inject(ProjectStore);
   readonly #availability = inject(AvailabilityStore);
+  readonly #timetable = inject(TimetableStore);
 
   /** Fetched as soon as the panel is shown; it's a small file. */
   readonly preset = httpResource<Preset>(() => PRESET_URL, { parse: parsePresetOrThrow });
@@ -95,9 +99,9 @@ export class OnboardingPanel {
   readonly started = output();
 
   start(preset: Preset): void {
-    // The timetable isn't kept: the planner only uses the free time the user enters.
     this.#courses.replaceAll(preset.courses);
     this.#projects.replaceAll(preset.projects);
+    this.#timetable.replaceAll(preset.timetable);
     this.#availability.setCalendar(preset.calendar);
     this.started.emit();
   }

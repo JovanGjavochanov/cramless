@@ -8,6 +8,7 @@ import { parsePreset } from '../data/parse-preset';
 import { MinesweeperStore } from '../focus/minesweeper/minesweeper-store';
 import { PlanStore } from '../plan/plan-store';
 import { ProjectStore } from '../projects/project-store';
+import { TimetableStore } from '../timetable/timetable-store';
 import { BackupService } from './backup';
 
 function preset(): Preset {
@@ -26,13 +27,14 @@ describe('BackupService', () => {
 
   /** The preset with one exam date, a free Monday evening and a daily limit, so a plan exists. */
   function seed(): void {
-    const { courses, projects, calendar } = preset();
+    const { courses, projects, calendar, timetable } = preset();
     TestBed.inject(CourseStore).replaceAll(
       courses.map((c) =>
         c.id === 'csci-3401' ? { ...c, exam: { date: '2027-01-20', start: '09:00' } } : c,
       ),
     );
     TestBed.inject(ProjectStore).replaceAll(projects);
+    TestBed.inject(TimetableStore).replaceAll(timetable);
     const availability = TestBed.inject(AvailabilityStore);
     availability.setCalendar(calendar);
     availability.addBlock({ weekday: 'mon', start: '18:00', end: '20:00' });
@@ -47,6 +49,7 @@ describe('BackupService', () => {
     expect(backup.name).toBe('Cramless backup, 2026-12-14');
     expect(backup.courses).toHaveLength(5);
     expect(backup.projects).toHaveLength(preset().projects.length);
+    expect(backup.timetable).toEqual(preset().timetable);
     expect(backup.availability?.blocks).toMatchObject([{ weekday: 'mon', start: '18:00' }]);
     expect(backup.availability?.dailyLimitHours).toBe(4);
     expect(backup.sessions).toEqual([]);
@@ -109,6 +112,7 @@ describe('BackupService', () => {
 
     expect(TestBed.inject(CourseStore).courses()).toEqual([]);
     expect(TestBed.inject(ProjectStore).projects()).toEqual([]);
+    expect(TestBed.inject(TimetableStore).classes()).toEqual([]);
     expect(TestBed.inject(AvailabilityStore).blocks()).toEqual([]);
     expect(TestBed.inject(PlanStore).plan().sessions).toEqual([]);
     expect(TestBed.inject(MinesweeperStore).settings().level).toBe('beginner');

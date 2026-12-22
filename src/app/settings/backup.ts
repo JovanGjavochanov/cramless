@@ -3,10 +3,12 @@
 import { inject, Service } from '@angular/core';
 import { AvailabilityStore } from '../availability/availability-store';
 import { Availability, Backup } from '../core/models';
+import { ThemeStore } from '../core/theme-store';
 import { CourseStore } from '../courses/course-store';
 import { MinesweeperStore } from '../focus/minesweeper/minesweeper-store';
 import { PlanStore } from '../plan/plan-store';
 import { ProjectStore } from '../projects/project-store';
+import { TimetableStore } from '../timetable/timetable-store';
 
 @Service()
 export class BackupService {
@@ -14,7 +16,9 @@ export class BackupService {
   readonly #projects = inject(ProjectStore);
   readonly #availability = inject(AvailabilityStore);
   readonly #plan = inject(PlanStore);
+  readonly #timetable = inject(TimetableStore);
   readonly #minesweeper = inject(MinesweeperStore);
+  readonly #theme = inject(ThemeStore);
 
   /** Everything the user has, as one backup. */
   current(): Backup {
@@ -31,7 +35,7 @@ export class BackupService {
       name: `Cramless backup, ${this.#plan.today}`,
       courses: this.#courses.courses(),
       projects: this.#projects.projects(),
-      timetable: [], // the timetable isn't kept anywhere yet
+      timetable: this.#timetable.classes(),
       calendar: availability.calendar,
       availability,
       // Only a plan the user marked or pinned something in; a fresh one is rebuilt anyway.
@@ -48,6 +52,7 @@ export class BackupService {
   restore(backup: Backup): void {
     this.#courses.replaceAll(backup.courses);
     this.#projects.replaceAll(backup.projects);
+    this.#timetable.replaceAll(backup.timetable);
     if (backup.availability === undefined) {
       this.#availability.setCalendar(backup.calendar);
     } else {
@@ -60,8 +65,10 @@ export class BackupService {
   deleteAll(): void {
     this.#courses.replaceAll([]);
     this.#projects.replaceAll([]);
+    this.#timetable.replaceAll([]);
     this.#availability.replaceAll({ blocks: [], busyDays: [], calendar: [] });
     this.#plan.replaceSessions([]);
     this.#minesweeper.reset();
+    this.#theme.choose('system');
   }
 }

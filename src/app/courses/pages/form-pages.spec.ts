@@ -7,6 +7,8 @@ import presetFile from '../../../../public/presets/uacs-cs-sem5.json';
 import { routes } from '../../app.routes';
 import { parsePreset } from '../../data/parse-preset';
 import { ProjectStore } from '../../projects/project-store';
+import { parsePresetOrThrow } from '../../onboarding/onboarding-panel';
+import { TimetableStore } from '../../timetable/timetable-store';
 import { CourseStore } from '../course-store';
 
 describe('form pages', () => {
@@ -340,7 +342,9 @@ describe('form pages', () => {
       expect(TestBed.inject(CourseStore).courses()).toHaveLength(5);
     });
 
-    it('deletes a course with its projects', async () => {
+    it('deletes a course with its projects and classes', async () => {
+      const timetable = TestBed.inject(TimetableStore);
+      timetable.replaceAll(parsePresetOrThrow(presetFile).timetable);
       await harness.navigateByUrl('/courses/csci-3701/edit');
 
       press('Delete this course');
@@ -348,6 +352,7 @@ describe('form pages', () => {
 
       expect(TestBed.inject(CourseStore).byId('csci-3701')).toBeUndefined();
       expect(TestBed.inject(ProjectStore).forCourse('csci-3701')).toEqual([]);
+      expect(timetable.classes()).toHaveLength(6); // 8, minus its lecture and exercises
       expect(TestBed.inject(CourseStore).courses()).toHaveLength(4);
     });
 

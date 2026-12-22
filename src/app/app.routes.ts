@@ -24,8 +24,12 @@ export const routes: Routes = [
   {
     path: 'availability',
     title: 'Availability · Cramless',
-    loadComponent: () =>
-      import('./availability/availability-page').then((m) => m.AvailabilityPage),
+    loadComponent: () => import('./availability/availability-page').then((m) => m.AvailabilityPage),
+  },
+  {
+    path: 'timetable',
+    title: 'Timetable · Cramless',
+    loadComponent: () => import('./timetable/timetable-page').then((m) => m.TimetablePage),
   },
   {
     path: 'grades',

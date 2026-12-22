@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ProjectStore } from '../../projects/project-store';
 import { ConfirmDelete } from '../../shared/confirm-delete';
 import { FieldErrors, showErrors } from '../../shared/forms/field-errors';
+import { TimetableStore } from '../../timetable/timetable-store';
 import { CourseStore } from '../course-store';
 import {
   courseFormValue,
@@ -25,7 +26,7 @@ import {
       <h1>{{ existing() ? 'Edit ' + existing()?.name : 'Add a course' }}</h1>
 
       <!-- formRoot: turns off the browser's own popups and runs our submit on Enter or the button. -->
-      <form class="form" [formRoot]="courseForm">
+      <form class="form card" [formRoot]="courseForm">
         <div class="field">
           <label for="course-code">Course code</label>
           <input
@@ -125,6 +126,7 @@ import {
 export class CourseFormPage {
   readonly #store = inject(CourseStore);
   readonly #projects = inject(ProjectStore);
+  readonly #timetable = inject(TimetableStore);
   readonly #router = inject(Router);
 
   /** The `:id` when editing; undefined on /courses/new. */
@@ -167,14 +169,15 @@ export class CourseFormPage {
 
   protected readonly deleteQuestion = computed(
     () =>
-      `Delete ${this.existing()?.code} ${this.existing()?.name}? Its topics, grades and projects are deleted too. This can't be undone.`,
+      `Delete ${this.existing()?.code} ${this.existing()?.name}? Its topics, grades, projects and classes are deleted too. This can't be undone.`,
   );
 
-  /** Deletes the course and its projects. The planner drops the sessions of anything gone. */
+  /** Deletes the course with its projects and classes. The planner drops the sessions of anything gone. */
   protected remove(): void {
     const existing = this.existing();
     if (existing) {
       this.#projects.removeForCourse(existing.id);
+      this.#timetable.removeForCourse(existing.id);
       this.#store.remove(existing.id);
       void this.#router.navigate(['/courses']);
     }

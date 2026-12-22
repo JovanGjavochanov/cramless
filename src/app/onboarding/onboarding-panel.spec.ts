@@ -5,6 +5,7 @@ import presetFile from '../../../public/presets/uacs-cs-sem5.json';
 import { AvailabilityStore } from '../availability/availability-store';
 import { CourseStore } from '../courses/course-store';
 import { ProjectStore } from '../projects/project-store';
+import { TimetableStore } from '../timetable/timetable-store';
 import { OnboardingPanel, PRESET_URL } from './onboarding-panel';
 
 describe('OnboardingPanel', () => {
@@ -55,14 +56,19 @@ describe('OnboardingPanel', () => {
     let started = false;
     fixture.componentInstance.started.subscribe(() => (started = true));
 
-    expect(text()).toContain('CSCI-3511 Databases 2');
+    expect(text()).toContain('Databases 2 CSCI-3511');
     expect(button().textContent).toContain('Start with these 5 courses');
 
     button().click();
 
     expect(TestBed.inject(CourseStore).courses()).toHaveLength(5);
-    expect(TestBed.inject(ProjectStore).projects().map((p) => p.id)).toEqual(['ip-cramless']);
+    expect(
+      TestBed.inject(ProjectStore)
+        .projects()
+        .map((p) => p.id),
+    ).toEqual(['ip-cramless']);
     expect(TestBed.inject(AvailabilityStore).calendar()[0].name).toBe('St. Clement of Ohrid');
+    expect(TestBed.inject(TimetableStore).classes()).toHaveLength(8);
     expect(started).toBe(true);
   });
 

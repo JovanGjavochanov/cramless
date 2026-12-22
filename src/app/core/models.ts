@@ -128,8 +128,8 @@ export interface CalendarPeriod {
 export type ClassKind = 'lecture' | 'exercises';
 
 /**
- * A weekly class from the university timetable. Checked when a preset is loaded,
- * but not used yet: the planner only uses the free time the user enters.
+ * A weekly class from the university timetable. Only shown to the user: the
+ * planner uses the free time they enter, which already leaves room for classes.
  */
 export interface ClassMeeting {
   courseId: string;

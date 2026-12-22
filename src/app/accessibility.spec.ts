@@ -96,6 +96,7 @@ describe('Accessibility (axe-core)', () => {
     '/courses/csci-3401',
     '/courses/csci-3701',
     '/courses/csci-3701/edit',
+    '/courses/csci-3701/grading',
     '/courses/csci-3701/topics/new',
     '/courses/csci-3701/topics/ip-js/edit',
     '/courses/csci-3701/projects/new',
@@ -117,6 +118,16 @@ describe('Accessibility (axe-core)', () => {
       expect(await violations()).toEqual([]);
     });
   }
+
+  it('finds nothing while a delete is being confirmed', async () => {
+    seedPreset();
+    await open('/courses/csci-3701/edit');
+    document.querySelector<HTMLButtonElement>('app-confirm-delete button')?.click();
+    TestBed.tick();
+
+    expect(document.querySelector('[role="group"]')).not.toBeNull();
+    expect(await violations()).toEqual([]);
+  });
 
   it('finds nothing in the relax zone during a break', async () => {
     const timer = TestBed.inject(TimerService);

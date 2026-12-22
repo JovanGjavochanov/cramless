@@ -39,6 +39,11 @@ export const coursesRoutes: Routes = [
     loadComponent: () => import('./pages/course-form-page').then((m) => m.CourseFormPage),
   },
   {
+    path: ':id/grading',
+    title: 'Grading parts · Cramless',
+    loadComponent: () => import('./pages/grading-form-page').then((m) => m.GradingFormPage),
+  },
+  {
     path: ':id/topics/new',
     title: 'Add a topic · Cramless',
     loadComponent: () => import('./pages/topic-form-page').then((m) => m.TopicFormPage),

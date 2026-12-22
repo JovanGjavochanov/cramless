@@ -35,11 +35,14 @@ describe('routes', () => {
     expect(TestBed.inject(Title).getTitle()).toBe(expectedTitle);
   });
 
-  it.each(['/nope', '/courses/a/b', '/settings/extra'])('%s shows the not found page', async (url) => {
-    await harness.navigateByUrl(url);
+  it.each(['/nope', '/courses/a/b', '/settings/extra'])(
+    '%s shows the not found page',
+    async (url) => {
+      await harness.navigateByUrl(url);
 
-    expect(heading()).toBe('Page not found');
-  });
+      expect(heading()).toBe('Page not found');
+    },
+  );
 
   it('passes the :id from the URL to the course page', async () => {
     const preset = parsePreset(presetFile);
@@ -96,9 +99,7 @@ describe('routes', () => {
 
     await harness.navigateByUrl('/courses/csci-3401'); // Data Security: no grading yet
 
-    expect(harness.routeNativeElement?.textContent).toContain(
-      "The grading for this course hasn't been published yet.",
-    );
+    expect(harness.routeNativeElement?.textContent).toContain('No grading parts yet.');
   });
 
   it('says so when the course id is unknown', async () => {

@@ -295,4 +295,131 @@ describe('form pages', () => {
       expect(page().querySelector('h1')?.textContent).toBe('Not found');
     });
   });
+
+  describe('dates with a mistyped year', () => {
+    it('refuses an exam in the year 20277, which would not load again', async () => {
+      await harness.navigateByUrl('/courses/csci-3701/edit');
+      type('course-exam-date', '20277-01-18');
+      type('course-exam-start', '09:00');
+      await submit();
+
+      expect(errorsOf('course-exam-date')).toBe('Check the year: it must be from 2020 to 2035.');
+      expect(TestBed.inject(CourseStore).byId('csci-3701')?.exam).toBeNull();
+    });
+
+    it('refuses a project deadline too', async () => {
+      await harness.navigateByUrl('/courses/csci-3701/projects/new');
+      type('project-title', 'Report');
+      type('project-deadline', '0202-12-27');
+      await submit();
+
+      expect(errorsOf('project-deadline')).toContain('Check the year');
+    });
+  });
+
+  describe('deleting', () => {
+    function press(name: string): void {
+      const button = [...page().querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === name,
+      );
+      if (!button) {
+        throw new Error(`no button "${name}"`);
+      }
+      button.click();
+      TestBed.tick();
+    }
+
+    it('asks first, and Cancel changes nothing and gives the focus back', async () => {
+      await harness.navigateByUrl('/courses/csci-3701/edit');
+
+      press('Delete this course');
+      expect(document.activeElement?.textContent?.trim()).toBe('Yes, delete it');
+      press('Cancel');
+
+      expect(document.activeElement?.textContent?.trim()).toBe('Delete this course');
+      expect(TestBed.inject(CourseStore).courses()).toHaveLength(5);
+    });
+
+    it('deletes a course with its projects', async () => {
+      await harness.navigateByUrl('/courses/csci-3701/edit');
+
+      press('Delete this course');
+      press('Yes, delete it');
+
+      expect(TestBed.inject(CourseStore).byId('csci-3701')).toBeUndefined();
+      expect(TestBed.inject(ProjectStore).forCourse('csci-3701')).toEqual([]);
+      expect(TestBed.inject(CourseStore).courses()).toHaveLength(4);
+    });
+
+    it('deletes one topic, and goes back to the course', async () => {
+      await harness.navigateByUrl('/courses/csci-3701/topics/ip-js/edit');
+      const before = TestBed.inject(CourseStore).byId('csci-3701')?.topics.length ?? 0;
+
+      press('Delete this topic');
+      expect(page().textContent).toContain("Its study sessions go too. This can't be undone.");
+      press('Yes, delete it');
+      await vi.waitFor(() => expect(url()).toBe('/courses/csci-3701'));
+
+      expect(TestBed.inject(CourseStore).byId('csci-3701')?.topics).toHaveLength(before - 1);
+    });
+
+    it('deletes one project', async () => {
+      await harness.navigateByUrl('/courses/csci-3701/projects/ip-cramless/edit');
+
+      press('Delete this project');
+      press('Yes, delete it');
+
+      expect(TestBed.inject(ProjectStore).byId('ip-cramless')).toBeUndefined();
+    });
+
+    it('offers no delete button on a form that adds something', async () => {
+      await harness.navigateByUrl('/courses/new');
+
+      expect(page().querySelector('app-confirm-delete')).toBeNull();
+    });
+  });
+
+  describe('grading parts', () => {
+    function press(name: string): void {
+      const button = [...page().querySelectorAll('button')].find((b) =>
+        b.textContent?.trim().startsWith(name),
+      );
+      button?.click();
+      TestBed.tick();
+    }
+
+    it('adds parts to a course without any, and only accepts 100% in total', async () => {
+      await harness.navigateByUrl('/courses/csci-3401/grading');
+      type('part-name-0', 'Midterm');
+      type('part-weight-0', '40');
+      press('Add a part');
+      expect(document.activeElement?.id).toBe('part-name-1');
+      type('part-name-1', 'Final');
+      type('part-weight-1', '50');
+      await submit();
+
+      expect(page().textContent).toContain('The weights add up to 90%; they must make 100%.');
+      expect(TestBed.inject(CourseStore).byId('csci-3401')?.gradeComponents).toEqual([]);
+
+      type('part-weight-1', '60');
+      await submit();
+
+      expect(url()).toBe('/courses/csci-3401');
+      expect(TestBed.inject(CourseStore).byId('csci-3401')?.gradeComponents).toMatchObject([
+        { name: 'Midterm', weight: 40, score: null },
+        { name: 'Final', weight: 60, score: null },
+      ]);
+    });
+
+    it('removes a part', async () => {
+      await harness.navigateByUrl('/courses/csci-3701/grading');
+      const rows = () => page().querySelectorAll('fieldset').length;
+      const before = rows();
+
+      press('Remove');
+
+      expect(rows()).toBe(before - 1);
+      expect(document.activeElement?.textContent?.trim()).toBe('Add a part');
+    });
+  });
 });

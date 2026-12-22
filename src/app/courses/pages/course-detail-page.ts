@@ -175,8 +175,13 @@ import {
             (saved)="store.update(course.id, { gradeComponents: $event })"
           />
         } @else {
-          <p>The grading for this course hasn't been published yet.</p>
+          <p>No grading parts yet. Add them from the syllabus to see where your grade stands.</p>
         }
+        <p>
+          <a [routerLink]="['/courses', course.id, 'grading']">{{
+            course.gradeComponents.length > 0 ? 'Edit the grading parts' : 'Add the grading parts'
+          }}</a>
+        </p>
       </section>
     } @else {
       <h1>Course not found</h1>

@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
-import { IsoDate, StudySession } from '../../core/models';
+import { IsoDate, SessionStatus, StudySession } from '../../core/models';
 import { SessionLabel } from '../session-label';
-import { SessionCard, SessionMark } from './session-card';
+import { SessionCard } from './session-card';
 
 /** One day of the week calendar, ready to show. Built by the week page. */
 export interface CalendarDay {
@@ -20,7 +20,7 @@ export interface CalendarDay {
 /** A mark on one session, passed up from the card to the page. */
 export interface MarkEvent {
   id: string;
-  status: SessionMark;
+  status: SessionStatus;
 }
 
 /** A day's heading and its sessions, or a line saying there are none. */

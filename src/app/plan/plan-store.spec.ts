@@ -48,9 +48,7 @@ describe('PlanStore', () => {
 
   /** "2026-12-08 18:00 60 planned": one line per session. */
   function lines(store: PlanStore): string[] {
-    return store
-      .plan()
-      .sessions.map((s) => `${s.date} ${s.start} ${s.minutes} ${s.status}`);
+    return store.plan().sessions.map((s) => `${s.date} ${s.start} ${s.minutes} ${s.status}`);
   }
 
   it('saves nothing until a session is marked', () => {
@@ -101,7 +99,11 @@ describe('PlanStore', () => {
       'Pinned "Ciphers" to 2026-12-15 at 18:00.',
     );
     expect(store.plan().sessions.map((s) => s.pinned)).toEqual([false, true]);
-    expect(reload().plan().sessions.map((s) => s.pinned)).toEqual([false, true]);
+    expect(
+      reload()
+        .plan()
+        .sessions.map((s) => s.pinned),
+    ).toEqual([false, true]);
 
     const again = TestBed.inject(PlanStore);
     expect(again.togglePinAndDescribe('2026-12-15-18:00')).toBe(
@@ -109,6 +111,63 @@ describe('PlanStore', () => {
     );
     expect(again.plan().sessions.every((s) => !s.pinned)).toBe(true);
     expect(again.togglePinAndDescribe('no-such-session')).toBeNull();
+  });
+
+  it('takes a mark back, and drops the session planned in its place', () => {
+    const store = withData();
+    const before = lines(store);
+    store.mark('2026-12-08-18:00', 'missed');
+
+    expect(store.markAndDescribe('2026-12-08-18:00', 'planned')).toBe(
+      'Took the mark off "Ciphers".',
+    );
+
+    expect(lines(store)).toEqual(before);
+    expect(lines(reload())).toEqual(before);
+  });
+
+  it('takes an older mark off too, without planning the work twice', () => {
+    withData().mark('2026-12-08-18:00', 'missed');
+    const later = reload(); // the plan before the mark is only remembered until a reload
+
+    later.mark('2026-12-08-18:00', 'planned');
+
+    const { sessions } = later.plan();
+    expect(sessions[0]).toMatchObject({ id: '2026-12-08-18:00', status: 'planned' });
+    expect(sessions.reduce((sum, s) => sum + s.minutes, 0)).toBe(120);
+  });
+
+  it('follows a new busy day after something was marked', () => {
+    const store = withData();
+    store.mark('2026-12-08-18:00', 'done');
+
+    TestBed.inject(AvailabilityStore).addBusyDay({ date: '2026-12-15' });
+
+    expect(lines(store).filter((l) => l.startsWith('2026-12-15'))).toEqual([]);
+  });
+
+  it('gives the sessions still to come and the exam for the calendar file', () => {
+    const store = withData();
+    store.mark('2026-12-08-18:00', 'done');
+
+    expect(store.upcomingEvents()).toEqual([
+      {
+        id: 'session-2026-12-15-18:00',
+        title: 'Study: Ciphers',
+        description: 'CSCI-3401 · Topic',
+        date: '2026-12-15',
+        start: '18:00',
+        end: '19:00',
+      },
+      {
+        id: 'exam-ds',
+        title: 'Exam: Data Security',
+        description: 'CSCI-3401',
+        date: '2026-12-21',
+        start: '09:00',
+        end: null,
+      },
+    ]);
   });
 
   it('keeps to the daily limit from the availability page', () => {
@@ -132,5 +191,8 @@ describe('PlanStore', () => {
         .sessions.filter((s) => s.target.kind === 'review')
         .map((s) => `${s.date} ${s.start} ${store.label(s.target).title}`),
     ).toEqual(['2026-12-08 18:00 Review Data Security', '2026-12-15 18:00 Review Data Security']);
+    // A missed review isn't planned again, and the message doesn't say it is.
+    const review = store.plan().sessions[0];
+    expect(store.markAndDescribe(review.id, 'missed')).toContain("Reviews aren't planned again");
   });
 });

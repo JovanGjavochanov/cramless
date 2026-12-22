@@ -1,21 +1,23 @@
 // The study plan, for every page that shows it.
 //
-// Until the user marks a session, the plan is computed fresh from the courses,
-// projects and availability. Marking one saves the whole plan with the mark,
+// Until the user marks or pins a session, the plan is computed fresh from the courses,
+// projects and availability. Marking or pinning one saves the whole plan with the mark,
 // and from then on the planner gets the saved sessions back: they stay where
-// they are, and only work that isn't covered (a missed session's, or a new
-// course's) is planned around them. That's what keeps a missed session from
-// moving every other day.
+// they are while they're still possible (planner rule 13), and only work that
+// isn't covered (a missed session's, or a new course's) is planned around them.
+// That's what keeps a missed session from moving every other day.
 import { computed, inject, InjectionToken, Service, signal } from '@angular/core';
 import { AvailabilityStore } from '../availability/availability-store';
-import { IsoDate, SessionTarget, StudySession } from '../core/models';
+import { IsoDate, SessionStatus, SessionTarget, StudySession } from '../core/models';
 import { StorageService } from '../core/storage';
 import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
 import { formatHours } from '../courses/course-summary';
 import { parseSessions } from '../data/parse-preset';
 import { buildPlan } from '../planner/plan';
+import { timeAfter } from '../planner/dates';
 import { ProjectStore } from '../projects/project-store';
+import { CalendarEvent } from './calendar-file';
 import { SessionLabel, sessionLabel } from './session-label';
 
 const STORAGE_KEY = 'plan';
@@ -83,12 +85,24 @@ export class PlanStore {
     ),
   );
 
+  /** The last mark and the plan before it, so Undo can put everything back. Not saved. */
+  #lastMark: { id: string; before: StudySession[] } | null = null;
+
   /**
-   * Marks a session done or missed. The whole current plan is saved with the
-   * mark, so the next plan keeps every other session where it is.
+   * Marks a session done or missed, or takes the mark back ("planned"). The whole
+   * current plan is saved with the mark, so the next plan keeps every other
+   * session where it is.
    */
-  mark(id: string, status: 'done' | 'missed'): void {
+  mark(id: string, status: SessionStatus): void {
+    if (status === 'planned' && this.#lastMark?.id === id) {
+      // The plan from before the mark, so the missed work isn't planned twice.
+      this.replaceSessions(this.#lastMark.before);
+      return;
+    }
+    // An older mark is only taken off; the planner fits the rest around the session.
+    const before = this.plan().sessions;
     this.#saveWith(id, (s) => ({ ...s, status }));
+    this.#lastMark = status === 'planned' ? null : { id, before };
   }
 
   /**
@@ -114,13 +128,12 @@ export class PlanStore {
 
   /** Saves the whole current plan with one session changed. */
   #saveWith(id: string, change: (session: StudySession) => StudySession): void {
-    const next = this.plan().sessions.map((s) => (s.id === id ? change(s) : s));
-    this.#sessions.set(next);
-    this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, next));
+    this.replaceSessions(this.plan().sessions.map((s) => (s.id === id ? change(s) : s)));
   }
 
   /** Replaces the saved plan, e.g. when importing a backup. Empty means "plan from scratch". */
   replaceSessions(sessions: StudySession[]): void {
+    this.#lastMark = null; // Undo must not bring back a plan from before this one
     this.#sessions.set([...sessions]);
     this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, sessions));
   }
@@ -130,7 +143,7 @@ export class PlanStore {
    * status region. Shared by the Today and Week pages, which both mark.
    * Returns null when the session is no longer in the plan.
    */
-  markAndDescribe(id: string, status: 'done' | 'missed'): string | null {
+  markAndDescribe(id: string, status: SessionStatus): string | null {
     const session = this.plan().sessions.find((s) => s.id === id);
     if (session === undefined) {
       return null; // the plan changed under the button; nothing to mark
@@ -142,6 +155,12 @@ export class PlanStore {
 
     if (status === 'done') {
       return `Marked "${title}" as done.`;
+    }
+    if (status === 'planned') {
+      return `Took the mark off "${title}".`;
+    }
+    if (session.target.kind === 'review') {
+      return `Marked "${title}" as missed. Reviews aren't planned again: they belong to the last days before the exam.`;
     }
     // Missed work is planned again; if the total that doesn't fit grew, some of it didn't.
     const lost = this.unplaced().outOfTimeHours - notFittingBefore;
@@ -192,6 +211,38 @@ export class PlanStore {
     return this.plan().sessions.filter(({ target }) =>
       target.kind === 'project' ? projectIds.has(target.projectId) : target.courseId === courseId,
     );
+  }
+
+  /** What's still to come, for the calendar file: the planned sessions and the exams. */
+  upcomingEvents(): CalendarEvent[] {
+    const sessions = this.plan()
+      .sessions.filter((s) => s.status === 'planned' && s.date >= this.today)
+      .map((s) => {
+        const { title, course, kind } = this.label(s.target);
+        return {
+          id: `session-${s.id}`,
+          title: `Study: ${title}`,
+          description: `${course} · ${kind}`,
+          date: s.date,
+          start: s.start,
+          end: timeAfter(s.start, s.minutes),
+        };
+      });
+    const exams = this.#courses.courses().flatMap((course) =>
+      course.exam === null || course.exam.date < this.today
+        ? []
+        : [
+            {
+              id: `exam-${course.id}`,
+              title: `Exam: ${course.name}`,
+              description: course.code,
+              date: course.exam.date,
+              start: course.exam.start,
+              end: null,
+            },
+          ],
+    );
+    return [...sessions, ...exams];
   }
 
   sessionsOn(date: IsoDate): StudySession[] {

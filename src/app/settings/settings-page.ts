@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { readBackupFile, toBackupFile } from '../data/backup-file';
+import { downloadFile } from '../shared/download-file';
 import { BackupService } from './backup';
 
 /**
@@ -140,15 +141,9 @@ export class SettingsPage {
 
   protected download(): void {
     const backup = this.#backup.current();
-    const blob = new Blob([toBackupFile(backup)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    // A temporary link with `download` makes the browser save the file instead of opening it.
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `cramless-backup-${backup.name.slice(-10)}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    this.status.set(`Downloaded ${link.download}.`);
+    const name = `cramless-backup-${backup.name.slice(-10)}.json`;
+    downloadFile(name, toBackupFile(backup), 'application/json');
+    this.status.set(`Downloaded ${name}.`);
   }
 
   protected async import(event: Event): Promise<void> {

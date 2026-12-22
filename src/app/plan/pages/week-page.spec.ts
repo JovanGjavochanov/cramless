@@ -81,7 +81,7 @@ describe('WeekPage', () => {
     await open('/week');
 
     expect(page().querySelector('h1')?.textContent).toContain('Week of 7 December');
-    expect(page().querySelectorAll('h2').length).toBe(7);
+    expect(page().querySelectorAll('app-week-grid h2').length).toBe(7);
     const today = page().querySelector('[aria-current="date"]');
     expect(today?.textContent).toContain('Tuesday');
   });
@@ -133,14 +133,18 @@ describe('WeekPage', () => {
     withPlan();
     await open('/week?week=2026-11-30');
 
-    expect(text()).toContain("The plan starts today, Tuesday 8 Dec. Earlier weeks aren't kept yet.");
+    expect(text()).toContain(
+      "The plan starts today, Tuesday 8 Dec. Earlier weeks aren't kept yet.",
+    );
   });
 
   it('lists the courses that are not planned because they have no exam date', async () => {
     withPlan(null);
     await open('/week');
 
-    expect(text()).toContain("Not planned yet, because there's no exam date: CSCI-3401 (1 hour of work)");
+    expect(text()).toContain(
+      "Not planned yet, because there's no exam date: CSCI-3401 (1 hour of work)",
+    );
     expect(text()).toContain('Nothing is planned this week.');
   });
 
@@ -169,6 +173,45 @@ describe('WeekPage', () => {
     (harness.fixture.nativeElement as HTMLElement).remove();
   });
 
+  it('takes a mark back with Undo, and brings the buttons back', async () => {
+    withPlan();
+    await open('/week');
+    const before = day('Tuesday').textContent;
+    const press = async (name: string) => {
+      const button = [...page().querySelectorAll('button')].find(
+        (b) => b.getAttribute('aria-label') === name,
+      );
+      button?.click();
+      await harness.fixture.whenStable();
+    };
+
+    await press('Missed: CSCI-3401 basics, 18:00');
+    expect(day('Tuesday').textContent).toContain('✗ Missed');
+    await press('Undo: CSCI-3401 basics, 18:00');
+
+    expect(day('Tuesday').textContent).toBe(before);
+    expect(text()).toContain('Took the mark off "CSCI-3401 basics".');
+  });
+
+  it('downloads the plan as a calendar file', async () => {
+    withPlan();
+    await open('/week');
+    const createUrl = vi.fn((_blob: Blob) => 'blob:plan');
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() }),
+    );
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    [...page().querySelectorAll('button')].find((b) => b.textContent?.includes('.ics'))?.click();
+    await harness.fixture.whenStable();
+
+    expect(text()).toContain('Downloaded cramless-plan-2026-12-08.ics.');
+    expect(await createUrl.mock.calls[0][0].text()).toContain('SUMMARY:Exam: Course CSCI-3401');
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it('plans a missed session again without moving the next week', async () => {
     withPlan();
     await open('/week?week=2026-12-14');
@@ -193,7 +236,9 @@ describe('WeekPage', () => {
     await open('/week?week=2026-12-14');
 
     expect(day('Tuesday').textContent).toContain('18:00–18:30');
-    const names = [...page().querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
+    const names = [...page().querySelectorAll('app-week-grid button')].map((b) =>
+      b.getAttribute('aria-label'),
+    );
     expect(names).toEqual(['Pin: CSCI-3401 basics, 18:00']);
   });
 

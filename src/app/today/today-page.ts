@@ -2,8 +2,9 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AvailabilityStore } from '../availability/availability-store';
+import { SessionStatus } from '../core/models';
 import { CourseStore } from '../courses/course-store';
-import { SessionCard, SessionMark } from '../plan/components/session-card';
+import { SessionCard } from '../plan/components/session-card';
 import { PlanStore } from '../plan/plan-store';
 import { readiness } from '../planner/readiness';
 import { countdownText, nextExam } from './next-exam';
@@ -206,7 +207,7 @@ export class TodayPage {
   /** What the last mark did, read out by the status region. */
   protected readonly announcement = signal('');
 
-  protected mark(id: string, status: SessionMark): void {
+  protected mark(id: string, status: SessionStatus): void {
     const message = this.plan.markAndDescribe(id, status);
     if (message !== null) {
       this.announcement.set(message);

@@ -498,3 +498,27 @@ I was away from my PC on these days, so this is written on Dec 20 and covers bot
 - rewrote the README's AI usage section so it describes the whole project honestly, not only the first week.
 
 `ng build` and all tests pass (446). From here until the 25th, it's my own polishing.
+
+## 2026-12-22: A proper Minesweeper
+
+My first own change after the freeze (nothing on the 21st). The Minesweeper from Dec 20 had one board and no score. I play on minesweeper.online, so I had the AI agent study what that site offers and rebuild mine with the same features, in Cramless's own look.
+
+**What it has now**
+- Beginner (9×9, 10 mines), intermediate (16×16, 40), expert (30×16, 99) and custom boards.
+- **Score:** time to a thousandth of a second, 3BV (the fewest clicks that clear the board without chording), 3BV per second, and efficiency (3BV ÷ clicks). Records per level, win streaks, and the last 20 games.
+- **No guessing:** boards that logic alone can finish. Those have records of their own, because they're easier to win.
+- Chording, hints, continuing after a mine, playing the same board again, a replay with a slider, shortcuts, and options for cell size, number style and chording.
+
+**How the hard part works.** `solver.ts` only uses what a player can see: the numbers and the mine count. It applies three rules until nothing new comes out (one number by itself, two numbers compared, mines left). A no-guessing board is made by trying random boards on the first click and keeping the first one the solver can finish. I expected to need a Web Worker for that, but measured first: a typical expert board takes about 25 ms, the slowest of 41 took 139 ms. Crowded custom boards may have no such layout, so it gives up after 1.5 seconds and says the board may need a guess. The hint button is the same solver.
+
+**Decisions**
+- A game with a hint, a "continue" or a board you've seen before doesn't count for the records. Very easy boards count as wins but not for best time or speed, with the same limits the site uses (3BV of 5, 30 and 100).
+- The replay stores the moves, not the boards. The rules are pure functions, so the same moves on the same mines always give the same game.
+- Records are checked when they're loaded, like all saved data, and "delete everything" clears them. They aren't in the backup file.
+- Left out: accounts, online leaderboards and multiplayer need a server. Also no board editor and no copies of the site's skins.
+
+**What went wrong**
+- With chording set to "both buttons", the keyboard could stop working for one press after a mouse chord. A test found it.
+- At 320px the options made the whole page scroll sideways, because of one long menu option. Only looking at it in the browser showed that.
+
+**Checked:** 480 tests and the build pass. In the browser, three expert no-guessing games were won by only following hints, and AXE finds nothing in the light or dark theme.

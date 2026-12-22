@@ -3,14 +3,20 @@ import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { CourseStore } from '../../courses/course-store';
 import { statusLabel, WORK_STATUSES } from '../../courses/course-summary';
+import { ConfirmDelete } from '../../shared/confirm-delete';
 import { FieldErrors, showErrors } from '../../shared/forms/field-errors';
-import { projectFormValue, projectFromForm, ProjectFormValue, projectSchema } from '../project-form';
+import {
+  projectFormValue,
+  projectFromForm,
+  ProjectFormValue,
+  projectSchema,
+} from '../project-form';
 import { ProjectStore } from '../project-store';
 
 /** Adds a project (/courses/:id/projects/new) or edits one (.../projects/:projectId/edit). */
 @Component({
   selector: 'app-project-form-page',
-  imports: [FormRoot, FormField, FieldErrors, RouterLink],
+  imports: [FormRoot, FormField, FieldErrors, RouterLink, ConfirmDelete],
   template: `
     @if (!course() || (projectId() && !existing())) {
       <h1>Not found</h1>
@@ -72,6 +78,16 @@ import { ProjectStore } from '../project-store';
           <a [routerLink]="['/courses', id()]">Cancel</a>
         </div>
       </form>
+
+      @if (existing(); as project) {
+        <app-confirm-delete
+          label="Delete this project"
+          [question]="
+            'Delete ' + project.title + '? Its study sessions go too. This can\\'t be undone.'
+          "
+          (confirmed)="remove(project.id)"
+        />
+      }
     }
   `,
 })
@@ -109,6 +125,11 @@ export class ProjectFormPage {
   protected readonly statuses = WORK_STATUSES;
   protected readonly statusLabel = statusLabel;
   protected readonly showErrors = showErrors;
+
+  protected remove(projectId: string): void {
+    this.#projects.remove(projectId);
+    void this.#router.navigate(['/courses', this.id()]);
+  }
 
   #save(value: ProjectFormValue): void {
     const existing = this.existing();

@@ -1,14 +1,21 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { ProjectStore } from '../../projects/project-store';
+import { ConfirmDelete } from '../../shared/confirm-delete';
 import { FieldErrors, showErrors } from '../../shared/forms/field-errors';
 import { CourseStore } from '../course-store';
-import { courseFormValue, courseFromForm, CourseFormValue, courseSchema } from '../forms/course-form';
+import {
+  courseFormValue,
+  courseFromForm,
+  CourseFormValue,
+  courseSchema,
+} from '../forms/course-form';
 
 /** Adds a course (/courses/new) or edits one (/courses/:id/edit). */
 @Component({
   selector: 'app-course-form-page',
-  imports: [FormRoot, FormField, FieldErrors, RouterLink],
+  imports: [FormRoot, FormField, FieldErrors, RouterLink, ConfirmDelete],
   template: `
     @if (id() && !existing()) {
       <h1>Course not found</h1>
@@ -104,11 +111,20 @@ import { courseFormValue, courseFromForm, CourseFormValue, courseSchema } from '
           <a [routerLink]="cancelLink()">Cancel</a>
         </div>
       </form>
+
+      @if (existing()) {
+        <app-confirm-delete
+          label="Delete this course"
+          [question]="deleteQuestion()"
+          (confirmed)="remove()"
+        />
+      }
     }
   `,
 })
 export class CourseFormPage {
   readonly #store = inject(CourseStore);
+  readonly #projects = inject(ProjectStore);
   readonly #router = inject(Router);
 
   /** The `:id` when editing; undefined on /courses/new. */
@@ -148,6 +164,21 @@ export class CourseFormPage {
   readonly cancelLink = computed(() => (this.id() ? ['/courses', this.id()] : ['/courses']));
 
   protected readonly showErrors = showErrors;
+
+  protected readonly deleteQuestion = computed(
+    () =>
+      `Delete ${this.existing()?.code} ${this.existing()?.name}? Its topics, grades and projects are deleted too. This can't be undone.`,
+  );
+
+  /** Deletes the course and its projects. The planner drops the sessions of anything gone. */
+  protected remove(): void {
+    const existing = this.existing();
+    if (existing) {
+      this.#projects.removeForCourse(existing.id);
+      this.#store.remove(existing.id);
+      void this.#router.navigate(['/courses']);
+    }
+  }
 
   #save(value: CourseFormValue): void {
     const existing = this.existing();

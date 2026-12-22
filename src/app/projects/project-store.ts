@@ -46,6 +46,15 @@ export class ProjectStore {
     );
   }
 
+  remove(id: string): void {
+    this.#commit(this.#projects().filter((project) => project.id !== id));
+  }
+
+  /** Removes every project of a course, when the course itself is deleted. */
+  removeForCourse(courseId: string): void {
+    this.#commit(this.#projects().filter((project) => project.courseId !== courseId));
+  }
+
   /** Replaces every project, e.g. when starting from a preset. */
   replaceAll(projects: Project[]): void {
     this.#commit([...projects]);

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { ConfirmDelete } from '../../shared/confirm-delete';
 import { FieldErrors, showErrors } from '../../shared/forms/field-errors';
 import { CourseStore } from '../course-store';
 import { RatingInput } from '../../shared/rating-input';
@@ -15,7 +16,7 @@ import { topicFormValue, topicFromForm, TopicFormValue, topicSchema } from '../f
 /** Adds a topic (/courses/:id/topics/new) or edits one (/courses/:id/topics/:topicId/edit). */
 @Component({
   selector: 'app-topic-form-page',
-  imports: [FormRoot, FormField, FieldErrors, RouterLink, RatingInput],
+  imports: [FormRoot, FormField, FieldErrors, RouterLink, RatingInput, ConfirmDelete],
   template: `
     @if (!course() || (topicId() && !existing())) {
       <h1>Not found</h1>
@@ -93,6 +94,16 @@ import { topicFormValue, topicFromForm, TopicFormValue, topicSchema } from '../f
           <a [routerLink]="['/courses', id()]">Cancel</a>
         </div>
       </form>
+
+      @if (existing(); as topic) {
+        <app-confirm-delete
+          label="Delete this topic"
+          [question]="
+            'Delete ' + topic.title + '? Its study sessions go too. This can\\'t be undone.'
+          "
+          (confirmed)="remove(topic.id)"
+        />
+      }
     }
   `,
 })
@@ -128,6 +139,11 @@ export class TopicFormPage {
   protected readonly showErrors = showErrors;
   protected readonly knowledge = KNOWLEDGE_QUESTION;
   protected readonly difficulty = DIFFICULTY_QUESTION;
+
+  protected remove(topicId: string): void {
+    this.#store.removeTopic(this.id(), topicId);
+    void this.#router.navigate(['/courses', this.id()]);
+  }
 
   #save(value: TopicFormValue): void {
     const existing = this.existing();

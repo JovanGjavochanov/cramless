@@ -14,7 +14,7 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
 - **Today** (`/`): today's sessions, a countdown to the next exam, and the courses at risk.
 - **Grades** (`/grades`): every course's grade from the scores entered on its page (UACS scale, final percent rounded), the term GPA both as my.uacs shows it and weighted by credits, and the lowest letter needed in every unfinished course for a target GPA. Each course page also says what average you need on the rest for the letter you want.
-- **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, or 50/10. The **relax zone** (`/relax`) only opens while a break is running, and closes when it ends. It has **Minesweeper**: beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
+- **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, or 50/10. The **relax zone** (`/relax`) only opens while a break is running, and closes when it ends; a game you've begun may be finished first. It has **Minesweeper**: beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
 
 - **Settings**: download a backup file of everything, restore from one, or delete all your data.
 

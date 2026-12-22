@@ -58,6 +58,8 @@ export class MinesweeperSession {
   });
   readonly status = computed(() => this.#game().status);
   readonly finished = computed(() => this.status() === 'won' || this.status() === 'lost');
+  /** Whether this board has been played on. A new board, or the same one again, hasn't yet. */
+  readonly begun = computed(() => this.status() !== 'ready' && this.moveCount() > 0);
   readonly minesLeft = computed(() => minesLeft(this.board()));
   readonly elapsedMs = computed(() => {
     const step = this.#replayStep();

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MinesweeperGame } from './minesweeper/minesweeper-game';
 import { clockText } from './timer';
@@ -6,17 +6,26 @@ import { TimerService } from './timer-service';
 
 /**
  * The relax zone. The route guard only lets the user in during a running
- * break, and this page sends them back to the timer the moment it ends,
- * which also ends the game (it's destroyed with the page).
+ * break. When it ends, this page sends them back to the timer, unless a game
+ * has begun: that one may be finished, and the next new board sends them back.
  */
 @Component({
   selector: 'app-relax-page',
   imports: [RouterLink, MinesweeperGame],
   template: `
     <h1>Relax zone</h1>
-    <p>
-      Break time left: <strong>{{ left() }}</strong>. When it's over you'll go back to the
-      <a routerLink="/focus">timer</a>.
+    @if (breakOn()) {
+      <p>
+        Break time left: <strong>{{ left() }}</strong>. When it's over you'll go back to the
+        <a routerLink="/focus">timer</a>, or finish the game you're in first.
+      </p>
+    }
+    <!-- Always on the page, so a screen reader announces the text when it appears. -->
+    <p role="status">
+      @if (!breakOn()) {
+        Your break is over. You can finish this game, then go back to the
+        <a routerLink="/focus">timer</a>. A new game has to wait for the next break.
+      }
     </p>
 
     <section aria-labelledby="game-title">
@@ -46,12 +55,16 @@ export class RelaxPage {
   readonly #timer = inject(TimerService);
   readonly #router = inject(Router);
 
+  private readonly game = viewChild(MinesweeperGame);
+
+  protected readonly breakOn = this.#timer.relaxOpen;
   protected readonly left = computed(() => clockText(this.#timer.remainingMs()));
 
   constructor() {
-    // The guard checks only on the way in; this closes the zone when the break ends.
+    // The guard checks only on the way in; this closes the zone after the break,
+    // at once or as soon as the user leaves the board they were playing.
     effect(() => {
-      if (!this.#timer.relaxOpen()) {
+      if (!this.breakOn() && !this.game()?.begun()) {
         void this.#router.navigate(['/focus']);
       }
     });

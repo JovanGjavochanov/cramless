@@ -70,7 +70,7 @@ describe('focus timer and relax zone', () => {
     expect(text()).toContain('Break time left: 05:00');
   });
 
-  it('closes the relax zone the moment the break ends', async () => {
+  it('closes the relax zone the moment the break ends, with no game begun', async () => {
     timer().start();
     timer().skip();
     await harness.navigateByUrl('/relax');
@@ -82,6 +82,27 @@ describe('focus timer and relax zone', () => {
     expect(TestBed.inject(Router).url).toBe('/focus');
     expect(text()).toContain('Ready: 25 minutes of focus. Press Start.');
     expect(text()).not.toContain('Minesweeper'); // the game ended with the break
+  });
+
+  it('lets a game that has begun finish after the break, but not a new one', async () => {
+    timer().start();
+    timer().skip();
+    await harness.navigateByUrl('/relax');
+    const cells = () =>
+      (harness.routeNativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.cell');
+    cells()[40].click();
+    await harness.fixture.whenStable();
+
+    await wait(5);
+
+    expect(TestBed.inject(Router).url).toBe('/relax');
+    expect(text()).toContain('Your break is over.');
+    expect(text()).not.toContain('Break time left');
+    expect(cells()[40].getAttribute('aria-label')).toContain('no mines around'); // still the same game
+
+    press('Beginner'); // any new board
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/focus');
   });
 
   it('shuts the relax zone when the break is paused', async () => {

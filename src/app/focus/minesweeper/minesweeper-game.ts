@@ -307,6 +307,8 @@ const NOT_COUNTED: Record<Exclude<NotCounted, null>, string> = {
 export class MinesweeperGame {
   protected readonly session = inject(MinesweeperSession);
   readonly #store = inject(MinesweeperStore);
+  /** For the relax page: a game that has begun may be finished after the break. */
+  readonly begun = this.session.begun;
   private readonly board = viewChild.required(MinesweeperBoard);
 
   protected readonly settings = this.#store.settings;

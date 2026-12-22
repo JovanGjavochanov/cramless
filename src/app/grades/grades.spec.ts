@@ -164,3 +164,27 @@ describe('lowestLetterFor (target GPA)', () => {
     expect(lowestLetterFor([{ credits: 6, gpa: 3.33 }], [6], 3.5)).toEqual(step('A–'));
   });
 });
+
+describe('decimal errors', () => {
+  const parts = (scores: number[], weights: number[]) =>
+    weights.map((weight, i) => ({ id: `${i}`, name: `${i}`, weight, score: scores[i] }));
+
+  it('rounds a final of exactly 72.5 up to a C, not down to a C–', () => {
+    // Plain arithmetic gives 72.49999999999999 for these scores.
+    const { final } = courseStanding(parts([68, 94, 55, 86, 56], [20, 30, 30, 10, 10]));
+
+    expect(final).toBe(72.5);
+    expect(percentToGrade(final ?? 0).letter).toBe('C');
+  });
+
+  it('gives the same letter as whole-number arithmetic, for every score of a last part', () => {
+    for (let last = 0; last <= 100; last++) {
+      const scores = [71, 83, 62, 90, last];
+      const weights = [20, 30, 30, 10, 10];
+      const hundredths = scores.reduce((sum, score, i) => sum + score * weights[i], 0);
+      const { final } = courseStanding(parts(scores, weights));
+
+      expect(percentToGrade(final ?? 0)).toEqual(percentToGrade(hundredths / 100));
+    }
+  });
+});

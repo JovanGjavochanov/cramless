@@ -212,7 +212,7 @@ export class GradesPage {
         id: row.id,
         code: row.code,
         credits: row.ects,
-        // A course without published grading is all still open.
+        // A course without grading parts is all still open.
         open: row.gradeComponents.length === 0 ? 100 : row.standing.openWeight,
       }))
       .sort((a, b) => b.open * b.credits - a.open * a.credits),
@@ -241,7 +241,7 @@ export class GradesPage {
 
 function gradeText(parts: number, standing: ReturnType<typeof courseStanding>): string {
   if (parts === 0) {
-    return 'Grading not published yet';
+    return 'No grading parts yet';
   }
   if (standing.final !== null) {
     const grade = percentToGrade(standing.final);

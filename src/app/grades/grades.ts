@@ -35,6 +35,14 @@ export function withArticle(letter: string): string {
   return /^[AF]/.test(letter) ? `an ${letter}` : `a ${letter}`;
 }
 
+/**
+ * Removes the tiny errors of decimal arithmetic: 25% of 83 plus the rest can
+ * come out as 57.49999999999999 instead of 57.5, which would give the letter below.
+ */
+function tidy(value: number): number {
+  return Math.round(value * 1e6) / 1e6;
+}
+
 export type Rounding = 'round' | 'truncate';
 
 /** The whole percent the letter is given for. */
@@ -51,6 +59,11 @@ export function percentToGrade(percent: number, rounding: Rounding = 'round'): G
 /** The exact percent a letter needs: 89.5 rounds up to 90 for an A–, truncating needs 90. */
 export function threshold(step: GradeStep, rounding: Rounding = 'round'): number {
   return rounding === 'round' && step.min > 0 ? step.min - 0.5 : step.min;
+}
+
+/** The parts' weights added up; 100 for a complete course. */
+export function totalWeight(parts: readonly { weight: number }[]): number {
+  return tidy(parts.reduce((sum, part) => sum + part.weight, 0));
 }
 
 export interface CourseStanding {
@@ -70,23 +83,19 @@ export interface CourseStanding {
  * score of 80 on a 40% part earns 32 of the 100 points.
  */
 export function courseStanding(parts: readonly GradeComponent[]): CourseStanding {
-  let earned = 0;
-  let gradedWeight = 0;
-  let totalWeight = 0;
-  for (const part of parts) {
-    totalWeight += part.weight;
-    if (part.score !== null) {
-      earned += (part.score * part.weight) / 100;
-      gradedWeight += part.weight;
-    }
-  }
-  const openWeight = totalWeight - gradedWeight;
+  const graded = parts.filter((part) => part.score !== null);
+  const earned = tidy(
+    graded.reduce((sum, part) => sum + ((part.score ?? 0) * part.weight) / 100, 0),
+  );
+  const total = totalWeight(parts);
+  const gradedWeight = totalWeight(graded);
+  const openWeight = tidy(total - gradedWeight);
   return {
     earned,
     gradedWeight,
     openWeight,
-    soFar: gradedWeight === 0 ? null : (earned / gradedWeight) * 100,
-    final: parts.length > 0 && openWeight === 0 ? (earned / totalWeight) * 100 : null,
+    soFar: gradedWeight === 0 ? null : tidy((earned / gradedWeight) * 100),
+    final: parts.length > 0 && openWeight === 0 ? tidy((earned / total) * 100) : null,
   };
 }
 
@@ -111,7 +120,7 @@ export function neededFor(
     return { kind: 'impossible' };
   }
   // Rounded up to a tenth, so the shown score is always enough.
-  const average = Math.ceil(((goal - earned) / openWeight) * 100 * 10) / 10;
+  const average = Math.ceil(tidy(((goal - earned) / openWeight) * 100 * 10)) / 10;
   return { kind: 'needs', average };
 }
 

@@ -75,8 +75,8 @@ const scoresSchema = schema<ScoresValue>((value) => {
     @let soFar = standing().soFar;
     <p class="standing">
       @if (final !== null) {
-        Final: <strong>{{ final | number: '1.0-1' }}%</strong>, a
-        <strong>{{ grade(final).letter }}</strong> ({{ grade(final).mk }}, GPA
+        Final: <strong>{{ final | number: '1.0-1' }}%</strong>,
+        <strong>{{ withArticle(grade(final).letter) }}</strong> ({{ grade(final).mk }}, GPA
         {{ grade(final).gpa | number: '1.2-2' }}).
       } @else if (soFar !== null) {
         So far: <strong>{{ soFar | number: '1.0-1' }}%</strong> on the graded
@@ -171,6 +171,7 @@ export class GradeCalculator {
   protected readonly letters = GRADE_SCALE.filter((step) => step.letter !== 'F');
   protected readonly standing = computed(() => courseStanding(this.parts()));
   protected readonly grade = percentToGrade;
+  protected readonly withArticle = withArticle;
   protected readonly showErrors = showErrors;
 
   protected readonly neededText = computed(() => {

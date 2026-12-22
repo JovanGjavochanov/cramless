@@ -7,15 +7,15 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 
 ## What it does
 
-- **Courses**: start from the UACS Computer Science 5th-semester preset or add your own. Each course has topics with estimated hours, an exam date, grading components, projects with deadlines, and a self-assessment (how well you know it, how hard it is).
+- **Courses**: start from the UACS Computer Science 5th-semester preset or add your own. Each course has topics with estimated hours, an exam date, grading components, projects with deadlines, and a self-assessment (how well you know it, how hard it is). You can delete a course, topic or project from its edit page; it asks first.
 - **Availability**: your free time each week, one-off busy days, an optional limit on hours a day for all courses together, and the university calendar (holidays, breaks, the exam period) from the preset. Nothing is planned on public holidays.
 - **Plan**: a day-by-day schedule built from all of that, earliest deadline first, in 30- or 60-minute sessions, never more than your chosen hours a day per course. Courses you rated hard and know less well start first, topics you're already learning need half the time, and the last 2 study days before each exam get a review session. See it a week at a time on `/week`, or per course on its page.
-- **Re-planning**: mark a session done or missed. Missed work is planned again in your free time, without moving the sessions you already have. Pin a session to keep it at its time.
+- **Re-planning**: mark a session done or missed, and undo it if that was a mistake. Missed work is planned again in your free time, without moving the sessions you already have. Those only change when they're no longer possible, for example after you add a busy day or an exam moves. Pin a session to keep it at its time.
+- **Calendar file**: download the sessions still to come and your exams as an `.ics` file from the Week page, for Google Calendar, Outlook or a phone.
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
 - **Today** (`/`): today's sessions, a countdown to the next exam, and the courses at risk.
-- **Grades** (`/grades`): every course's grade from the scores entered on its page (UACS scale, final percent rounded), the term GPA both as my.uacs shows it and weighted by credits, and the lowest letter needed in every unfinished course for a target GPA. Each course page also says what average you need on the rest for the letter you want.
-- **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, or 50/10. The **relax zone** (`/relax`) only opens while a break is running, and closes when it ends; a game you've begun may be finished first. It has **Minesweeper**: beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
-
+- **Grades** (`/grades`): every course's grade from the scores entered on its page (UACS scale, final percent rounded), the term GPA both as my.uacs shows it and weighted by credits, and the lowest letter needed in every unfinished course for a target GPA. The grading parts and their weights can be edited per course. Each course page also says what average you need on the rest for the letter you want.
+- **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, or 50/10. When the time is up it plays a short sound (you can turn it off) and, in another tab, changes the tab's title. The **relax zone** (`/relax`) only opens while a break is running, and closes when it ends; a game you've begun may be finished first. It has **Minesweeper**: beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
 - **Settings**: download a backup file of everything, restore from one, or delete all your data.
 
 Everything is saved in your browser (localStorage). There is no account and no server, so the backup file is how you keep your data safe or move it to another device.
@@ -24,7 +24,7 @@ Everything is saved in your browser (localStorage). There is no account and no s
 
 Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, Vitest for tests.
 
-- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `availability`, `plan`, `today`, `onboarding`, `settings`), each with its store, pages and components.
+- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `availability`, `plan`, `today`, `grades`, `focus`, `onboarding`, `settings`), each with its store, pages and components.
 - `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own.
 - `src/app/core/`: the domain types and the one storage service everything is saved through.
 - `src/app/data/`: runtime validation of anything read from storage or files, because TypeScript types don't exist at runtime.

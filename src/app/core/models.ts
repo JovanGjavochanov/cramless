@@ -30,6 +30,11 @@ export interface Topic {
   title: string;
   estimatedHours: number;
   status: WorkStatus;
+  /**
+   * The day the status changed to "learning", so the planner knows which done
+   * sessions came before. Missing for a topic that was "learning" from the start.
+   */
+  learningSince?: IsoDate;
   /** Missing until the user rates the topic; the planner then uses the course's rating. */
   assessment?: SelfAssessment;
 }
@@ -122,7 +127,10 @@ export interface CalendarPeriod {
 
 export type ClassKind = 'lecture' | 'exercises';
 
-/** A weekly class from the university timetable. The planner keeps these hours free. */
+/**
+ * A weekly class from the university timetable. Checked when a preset is loaded,
+ * but not used yet: the planner only uses the free time the user enters.
+ */
 export interface ClassMeeting {
   courseId: string;
   kind: ClassKind;
@@ -177,6 +185,6 @@ export interface StudySession {
   start: LocalTime;
   minutes: number;
   status: SessionStatus;
-  /** A session the user placed by hand; re-planning must not move it. */
+  /** Fixed to its time by the user; re-planning must not move it. */
   pinned: boolean;
 }

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import presetFile from '../../../../public/presets/uacs-cs-sem5.json';
 import { Course } from '../../core/models';
+import { TODAY } from '../../core/today';
 import { parsePreset } from '../../data/parse-preset';
 import { CourseStore } from '../course-store';
 import { CourseListPage } from './course-list-page';
@@ -20,7 +21,13 @@ describe('CourseListPage', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // Fixed: the exam below is on December 21st, and a past exam isn't at risk any more.
+        { provide: TODAY, useValue: '2026-12-08' },
+      ],
     });
   });
 

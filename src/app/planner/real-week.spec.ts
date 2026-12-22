@@ -1,4 +1,4 @@
-// Planner v1 on real data: the UACS preset (my 5 courses and the Internet
+// The planner on real data: the UACS preset (my 5 courses and the Internet
 // Programming project) and my free time. Instead of exact sessions, these
 // tests check the rules every plan must keep, whatever the data.
 //
@@ -60,7 +60,7 @@ function courseOf({ target }: StudySession, data: PlanInput): string {
   return data.projects.find((p) => p.id === target.projectId)?.courseId ?? '';
 }
 
-describe('planner v1 on my real courses and week', () => {
+describe('the planner on my real courses and week', () => {
   let data: PlanInput;
   let plan: Plan;
 
@@ -85,7 +85,9 @@ describe('planner v1 on my real courses and week', () => {
       expect(session.date >= TODAY).toBe(true);
       const block = MY_WEEK.find(
         (b) =>
-          b.weekday === weekdayOf(session.date) && b.start <= session.start && session.start < b.end,
+          b.weekday === weekdayOf(session.date) &&
+          b.start <= session.start &&
+          session.start < b.end,
       );
       expect(block).toBeDefined();
       expect(blockMinutes({ ...block!, start: session.start })).toBeGreaterThanOrEqual(

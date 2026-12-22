@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import presetFile from '../../../public/presets/uacs-cs-sem5.json';
 import { Course } from '../core/models';
-import { parsePreset } from '../data/parse-preset';
+import { TODAY } from '../core/today';
+import { parseCourses, parsePreset } from '../data/parse-preset';
 import { CourseStore } from './course-store';
 
 const SAVED_KEY = 'cramless.v1.courses';
@@ -170,5 +171,58 @@ describe('CourseStore', () => {
     const store = TestBed.inject(CourseStore);
 
     expect('set' in store.courses).toBe(false);
+  });
+});
+
+describe('CourseStore topics', () => {
+  function withTopic(status: 'not-started' | 'learning'): CourseStore {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [{ provide: TODAY, useValue: '2026-12-08' }] });
+    const store = TestBed.inject(CourseStore);
+    store.replaceAll([
+      {
+        ...presetCourses()[0],
+        id: 'ds',
+        topics: [
+          { id: 't1', title: 'Ciphers', estimatedHours: 4, status },
+          { id: 't2', title: 'Keys', estimatedHours: 2, status: 'not-started' },
+        ],
+      },
+    ]);
+    return store;
+  }
+
+  const topic = { title: 'Ciphers', estimatedHours: 4 };
+
+  it('remembers the day a topic became "learning", and forgets it when it stops', () => {
+    const store = withTopic('not-started');
+
+    store.replaceTopic('ds', 't1', { ...topic, status: 'learning' });
+    expect(store.byId('ds')?.topics[0].learningSince).toBe('2026-12-08');
+
+    // Still there after another edit and a reload, so it passes the storage check too.
+    store.replaceTopic('ds', 't1', { ...topic, title: 'Ciphers 1', status: 'learning' });
+    const saved = parseCourses(savedCourses());
+    expect(saved.ok && saved.value[0].topics[0].learningSince).toBe('2026-12-08');
+
+    store.replaceTopic('ds', 't1', { ...topic, status: 'confident' });
+    expect(store.byId('ds')?.topics[0]).not.toHaveProperty('learningSince');
+  });
+
+  it('gives no date to a topic that was "learning" from the start', () => {
+    const store = withTopic('learning');
+
+    store.replaceTopic('ds', 't1', { ...topic, title: 'Ciphers 1', status: 'learning' });
+
+    expect(store.byId('ds')?.topics[0]).not.toHaveProperty('learningSince');
+  });
+
+  it('removes one topic and saves the rest', () => {
+    const store = withTopic('not-started');
+
+    store.removeTopic('ds', 't1');
+
+    expect(store.byId('ds')?.topics.map((t) => t.id)).toEqual(['t2']);
+    expect(savedCourses()).toMatchObject([{ topics: [{ id: 't2' }] }]);
   });
 });

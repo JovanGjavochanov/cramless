@@ -1,4 +1,4 @@
-// The rules of planner v1, one small case each. The week used is
+// The planner's rules, one small case each. The week used is
 // Monday 7 – Sunday 13 December 2026, and "today" is Monday 7th.
 import {
   Availability,
@@ -306,7 +306,7 @@ describe('buildPlan with sessions already in the plan (re-planning)', () => {
     const data = twoWeeks();
     const first = buildPlan(data, MONDAY);
 
-    expect(buildPlan(data, WEDNESDAY, first.sessions)).toEqual(first);
+    expect(buildPlan(data, MONDAY, first.sessions)).toEqual(first);
   });
 
   it('keeps a done session and adds nothing for it', () => {
@@ -543,7 +543,10 @@ describe('buildPlan v2: holidays, a daily limit, pinned sessions', () => {
 describe('buildPlan v2: self-assessment, learning topics, reviews', () => {
   it('plans half the hours for a topic that is already being learned', () => {
     const plan = buildPlan(
-      input([course('a', '2026-12-09', [3], { status: 'learning' })], [block('tue', '16:00', '19:00')]),
+      input(
+        [course('a', '2026-12-09', [3], { status: 'learning' })],
+        [block('tue', '16:00', '19:00')],
+      ),
       MONDAY,
     );
 
@@ -591,7 +594,11 @@ describe('buildPlan v2: self-assessment, learning topics, reviews', () => {
     const data = {
       ...input(
         [course('a', '2026-12-11', [2])],
-        [block('mon', '16:00', '18:00'), block('wed', '16:00', '18:00'), block('thu', '16:00', '18:00')],
+        [
+          block('mon', '16:00', '18:00'),
+          block('wed', '16:00', '18:00'),
+          block('thu', '16:00', '18:00'),
+        ],
       ),
       reviewDays: 2,
     };
@@ -604,7 +611,10 @@ describe('buildPlan v2: self-assessment, learning topics, reviews', () => {
 
   it('plans no review for a course with every topic confident', () => {
     const data = {
-      ...input([course('a', '2026-12-11', [2], { status: 'confident' })], [block('thu', '16:00', '18:00')]),
+      ...input(
+        [course('a', '2026-12-11', [2], { status: 'confident' })],
+        [block('thu', '16:00', '18:00')],
+      ),
       reviewDays: 2,
     };
 
@@ -652,5 +662,208 @@ describe('buildPlan v2: self-assessment, learning topics, reviews', () => {
     expect(again.sessions.filter((s) => s.target.kind === 'review').map((s) => s.status)).toEqual([
       'done',
     ]);
+  });
+});
+
+// The problems found in the final review (Dec 22), rules 13–16.
+describe('buildPlan: the plan follows changes after something was marked', () => {
+  const blocks = [block('tue', '16:00', '20:00'), block('thu', '16:00', '20:00')];
+  const before = input([course('a', '2026-12-21', [4])], blocks);
+
+  /** The saved plan: an hour on the 8th, 10th, 15th and 17th. */
+  function saved(): StudySession[] {
+    return buildPlan(before, MONDAY).sessions;
+  }
+
+  function dates(plan: Plan): string[] {
+    return [...new Set(plan.sessions.map((s) => s.date))];
+  }
+
+  function minutes(plan: Plan): number {
+    return plan.sessions.reduce((sum, s) => sum + s.minutes, 0);
+  }
+
+  it('moves sessions that are after an exam that was brought forward', () => {
+    const plan = buildPlan(input([course('a', '2026-12-15', [4])], blocks), MONDAY, saved());
+
+    expect(dates(plan)).toEqual(['2026-12-08', '2026-12-10']);
+    expect(minutes(plan)).toBe(240);
+    expect(plan.unplaced).toEqual([]);
+  });
+
+  it('moves sessions off a day that became busy, and leaves the others', () => {
+    const data = input([course('a', '2026-12-21', [4])], blocks, {
+      busyDays: [{ date: '2026-12-10' }],
+    });
+
+    const plan = buildPlan(data, MONDAY, saved());
+
+    expect(dates(plan)).toEqual(['2026-12-08', '2026-12-15', '2026-12-17']);
+    expect(minutes(plan)).toBe(240);
+    for (const session of saved().filter((s) => s.date !== '2026-12-10')) {
+      expect(plan.sessions).toContainEqual(session);
+    }
+  });
+
+  it('drops sessions outside the free time, and reports their work', () => {
+    const plan = buildPlan(input([course('a', '2026-12-21', [4])], []), MONDAY, saved());
+
+    expect(plan.sessions).toEqual([]);
+    expect(plan.unplaced).toMatchObject([{ minutes: 240, reason: 'out-of-time' }]);
+  });
+
+  it('follows a lower daily limit', () => {
+    const data = input([course('a', '2026-12-21', [4])], blocks, { dailyLimitHours: 0.5 });
+
+    const plan = buildPlan(data, MONDAY, saved());
+
+    expect(plan.sessions.map((s) => s.minutes)).toEqual([30, 30, 30, 30]);
+  });
+
+  it('keeps a pinned session on a day that became busy: the user chose it', () => {
+    const data = input([course('a', '2026-12-21', [4])], blocks, {
+      busyDays: [{ date: '2026-12-10' }],
+    });
+    const pinned = saved().map((s) => (s.date === '2026-12-10' ? { ...s, pinned: true } : s));
+
+    expect(buildPlan(data, MONDAY, pinned).sessions).toEqual(pinned);
+  });
+
+  it("doesn't count a pinned session after the exam as covering work", () => {
+    const pinned = saved().map((s) => (s.date === '2026-12-17' ? { ...s, pinned: true } : s));
+
+    const plan = buildPlan(input([course('a', '2026-12-15', [4])], blocks), MONDAY, pinned);
+
+    // Four hours before the exam, and the pinned one still where the user put it.
+    expect(dates(plan)).toEqual(['2026-12-08', '2026-12-10', '2026-12-17']);
+    expect(minutes(plan)).toBe(300);
+  });
+
+  it('plans the work of a past session that was never marked again, and still shows it', () => {
+    const plan = buildPlan(before, '2026-12-09', saved());
+
+    expect(plan.sessions[0]).toEqual(saved()[0]);
+    const ahead = plan.sessions.filter((s) => s.date >= '2026-12-09');
+    expect(ahead.reduce((sum, s) => sum + s.minutes, 0)).toBe(240);
+  });
+
+  it('drops the extra sessions once that past session is marked done after all', () => {
+    const replanned = buildPlan(before, '2026-12-09', saved()).sessions;
+    const marked = replanned.map((s) =>
+      s.date === '2026-12-08' ? { ...s, status: 'done' as const } : s,
+    );
+
+    const plan = buildPlan(before, '2026-12-09', marked);
+
+    expect(minutes(plan)).toBe(240);
+  });
+
+  it('plans nothing for an exam or deadline that has passed, and reports nothing', () => {
+    const project: Project = {
+      id: 'p1',
+      courseId: 'a',
+      title: 'Report',
+      deadline: '2026-12-01',
+      estimatedHours: 6,
+      status: 'learning',
+    };
+    const data = input([course('a', '2026-12-01', [4])], blocks, { projects: [project] });
+
+    expect(buildPlan(data, MONDAY)).toEqual({ sessions: [], unplaced: [] });
+  });
+});
+
+describe('buildPlan: nothing is reported as not fitting while there is still room', () => {
+  it('uses free evenings beyond the pace when the days are uneven', () => {
+    // Saturday 12th to Wednesday 16th: 9 free hours on the weekend days, 1 on the
+    // weekdays. The even pace is 2 hours a day, which Monday and Tuesday don't have.
+    const plan = buildPlan(
+      input(
+        [course('a', '2026-12-16', [8])],
+        [
+          block('sat', '10:00', '19:00'),
+          block('sun', '10:00', '19:00'),
+          block('mon', '18:00', '19:00'),
+          block('tue', '18:00', '19:00'),
+        ],
+      ),
+      '2026-12-12',
+    );
+
+    expect(plan.unplaced).toEqual([]);
+  });
+
+  it('gives the same plan when it is run again on its own result, for 300 random weeks', () => {
+    // A small seeded generator, so a failure can be repeated (Math.random couldn't be).
+    let seed = 1;
+    const random = (max: number) => {
+      seed = (seed * 16807) % 2147483647;
+      return seed % max;
+    };
+    const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+    for (let i = 0; i < 300; i++) {
+      const courses = ['a', 'b', 'c'].map((id) =>
+        course(id, `2026-12-${10 + random(20)}`, [1 + random(8), 1 + random(8) / 2], {
+          hoursPerDay: 1 + random(4),
+        }),
+      );
+      const blocks = weekdays
+        .filter(() => random(3) > 0)
+        .map((day) => block(day, `${10 + random(6)}:00`, `${17 + random(5)}:30`));
+      const data = {
+        ...input(courses, blocks, random(2) === 0 ? { dailyLimitHours: 1 + random(5) } : {}),
+        reviewDays: 2,
+      };
+      const first = buildPlan(data, MONDAY);
+
+      // Nothing moves, and nothing "didn't fit" that a second look can place.
+      expect(buildPlan(data, MONDAY, first.sessions), `random week ${i}`).toEqual(first);
+    }
+  });
+});
+
+describe('buildPlan: hours that are already done, or not in half hours', () => {
+  /** One topic of 4 hours that became "learning" on Tuesday 8th, after 2 hours of sessions. */
+  function learning(learningSince?: IsoDate): PlanInput {
+    const a = course('a', '2026-12-21', [4], { status: 'learning' });
+    if (learningSince !== undefined) {
+      a.topics[0].learningSince = learningSince;
+    }
+    return input([a], [block('tue', '16:00', '20:00'), block('thu', '16:00', '20:00')]);
+  }
+  const doneOnTuesday: StudySession[] = ['16:00', '17:00'].map((start) => ({
+    id: `2026-12-08-${start}`,
+    target: { kind: 'topic', courseId: 'a', topicId: 'a-t1' },
+    date: '2026-12-08',
+    start,
+    minutes: 60,
+    status: 'done',
+    pinned: false,
+  }));
+
+  function planned(data: PlanInput): number {
+    return buildPlan(data, '2026-12-09', doneOnTuesday)
+      .sessions.filter((s) => s.status === 'planned')
+      .reduce((sum, s) => sum + s.minutes, 0);
+  }
+
+  it('halves only what was left when the topic became "learning"', () => {
+    expect(planned(learning('2026-12-08'))).toBe(60); // (4 − 2) / 2
+  });
+
+  it('counts sessions done since then in full', () => {
+    expect(planned(learning('2026-12-07'))).toBe(0); // 4 / 2 − 2
+    expect(planned(learning())).toBe(0); // "learning" from the start
+  });
+
+  it('rounds the work up to whole half hours, so no unplannable piece is left', () => {
+    const plan = buildPlan(
+      input([course('a', '2026-12-09', [0.7])], [block('tue', '16:00', '19:00')]),
+      MONDAY,
+    );
+
+    expect(lines(plan)).toEqual(['2026-12-08 16:00 60 a-t1']);
+    expect(plan.unplaced).toEqual([]);
   });
 });

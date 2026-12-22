@@ -35,6 +35,7 @@ import {
 } from '../core/models';
 import { blocksOverlap, describeBlock, WEEKDAYS } from '../availability/availability-rules';
 import { LIMITS } from '../core/limits';
+import { totalWeight } from '../grades/grades';
 import { ParseResult } from '../core/parse-result';
 
 type JsonObject = Record<string, unknown>;
@@ -322,7 +323,10 @@ function parseTopic(value: unknown, path: string, errors: string[]): Topic | nul
     ),
     status: readOneOf(obj, 'status', path, errors, WORK_STATUSES),
   };
-  // Optional: only read it when the file has one.
+  // Optional fields: only read them when the file has them.
+  if (obj['learningSince'] !== undefined) {
+    topic.learningSince = readDate(obj, 'learningSince', path, errors);
+  }
   if (obj['assessment'] !== undefined) {
     const assessment = parseAssessment(obj['assessment'], at(path, 'assessment'), errors);
     if (assessment !== null) {
@@ -532,12 +536,12 @@ function checkUniqueIds(items: { id: string }[], path: string, errors: string[])
   }
 }
 
-/** A course's grade weights must add up to 100 %. An empty list means "not published yet". */
+/** A course's grade weights must add up to 100 %. An empty list means "none entered yet". */
 function checkWeights(components: GradeComponent[], path: string, errors: string[]): void {
   if (components.length === 0) {
     return;
   }
-  const total = components.reduce((sum, component) => sum + component.weight, 0);
+  const total = totalWeight(components);
   if (total !== 100) {
     errors.push(`${path}: weights add up to ${total}, expected 100`);
   }

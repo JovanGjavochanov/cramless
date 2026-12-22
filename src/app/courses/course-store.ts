@@ -4,6 +4,7 @@
 import { inject, Service, signal } from '@angular/core';
 import { Course, Topic } from '../core/models';
 import { StorageService } from '../core/storage';
+import { TODAY } from '../core/today';
 import { parseCourses } from '../data/parse-preset';
 
 const STORAGE_KEY = 'courses';
@@ -11,6 +12,7 @@ const STORAGE_KEY = 'courses';
 @Service()
 export class CourseStore {
   readonly #storage = inject(StorageService);
+  readonly #today = inject(TODAY);
 
   // Read once, when the store is first injected.
   readonly #saved = this.#storage.read(STORAGE_KEY, parseCourses);
@@ -46,6 +48,7 @@ export class CourseStore {
     );
   }
 
+  /** Removes a course with its topics and grades. Its projects are in ProjectStore. */
   remove(id: string): void {
     this.#commit(this.#courses().filter((course) => course.id !== id));
   }
@@ -63,8 +66,26 @@ export class CourseStore {
    */
   replaceTopic(courseId: string, topicId: string, topic: Omit<Topic, 'id'>): void {
     this.#updateTopics(courseId, (topics) =>
-      topics.map((old) => (old.id === topicId ? { ...topic, id: topicId } : old)),
+      topics.map((old) =>
+        old.id === topicId ? { ...topic, id: topicId, ...this.#learningSince(old, topic) } : old,
+      ),
     );
+  }
+
+  /** The `learningSince` field for a changed topic: set on the day it becomes "learning". */
+  #learningSince(old: Topic, changed: Omit<Topic, 'id'>): Pick<Topic, 'learningSince'> {
+    if (changed.status !== 'learning') {
+      return {};
+    }
+    if (old.status !== 'learning') {
+      return { learningSince: this.#today };
+    }
+    // It already was: keep the date, or keep it missing for a topic without one.
+    return old.learningSince === undefined ? {} : { learningSince: old.learningSince };
+  }
+
+  removeTopic(courseId: string, topicId: string): void {
+    this.#updateTopics(courseId, (topics) => topics.filter((topic) => topic.id !== topicId));
   }
 
   /** Replaces every course, e.g. when starting from a preset or importing a file. */

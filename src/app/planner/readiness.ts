@@ -4,18 +4,19 @@
 // The rules, in order (the first that applies wins):
 // 1. No topics, or no exam date → yellow: there's nothing to plan towards.
 // 2. Every topic confident → green.
-// 3. Some of the course's work doesn't fit before the exam → red. This comes
+// 3. The exam has passed → green: there's nothing left to plan.
+// 4. Some of the course's work doesn't fit before the exam → red. This comes
 //    before missed sessions because it's the one that costs marks.
-// 4. A session in the last 7 days was missed or never marked → yellow.
+// 5. A session in the last 7 days was missed or never marked → yellow.
 //    Today's sessions count only once marked missed, since the day isn't over.
 //    The planner re-plans missed work, but missing sessions is the early sign
 //    of falling behind. After a week it's forgotten, so one bad day
 //    doesn't paint the course yellow for the whole semester.
-// 5. The self-assessment (Dec 17): the course is rated hard and little known
+// 6. The self-assessment (Dec 17): the course is rated hard and little known
 //    (difficulty at least 3 above knowledge) and the exam is within 14 days
 //    → yellow. The plan may fit on paper, but the estimate is least reliable
 //    exactly there.
-// 6. Otherwise → green.
+// 7. Otherwise → green.
 //
 // "Progress" isn't a separate input: it's the done sessions in the plan, plus
 // topics marked confident. Pure TypeScript, no Angular.
@@ -33,9 +34,9 @@ export interface Readiness {
   totalHours: number;
 }
 
-/** How far back a missed or unmarked session still counts (rule 4). */
+/** How far back a missed or unmarked session still counts (rule 5). */
 const RECENT_DAYS = 7;
-/** How close the exam must be for a weak self-assessment to matter (rule 5). */
+/** How close the exam must be for a weak self-assessment to matter (rule 6). */
 const WEAK_WINDOW_DAYS = 14;
 
 export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness {
@@ -63,6 +64,14 @@ export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness
   }
   if (confidentMinutes === totalMinutes) {
     return { level: 'green', reason: 'Every topic is marked confident.', ...hours };
+  }
+
+  if (course.exam.date < today) {
+    return {
+      level: 'green',
+      reason: "The exam is over, so there's nothing left to plan.",
+      ...hours,
+    };
   }
 
   const notFitting = plan.unplaced
@@ -96,9 +105,10 @@ export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness
   const { knowledge, difficulty } = course.assessment;
   const daysLeft = daysBetween(today, course.exam.date);
   if (difficulty - knowledge >= 3 && daysLeft <= WEAK_WINDOW_DAYS) {
+    const when = daysLeft === 0 ? 'today' : `in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`;
     return {
       level: 'yellow',
-      reason: `You rated it hard (${difficulty}/5) and know it ${knowledge}/5, with the exam in ${daysLeft} days.`,
+      reason: `You rated it hard (${difficulty}/5) and know it ${knowledge}/5, with the exam ${when}.`,
       ...hours,
     };
   }

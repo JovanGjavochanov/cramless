@@ -182,12 +182,17 @@ describe('readiness', () => {
   });
 
   it('is yellow when the course is rated hard and little known and the exam is close', () => {
-    const weak = { ...course([{ hours: 2 }]), assessment: { knowledge: 1, difficulty: 5 } } as const;
+    const weak = {
+      ...course([{ hours: 2 }]),
+      assessment: { knowledge: 1, difficulty: 5 },
+    } as const;
 
     const result = readiness(weak, plan([]), TODAY);
 
     expect(result.level).toBe('yellow');
-    expect(result.reason).toBe('You rated it hard (5/5) and know it 1/5, with the exam in 11 days.');
+    expect(result.reason).toBe(
+      'You rated it hard (5/5) and know it 1/5, with the exam in 11 days.',
+    );
   });
 
   it('ignores a weak rating while the exam is more than 14 days away', () => {
@@ -200,8 +205,36 @@ describe('readiness', () => {
   });
 
   it('ignores a rating that is only a little weak', () => {
-    const fair = { ...course([{ hours: 2 }]), assessment: { knowledge: 2, difficulty: 4 } } as const;
+    const fair = {
+      ...course([{ hours: 2 }]),
+      assessment: { knowledge: 2, difficulty: 4 },
+    } as const;
 
     expect(readiness(fair, plan([]), TODAY).level).toBe('green');
+  });
+});
+
+describe('readiness around the exam day', () => {
+  const hard = { knowledge: 1, difficulty: 5 } as const;
+
+  it('is green once the exam is over, even with work or missed sessions left', () => {
+    const result = readiness(
+      { ...course([{ hours: 4 }], '2026-12-09'), assessment: hard },
+      plan([session('2026-12-08', 'missed')]),
+      TODAY,
+    );
+
+    expect(result).toMatchObject({
+      level: 'green',
+      reason: "The exam is over, so there's nothing left to plan.",
+    });
+  });
+
+  it('says "today" and "in 1 day" for a hard course', () => {
+    const reason = (exam: IsoDate) =>
+      readiness({ ...course([{ hours: 4 }], exam), assessment: hard }, plan([]), TODAY).reason;
+
+    expect(reason(TODAY)).toContain('with the exam today.');
+    expect(reason('2026-12-11')).toContain('with the exam in 1 day.');
   });
 });

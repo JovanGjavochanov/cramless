@@ -34,8 +34,8 @@ export class BackupService {
       timetable: [], // the timetable isn't kept anywhere yet
       calendar: availability.calendar,
       availability,
-      // Only marked plans are saved; a fresh plan is rebuilt from the rest anyway.
-      sessions: this.#plan.plan().sessions.some((s) => s.status !== 'planned')
+      // Only a plan the user marked or pinned something in; a fresh one is rebuilt anyway.
+      sessions: this.#plan.plan().sessions.some((s) => s.status !== 'planned' || s.pinned)
         ? this.#plan.plan().sessions
         : [],
     };

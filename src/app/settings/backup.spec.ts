@@ -62,6 +62,16 @@ describe('BackupService', () => {
     expect(backup.sessions?.[0].status).toBe('missed');
   });
 
+  it('includes a plan that only has a pinned session', () => {
+    seed();
+    const plan = TestBed.inject(PlanStore);
+    plan.togglePin(plan.plan().sessions[0].id);
+
+    const backup = TestBed.inject(BackupService).current();
+
+    expect(backup.sessions?.filter((s) => s.pinned)).toHaveLength(1);
+  });
+
   it('restores a backup into a fresh browser exactly, marks included', () => {
     seed();
     const plan = TestBed.inject(PlanStore);

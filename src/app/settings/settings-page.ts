@@ -218,6 +218,10 @@ export class SettingsPage {
   protected deleteAll(): void {
     this.#backup.deleteAll();
     this.confirmingDelete.set(false);
+    // An open restore question or error is about data that's gone now.
+    this.chosen.set(null);
+    this.restoreFailed.set(false);
+    this.importErrors.set([]);
     this.status.set('All your data was deleted.');
     this.#focusAfterRender(() => this.deleteButton());
   }

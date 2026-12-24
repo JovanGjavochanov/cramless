@@ -180,4 +180,37 @@ describe('SettingsPage', () => {
     expect(status()).toBe('All your data was deleted.');
     expect(document.activeElement?.textContent?.trim()).toBe('Delete all data');
   });
+
+  describe('clears what a restore left on the page when everything is deleted', () => {
+    async function deleteEverything(): Promise<void> {
+      button('Delete all data').click();
+      await harness.fixture.whenStable();
+      button('Yes, delete everything').click();
+      await harness.fixture.whenStable();
+    }
+
+    it('an open question', async () => {
+      await choose('uacs.json', JSON.stringify(presetFile));
+      await deleteEverything();
+      expect(page().querySelector('#restore-question')).toBeNull();
+    });
+
+    it('the errors of a broken file', async () => {
+      await choose('notes.json', '{ "version": 1 }');
+      expect(page().querySelector('[role="alert"]')).not.toBeNull();
+      await deleteEverything();
+      expect(page().querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it("the message that it couldn't be saved", async () => {
+      const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+      await restore('uacs.json', JSON.stringify(presetFile));
+      expect(page().querySelector('[role="alert"]')).not.toBeNull();
+      full.mockRestore();
+      await deleteEverything();
+      expect(page().querySelector('[role="alert"]')).toBeNull();
+    });
+  });
 });

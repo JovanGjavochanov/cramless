@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 
-export type GameName = 'wordle' | 'connections' | 'nerdle' | 'worldle' | 'bandle' | 'chess';
+export type GameName =
+  'wordle' | 'connections' | 'krillion' | 'nerdle' | 'worldle' | 'bandle' | 'chess';
 
 /**
  * A small drawing of what each game looks like: our own, not the sites' logos.
@@ -42,6 +43,16 @@ export type GameName = 'wordle' | 'connections' | 'nerdle' | 'worldle' | 'bandle
               [style.animation-delay.ms]="$index * 90"
             />
           }
+        }
+        @case ('krillion') {
+          <rect width="48" height="48" rx="10" fill="#0b1a33" />
+          <path d="M0 14V10A10 10 0 0 1 10 0h28a10 10 0 0 1 10 10v4z" fill="#5b7083" />
+          <path d="M6 21h5M6 28h3M6 35h5M6 42h3" stroke="#4fd8f5" stroke-width="1.5" />
+          <g class="dive" fill="none" stroke="#ff5a8a" stroke-linecap="round">
+            <path d="M36 21c-9-3-16 1-16 7s6 9 11 7" stroke-width="5" />
+            <path d="M36 20l6-3M36 21l6 1M25 30l3-2M27 32l2-3" stroke-width="1.5" />
+            <circle cx="34" cy="20.5" r="1.2" fill="#0b1a33" stroke="none" />
+          </g>
         }
         @case ('nerdle') {
           <rect width="48" height="48" rx="10" fill="#dcd9e2" />
@@ -111,7 +122,8 @@ export type GameName = 'wordle' | 'connections' | 'nerdle' | 'worldle' | 'bandle
     .pop,
     .turn,
     .bounce,
-    .step {
+    .step,
+    .dive {
       transform-box: fill-box;
       transform-origin: center;
     }
@@ -139,6 +151,10 @@ export type GameName = 'wordle' | 'connections' | 'nerdle' | 'worldle' | 'bandle
       :host-context(li:focus-within) .step {
         animation: step 600ms ease-in-out;
       }
+      :host-context(li:hover) .dive,
+      :host-context(li:focus-within) .dive {
+        animation: dive 900ms ease-in-out;
+      }
     }
     @keyframes flip {
       50% {
@@ -161,6 +177,11 @@ export type GameName = 'wordle' | 'connections' | 'nerdle' | 'worldle' | 'bandle
       }
       70% {
         transform: scaleY(1.15);
+      }
+    }
+    @keyframes dive {
+      50% {
+        transform: translateY(8px);
       }
     }
     @keyframes step {

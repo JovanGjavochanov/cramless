@@ -33,6 +33,14 @@ const GAMES: readonly DailyGame[] = [
     picture: 'connections',
   },
   {
+    name: 'Krillion',
+    site: 'krillion.io',
+    kind: 'Words',
+    goal: 'Answer seven prompts, 25 seconds each. The rarer your answer, the deeper you dive.',
+    url: 'https://krillion.io',
+    picture: 'krillion',
+  },
+  {
     name: 'Nerdle',
     site: 'nerdlegame.com',
     kind: 'Numbers',
@@ -72,11 +80,11 @@ const GAMES: readonly DailyGame[] = [
   template: `
     <ul>
       @for (game of games; track game.url) {
-        <li>
+        <li class="link-card">
           <app-game-picture [name]="game.picture" />
           <div>
             <h3>
-              <a [href]="game.url" target="_blank" rel="noopener">
+              <a class="name-link" [href]="game.url" target="_blank" rel="noopener">
                 {{ game.name }}<span class="visually-hidden"> (opens in a new tab)</span>
               </a>
               <span class="badge">{{ game.kind }}</span>
@@ -98,16 +106,12 @@ const GAMES: readonly DailyGame[] = [
       list-style: none;
     }
     li {
-      position: relative; /* the link below stretches over this box */
       display: flex;
       gap: 0.75rem;
       padding: 0.75rem;
       background: var(--inset);
       border: 1px solid var(--border);
       border-radius: var(--radius-small);
-    }
-    li:hover {
-      border-color: var(--border-strong);
     }
     app-game-picture {
       flex: none;
@@ -119,12 +123,6 @@ const GAMES: readonly DailyGame[] = [
       gap: 0.25rem 0.5rem;
       margin: 0;
       font-size: 1rem;
-    }
-    /* Makes the whole box clickable, while the link's text stays short. */
-    a::after {
-      content: '';
-      position: absolute;
-      inset: 0;
     }
     p {
       margin: 0.25rem 0 0;

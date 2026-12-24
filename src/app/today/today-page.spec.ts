@@ -147,6 +147,31 @@ describe('TodayPage', () => {
     expect(atRisk).not.toContain('CSCI-3701');
   });
 
+  it('charts the hours per course, and updates them when a session is done', async () => {
+    TestBed.inject(CourseStore).replaceAll([
+      course('ds', 'CSCI-3401', '2026-12-21', 2),
+      course('ip', 'CSCI-3701', null, 1),
+    ]);
+    freeTuesdays();
+    await harness.navigateByUrl('/');
+    const chart = () =>
+      [...page().querySelectorAll('app-progress-chart .bars li')].map((li) => ({
+        text: li.querySelector('.numbers')?.textContent,
+        widths: [...li.querySelectorAll<HTMLElement>('.bar span')].map((s) => s.style.width),
+      }));
+
+    expect(chart()).toEqual([
+      { text: '2 hours planned', widths: ['100%'] },
+      { text: '1 hour without a place', widths: ['50%'] }, // the same scale for both
+    ]);
+
+    page().querySelector<HTMLButtonElement>('button[aria-label^="Done:"]')?.click();
+    await harness.fixture.whenStable();
+
+    expect(chart()[0]).toEqual({ text: '1 hour done, 1 hour planned', widths: ['50%', '50%'] });
+    expect(section('Hours per course')).toContain('50% done');
+  });
+
   it("lists only today's classes", async () => {
     TestBed.inject(CourseStore).replaceAll([course('ds', 'CSCI-3401', '2026-12-21')]);
     const time = { courseId: 'ds', kind: 'lecture', end: '18:00' } as const;

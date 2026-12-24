@@ -18,6 +18,7 @@ const PATHS = {
   target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
   pin: 'M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7',
   plus: 'M12 5v14M5 12h14',
+  chart: 'M4 4v16h16M8 8h9M8 12h6M8 16h11',
 } as const;
 
 export type IconName = keyof typeof PATHS;

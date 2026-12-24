@@ -5,6 +5,7 @@ import { AvailabilityStore } from '../availability/availability-store';
 import { SessionStatus } from '../core/models';
 import { CourseScores } from '../courses/components/course-scores';
 import { CourseStore } from '../courses/course-store';
+import { ProgressChart } from '../plan/components/progress-chart';
 import { SessionCard } from '../plan/components/session-card';
 import { PlanStore } from '../plan/plan-store';
 import { weekdayOf } from '../planner/dates';
@@ -16,12 +17,12 @@ import { countdownText, nextExam } from './next-exam';
 
 /**
  * The start page: what to study today, the next exam, today's classes,
- * the courses at risk, and every course's scores. Everything here comes from the stores, which read
- * localStorage synchronously, so there is no loading state to show.
+ * the courses at risk, the hours per course, and every course's scores. Everything here
+ * comes from the stores, which read localStorage synchronously, so there is no loading state to show.
  */
 @Component({
   selector: 'app-today-page',
-  imports: [ClassList, CourseScores, DatePipe, Icon, RouterLink, SessionCard],
+  imports: [ClassList, CourseScores, DatePipe, Icon, ProgressChart, RouterLink, SessionCard],
   template: `
     <div class="page-head">
       <h1>Today</h1>
@@ -61,36 +62,55 @@ import { countdownText, nextExam } from './next-exam';
       </div>
     } @else {
       <div class="columns">
-        <section class="card" aria-labelledby="sessions-heading">
-          <div class="card-head">
-            <h2 id="sessions-heading"><app-icon name="target" />Today's sessions</h2>
-            <a class="button secondary small" routerLink="/week">See the whole week</a>
-          </div>
-          @if (noFreeTime()) {
-            <p>You haven't said when you can study. Add your free time and the plan fills in.</p>
-            <a class="button" routerLink="/availability">Add your free time</a>
-          } @else if (sessions().length === 0) {
-            <p>Nothing is planned for today.</p>
-          } @else {
-            <p class="muted">{{ doneCount() }} of {{ sessions().length }} done.</p>
-            <!-- Decoration: the line above says the same in words. -->
-            <div class="bar" aria-hidden="true">
-              <span [style.width.%]="(doneCount() / sessions().length) * 100"></span>
+        <div class="side">
+          <section class="card" aria-labelledby="sessions-heading">
+            <div class="card-head">
+              <h2 id="sessions-heading"><app-icon name="target" />Today's sessions</h2>
+              <a class="button secondary small" routerLink="/week">See the whole week</a>
             </div>
-            <ul class="sessions">
-              @for (item of sessions(); track item.session.id) {
-                <li>
-                  <app-session-card
-                    [session]="item.session"
-                    [label]="item.label"
-                    [markable]="true"
-                    (marked)="mark(item.session.id, $event)"
-                  />
-                </li>
+            @if (noFreeTime()) {
+              <p>You haven't said when you can study. Add your free time and the plan fills in.</p>
+              <a class="button" routerLink="/availability">Add your free time</a>
+            } @else if (sessions().length === 0) {
+              <p>Nothing is planned for today.</p>
+            } @else {
+              <p class="muted">{{ doneCount() }} of {{ sessions().length }} done.</p>
+              <!-- Decoration: the line above says the same in words. -->
+              <div class="bar" aria-hidden="true">
+                <span [style.width.%]="(doneCount() / sessions().length) * 100"></span>
+              </div>
+              <ul class="sessions">
+                @for (item of sessions(); track item.session.id) {
+                  <li>
+                    <app-session-card
+                      [session]="item.session"
+                      [label]="item.label"
+                      [markable]="true"
+                      (marked)="mark(item.session.id, $event)"
+                    />
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section class="card" aria-labelledby="progress-heading">
+            <div class="card-head">
+              <h2 id="progress-heading"><app-icon name="chart" />Hours per course</h2>
+            </div>
+            @if (plan.progress().length === 0) {
+              <p class="muted">No work to show. Add topics to your courses first.</p>
+            } @else {
+              <app-progress-chart [rows]="plan.progress()" />
+              @if (hasUnplaced()) {
+                <p class="hint">
+                  Work has no place yet when its course has no exam date, or when there isn't enough
+                  free time before its exam or deadline.
+                </p>
               }
-            </ul>
-          }
-        </section>
+            }
+          </section>
+        </div>
 
         <div class="side">
           <section class="card" aria-labelledby="exam-heading">
@@ -245,6 +265,10 @@ export class TodayPage {
   );
   protected readonly doneCount = computed(
     () => this.sessions().filter(({ session }) => session.status === 'done').length,
+  );
+
+  protected readonly hasUnplaced = computed(() =>
+    this.plan.progress().some((row) => row.unplaced > 0),
   );
 
   /** The red courses, with the reason readiness gives, in the order of the course list. */

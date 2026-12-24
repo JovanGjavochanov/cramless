@@ -20,6 +20,7 @@ import { buildPlan, PlanInput } from '../planner/plan';
 import { timeAfter } from '../planner/dates';
 import { ProjectStore } from '../projects/project-store';
 import { CalendarEvent } from './calendar-file';
+import { courseProgress } from './course-progress';
 import { SessionLabel, sessionLabel } from './session-label';
 
 const STORAGE_KEY = 'plan';
@@ -264,6 +265,11 @@ export class PlanStore {
       outOfTimeHours: outOfTimeMinutes / 60,
     };
   });
+
+  /** Done, planned and unplaced work per course, for the chart. */
+  readonly progress = computed(() =>
+    courseProgress(this.#courses.courses(), this.#projects.projects(), this.plan(), this.today),
+  );
 
   /** A course's sessions (its topics, reviews and projects), in time order. */
   sessionsForCourse(courseId: string): StudySession[] {

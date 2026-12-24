@@ -641,3 +641,15 @@ I tried the music player on my phone. It worked, but Spotify only played preview
 **Not tested:** the new version on a real phone.
 
 652 tests and the build pass.
+
+## 2026-12-24 (night, after the music search): The music panel on my phone
+
+I tried the new player on my phone, and it works. But when you first open the panel, it matches the background too much, and that could confuse someone. On a computer you could tell it apart, until you played a song and it took up the whole right side.
+
+**The new look:** the panel had the same colour as the cards behind it. Now it has a header and an edge in the same red as the buttons, so it stands out but still fits the site. On a big screen it stops at a set height and scrolls inside.
+
+**Checking the YouTube key:** it isn't in any of the 43 files the live site loads, in the search's answers, or in the code on GitHub. Anyone can still use the search itself, though, so someone could use up the 100 searches for a day.
+
+**Not tested:** the new look on a real phone.
+
+652 tests and the build pass.

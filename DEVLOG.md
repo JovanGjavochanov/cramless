@@ -711,3 +711,7 @@ The target-GPA calculator only looked at unfinished courses, so it said 3 was ou
 ## 2026-12-24 (night, after the makeup exams): The calculator on my phone
 
 I tried the new GPA calculator on my phone, and it works. That was the one thing still not tested.
+
+## 2026-12-24 (night, after the calculator test): The calendar file
+
+I had missed one older test: opening the calendar file in a real calendar app. I tried it now, and it works.

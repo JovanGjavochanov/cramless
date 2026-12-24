@@ -31,7 +31,7 @@ Everything is saved in your browser (localStorage). There is no account and no s
 Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, the Angular CDK for drag and drop, Vitest for tests.
 
 - `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `timetable`, `availability`, `plan`, `today`, `grades`, `focus`, `articles`, `onboarding`, `settings`), each with its store, pages and components.
-- `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own.
+- `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own. [How the planner works](#the-hard-part-the-planner) is explained below.
 - `src/app/core/`: the domain types and the one storage service everything is saved through.
 - `src/app/data/`: runtime validation of anything read from storage or files, because TypeScript types don't exist at runtime.
 - State lives in services: a private signal, a read-only view, and methods that update it immutably.
@@ -39,6 +39,95 @@ Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode
 The tests cover the planner, the readiness model, the stores, the validators and the pages, and run [axe-core](https://github.com/dequelabs/axe-core) on every page against the WCAG 2.x A and AA rules.
 
 GitHub Actions runs the build and all the tests on every push ([checks.yml](.github/workflows/checks.yml)); the badge at the top shows the last result.
+
+## The hard part: the planner
+
+The planner answers one question: with these exams, this much work and this free time, what should I study on each day? It lives in [`src/app/planner/`](src/app/planner/), in plain TypeScript with no Angular.
+
+### Why it's hard
+
+Putting work into free time is easy when there's one course. The difficulty is that a good plan has to do several things that pull against each other:
+
+- Everything must be done before its own exam, but not weeks before it, or it's forgotten by then.
+- Five exams in one week share the same evenings, and each course has its own limit on hours a day.
+- A course that's hard and little known needs a head start, without pushing out the exams that come first.
+- Real weeks don't follow the plan. After a missed session the plan has to change, but a plan that reshuffles itself every time is one nobody trusts.
+- When the work doesn't fit, the student has to be told, and told how much.
+
+### What goes in and what comes out
+
+`buildPlan(input, today, existing)` in [plan.ts](src/app/planner/plan.ts) takes the courses, projects and availability, today's date, and the plan so far. It returns the study sessions, and a list of the work that isn't planned with the reason: the course has no exam date, or there wasn't enough time.
+
+It never reads the clock or changes its input, so the same input always gives the same plan. That's what makes it possible to test.
+
+### How a plan is made
+
+1. **Work becomes tasks.** Every topic that isn't marked "confident", and every project, gets a deadline and an amount of work. The work has to be done by the day before, so nothing is planned on the exam day itself. A topic marked "learning" needs only half of the hours it had left.
+2. **Tasks are put in order.** The earliest deadline goes first. Work rated hard and little known is moved forward by *difficulty − knowledge* days, from 0 to 4. That only changes the order; the real deadline still applies.
+3. **Study days are found** ([free-time.ts](src/app/planner/free-time.ts)). These are the days with free time, without busy days and public holidays.
+4. **Existing sessions are kept**, and their work is taken off the tasks (see re-planning below).
+5. **Reviews go in.** Each of the last 2 study days before an exam gets a review of up to an hour, at the first free time that day. They go in before new material, or there would be no room left for them.
+6. **The rest is filled in, day by day.** Every free gap is filled from its start with the first task in the order that's still allowed that day. Sessions are 30 or 60 minutes.
+7. **What's left over is reported**, never hidden.
+
+A task is allowed on a day only within three limits: the course's hours a day, the optional limit for all courses together, and the **pace**. The pace is the work a course has left, divided by the study days left before its deadline, rounded up to half an hour. It's worked out again for every day, and it's what spreads the work out up to the exam.
+
+The pace is a wish and the other two are rules. If work is still left after the first run, a second run places it without the pace. Otherwise the app would say that work doesn't fit while whole evenings are still free.
+
+### An example
+
+Databases has 5 hours of work (SQL 3, Normal forms 2) and an exam on Friday. Algebra has 4 hours and an exam on the next Tuesday. Both allow 2 hours a day, and every weekday is free from 17:00 to 20:00. To keep it short, there's one review day instead of two. This is what the planner gives:
+
+| Day | Plan |
+| --- | --- |
+| Mon | SQL 1.5 h, Algebra 1 h |
+| Tue | SQL 1.5 h, Algebra 1 h |
+| Wed | Normal forms 1 h, Algebra 0.5 h |
+| Thu | **Databases review** 1 h, Normal forms 1 h, Algebra 0.5 h |
+| Fri | Databases exam, then Algebra 0.5 h |
+| Mon | **Algebra review** 1 h, Algebra 0.5 h |
+
+On Monday, Databases has 5 hours left and 4 study days. That's 1 hour 15 minutes a day, rounded up to 1.5 hours.
+
+Now Monday is marked done, and the first hour of SQL on Tuesday is marked missed. The planner puts that hour into two free gaps, Tuesday 19:30 and Wednesday 18:30. No other session moves.
+
+### Re-planning without moving everything
+
+The plan is worked out again after every change, but it starts from the sessions that are already there:
+
+- **Done, missed, pinned and past sessions never move.** Done work is taken off its topic. Missed work isn't, so it's still to do and gets planned again. The same goes for a past session that was never marked.
+- **A planned session stays while it's still possible:** before its deadline, in free time, within the limits, and with work left for it to cover. If an exam moves or a day becomes busy, only the sessions that no longer work are replaced.
+- **Only the left-over work is planned**, in the gaps around the sessions that stay.
+
+Dragging a session to a full day is the hardest case ([move.ts](src/app/planner/move.ts)). The sessions there make room, the last ones of the day first and as few as possible. It tries with all of them staying, then with one fewer each time. Marked sessions, pinned sessions and reviews never make room. The work that was pushed out is then planned again like any other left-over work.
+
+### How it got here
+
+The first version sorted by deadline and filled the days. I ran it on my real courses and wrote down what it got wrong before changing anything. Every fix came with tests.
+
+| What went wrong | What changed |
+| --- | --- |
+| Everything was finished weeks early, with nothing in the days before the exams | The pace |
+| Saturdays had 9 hours of studying in a row | A limit for all courses together |
+| Full study days on Christmas and New Year | Public holidays are skipped |
+| How well I knew a course made no difference | The order uses the ratings, "learning" halves the work, and reviews were added |
+| The plan ignored a moved exam once something had been marked | Planned sessions are kept only while they're possible |
+| Work was reported as not fitting with whole evenings free | The second run, without the pace |
+
+The full story is in the DEVLOG, in the entries from 2026-12-06, 12-15, 12-17 and 12-22 (later).
+
+### How it's tested
+
+- [plan.spec.ts](src/app/planner/plan.spec.ts) has small cases for every rule, where the right answer can be worked out by hand.
+- [real-week.spec.ts](src/app/planner/real-week.spec.ts) runs it on my five real courses. It checks what must be true of any plan: no session after its exam, outside free time or on top of another, no course over its hours a day, and every minute of work either planned or reported.
+- One test makes 300 random weeks, plans each one, and plans it again from its own result. Nothing may change the second time. The weeks come from a fixed seed, so a failure can be repeated.
+- [move.spec.ts](src/app/planner/move.spec.ts) and [readiness.spec.ts](src/app/planner/readiness.spec.ts) test moving sessions and the on track / needs attention / at risk rules.
+
+### What it doesn't do
+
+- **It isn't guaranteed to find the best plan.** It decides day by day and never goes back. In a very full week, starting a hard course early can push out easier work that would have fit. In return it's fast, and every session can be explained by a rule. The work that's pushed out is always reported.
+- **It doesn't know what time it is.** In the evening it may still plan a session for that morning. It only knows the date.
+- **The hours are the student's own estimates.** If those are wrong, so is the plan.
 
 ## Running locally
 

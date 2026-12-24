@@ -8,9 +8,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { readBackupFile, toBackupFile } from '../data/backup-file';
+import { Backup } from '../core/models';
 import { Theme, ThemeStore } from '../core/theme-store';
 import { downloadFile } from '../shared/download-file';
 import { BackupService } from './backup';
+
+interface ChosenFile {
+  name: string;
+  backup: Backup;
+}
 
 /**
  * Backup download and import, and deleting everything. Everything lives in
@@ -61,7 +67,7 @@ import { BackupService } from './backup';
         type="file"
         accept=".json,application/json"
         [attr.aria-describedby]="importErrors().length > 0 ? 'import-errors' : null"
-        (change)="import($event)"
+        (change)="readFile($event)"
       />
       @if (importErrors().length > 0) {
         <div id="import-errors" class="alert" role="alert">
@@ -71,6 +77,24 @@ import { BackupService } from './backup';
               <li>{{ problem }}</li>
             }
           </ul>
+        </div>
+      }
+      @if (chosen(); as file) {
+        <p id="restore-question">
+          <strong>Replace your current data with {{ file.name }}?</strong> This can't be undone.
+        </p>
+        <div class="actions" role="group" aria-labelledby="restore-question">
+          <button #restoreButton type="button" (click)="restore(file)">Yes, replace my data</button>
+          <button type="button" class="secondary" (click)="cancelRestore()">Cancel</button>
+        </div>
+      }
+      @if (restoreFailed()) {
+        <div class="alert" role="alert">
+          <p>
+            <strong>The backup was opened, but it couldn't be saved.</strong> The browser's storage
+            may be full or blocked. It's shown here, but some of it will be lost when you close the
+            tab, so keep the backup file.
+          </p>
         </div>
       }
     </section>
@@ -124,9 +148,13 @@ export class SettingsPage {
   /** What the last action did, read out by the status region. */
   protected readonly status = signal('');
   protected readonly importErrors = signal<string[]>([]);
+  /** A checked backup file, waiting for the user's yes. */
+  protected readonly chosen = signal<ChosenFile | null>(null);
+  protected readonly restoreFailed = signal(false);
   protected readonly confirmingDelete = signal(false);
 
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly restoreButton = viewChild<ElementRef<HTMLButtonElement>>('restoreButton');
   private readonly confirmButton = viewChild<ElementRef<HTMLButtonElement>>('confirmButton');
   private readonly deleteButton = viewChild<ElementRef<HTMLButtonElement>>('deleteButton');
 
@@ -137,7 +165,8 @@ export class SettingsPage {
     this.status.set(`Downloaded ${name}.`);
   }
 
-  protected async import(event: Event): Promise<void> {
+  /** Checks the chosen file and asks. Nothing is replaced until restore(). */
+  protected async readFile(event: Event): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (file === undefined) {
       return; // the picker was closed without choosing
@@ -145,17 +174,33 @@ export class SettingsPage {
     const result = readBackupFile(await file.text());
     // Cleared, so choosing the same file again (after fixing it) fires `change` again.
     this.fileInput().nativeElement.value = '';
-    if (!result.ok) {
-      this.importErrors.set(result.errors);
-      this.status.set('');
-      return;
+    // Whatever the last file left on the page is about that file, not this one.
+    this.status.set('');
+    this.restoreFailed.set(false);
+    this.importErrors.set(result.ok ? [] : result.errors);
+    this.chosen.set(result.ok ? { name: file.name, backup: result.value } : null);
+    if (result.ok) {
+      this.#focusAfterRender(() => this.restoreButton());
     }
-    this.#backup.restore(result.value);
-    this.importErrors.set([]);
-    const { courses, projects } = result.value;
-    this.status.set(
-      `Restored ${count(courses.length, 'course')} and ${count(projects.length, 'project')} from ${file.name}.`,
-    );
+  }
+
+  protected restore({ name, backup }: ChosenFile): void {
+    const saved = this.#backup.restore(backup);
+    this.chosen.set(null);
+    this.restoreFailed.set(!saved);
+    if (saved) {
+      const { courses, projects } = backup;
+      this.status.set(
+        `Restored ${count(courses.length, 'course')} and ${count(projects.length, 'project')} from ${name}.`,
+      );
+    }
+    this.#focusAfterRender(() => this.fileInput());
+  }
+
+  protected cancelRestore(): void {
+    this.chosen.set(null);
+    this.status.set('Nothing was changed.');
+    this.#focusAfterRender(() => this.fileInput());
   }
 
   protected askDelete(): void {
@@ -176,9 +221,9 @@ export class SettingsPage {
     this.#focusAfterRender(() => this.deleteButton());
   }
 
-  /** Focuses a button once the template has re-rendered and the button exists. */
-  #focusAfterRender(button: () => ElementRef<HTMLButtonElement> | undefined): void {
-    afterNextRender(() => button()?.nativeElement.focus(), { injector: this.#injector });
+  /** Focuses an element once the template has re-rendered and the element exists. */
+  #focusAfterRender(element: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender(() => element()?.nativeElement.focus(), { injector: this.#injector });
   }
 }
 

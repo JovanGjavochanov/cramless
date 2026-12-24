@@ -52,8 +52,9 @@ export class BackupService {
   /**
    * Replaces all data with the backup's. A preset file has no free time or
    * plan, so those keep the user's own times and start a fresh plan.
+   * Returns false when the browser couldn't save all of it, so the page can say so.
    */
-  restore(backup: Backup): void {
+  restore(backup: Backup): boolean {
     this.#courses.replaceAll(backup.courses);
     this.#projects.replaceAll(backup.projects);
     this.#timetable.replaceAll(backup.timetable);
@@ -63,6 +64,8 @@ export class BackupService {
       this.#availability.replaceAll(backup.availability);
     }
     this.#plan.replaceSessions(backup.sessions ?? []);
+    const stores = [this.#courses, this.#projects, this.#timetable, this.#availability, this.#plan];
+    return !stores.some((store) => store.saveFailed());
   }
 
   /** Deletes everything, back to the first run. */

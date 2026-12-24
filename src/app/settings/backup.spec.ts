@@ -87,7 +87,7 @@ describe('BackupService', () => {
     localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [{ provide: TODAY, useValue: '2026-12-14' }] });
-    TestBed.inject(BackupService).restore(backup);
+    expect(TestBed.inject(BackupService).restore(backup)).toBe(true);
 
     expect(TestBed.inject(BackupService).current()).toEqual(backup);
     expect(TestBed.inject(PlanStore).plan().sessions[0].status).toBe('done');
@@ -104,6 +104,23 @@ describe('BackupService', () => {
         .courses()
         .every((c) => c.exam === null),
     ).toBe(true);
+  });
+
+  it('reports it when only one part of a backup could not be saved', () => {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (key.endsWith('timetable')) {
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      setItem.call(this, key, value);
+    });
+    onTestFinished(() => void vi.restoreAllMocks());
+
+    expect(TestBed.inject(BackupService).restore(preset())).toBe(false);
   });
 
   it('deletes everything, so the next visit is a first run', () => {

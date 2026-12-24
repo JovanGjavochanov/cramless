@@ -52,7 +52,16 @@ describe('SettingsPage', () => {
       configurable: true,
     });
     input.dispatchEvent(new Event('change'));
-    await vi.waitFor(() => expect(status() + page().textContent).toMatch(/Restored|can't be/));
+    await vi.waitFor(() =>
+      expect(page().textContent).toMatch(/Replace your current data|can't be restored/),
+    );
+    await harness.fixture.whenStable();
+  }
+
+  /** Chooses a good file and says yes. */
+  async function restore(name: string, text: string): Promise<void> {
+    await choose(name, text);
+    button('Yes, replace my data').click();
     await harness.fixture.whenStable();
   }
 
@@ -85,11 +94,53 @@ describe('SettingsPage', () => {
   });
 
   it('restores a backup file and says what came back', async () => {
-    await choose('uacs.json', JSON.stringify(presetFile));
+    await restore('uacs.json', JSON.stringify(presetFile));
 
     expect(TestBed.inject(CourseStore).courses()).toHaveLength(5);
     expect(status()).toMatch(/^Restored 5 courses and \d+ projects? from uacs\.json\.$/);
     expect(page().querySelector('[role="alert"]')).toBeNull();
+    expect(document.activeElement?.id).toBe('backup-file');
+  });
+
+  it('asks before replacing anything, and cancel keeps the current data', async () => {
+    await restore('uacs.json', JSON.stringify(presetFile));
+
+    await choose(
+      'empty.json',
+      JSON.stringify({ ...presetFile, courses: [], projects: [], timetable: [] }),
+    );
+    expect(page().textContent).toContain('Replace your current data with empty.json?');
+    expect(document.activeElement?.textContent?.trim()).toBe('Yes, replace my data');
+    expect(TestBed.inject(CourseStore).courses()).toHaveLength(5);
+
+    button('Cancel').click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(CourseStore).courses()).toHaveLength(5);
+    expect(status()).toBe('Nothing was changed.');
+    expect(page().textContent).not.toContain('Replace your current data');
+    expect(document.activeElement?.id).toBe('backup-file');
+  });
+
+  it("says so when the restored data couldn't be saved", async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    await restore('uacs.json', JSON.stringify(presetFile));
+
+    expect(page().querySelector('[role="alert"]')?.textContent).toContain("couldn't be saved");
+    expect(status()).toBe('');
+  });
+
+  it('takes back the question when the next file is broken', async () => {
+    await choose('uacs.json', JSON.stringify(presetFile));
+    await choose('notes.json', '{ "version": 1 }');
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(page().textContent).not.toContain('Replace your current data');
+    });
+
+    expect(page().querySelector('#import-errors')).not.toBeNull();
   });
 
   it('refuses a broken file, lists why, and changes nothing', async () => {
@@ -105,7 +156,7 @@ describe('SettingsPage', () => {
   });
 
   it('asks before deleting, and cancel keeps everything', async () => {
-    await choose('uacs.json', JSON.stringify(presetFile));
+    await restore('uacs.json', JSON.stringify(presetFile));
 
     button('Delete all data').click();
     await harness.fixture.whenStable();
@@ -118,7 +169,7 @@ describe('SettingsPage', () => {
   });
 
   it('deletes everything once confirmed, and says so', async () => {
-    await choose('uacs.json', JSON.stringify(presetFile));
+    await restore('uacs.json', JSON.stringify(presetFile));
 
     button('Delete all data').click();
     await harness.fixture.whenStable();

@@ -553,3 +553,16 @@ My first own change after the freeze (nothing on the 21st). The Minesweeper from
 - Clearer wording across the pages.
 
 591 tests and the build pass. Not checked: dragging on a real phone.
+
+## 2026-12-24 (later): Automatic checks, and a topic search
+
+**Automatic checks.** GitHub now runs the build and all the tests on every push, on a clean machine, and the README shows the result. The first run passed. It doesn't stop a bad version from going live, because Vercel deploys by itself; it only tells me.
+
+**Topic search.** Every topic has a Read button that finds Wikipedia articles about it and searches as you type. It's the first live data in Cramless.
+- It waits until the typing pauses for 0.4 seconds, so a word is one request and not one per letter.
+- If the text changes before the answer comes, the old request is cancelled. Otherwise a slow old answer could replace the new one.
+- Wikipedia reports its own errors with status 200, so the check of the answer has to look for them too.
+
+**What went wrong:** searching "Docker" gave a page that only lists what the word can mean. Those pages are left out now. A topic called "Lesson 1" still finds nothing useful, because the search is only as good as the title.
+
+606 tests and the build pass.

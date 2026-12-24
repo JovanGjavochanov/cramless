@@ -87,6 +87,18 @@ describe('courseProgress', () => {
     expect(lines(plan)).toEqual(['a 0 60 0']);
   });
 
+  it('counts a confident topic or project as done, without adding its done sessions again', () => {
+    const known: Course = {
+      ...course('a'),
+      topics: [{ id: 't', title: 'Topic', estimatedHours: 3, status: 'confident' }],
+    };
+    const plan: Plan = { sessions: [session(topicOf('a'), '2026-12-07', 'done')], unplaced: [] };
+    const finished: Project = { ...project, status: 'confident' };
+
+    expect(courseProgress([known], [], plan, TODAY)[0]).toMatchObject({ done: 180, total: 180 });
+    expect(courseProgress([known], [finished], plan, TODAY)[0].done).toBe(300);
+  });
+
   it('leaves out a course without any work', () => {
     expect(lines({ sessions: [], unplaced: [] })).toEqual([]);
   });

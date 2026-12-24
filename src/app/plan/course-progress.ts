@@ -8,7 +8,7 @@ export interface CourseProgress {
   id: string;
   code: string;
   name: string;
-  /** Minutes of sessions marked done. */
+  /** Minutes of sessions marked done, and of topics and projects marked confident. */
   done: number;
   /** Minutes still planned, from today on. */
   planned: number;
@@ -21,6 +21,9 @@ export interface CourseProgress {
  * One row per course that has any work, in the order of the course list. Missed
  * sessions, and past ones never marked, don't count: the planner has already planned
  * their work again, so it would be counted twice.
+ *
+ * A confident topic or project counts as done with all its hours, like on the course
+ * cards (planner/readiness.ts). Its done sessions are part of those hours.
  */
 export function courseProgress(
   courses: readonly Course[],
@@ -36,7 +39,17 @@ export function courseProgress(
   return courses
     .map((course) => {
       const sessions = plan.sessions.filter((s) => belongsTo(s.target, course));
-      const done = sumMinutes(sessions.filter((s) => s.status === 'done'));
+      const confidentTopics = course.topics.filter((t) => t.status === 'confident');
+      const confidentProjects = projects.filter(
+        (p) => p.courseId === course.id && p.status === 'confident',
+      );
+      const isConfident = (target: SessionTarget) =>
+        (target.kind === 'topic' && confidentTopics.some((t) => t.id === target.topicId)) ||
+        (target.kind === 'project' && confidentProjects.some((p) => p.id === target.projectId));
+      const done =
+        [...confidentTopics, ...confidentProjects].reduce((sum, w) => sum + w.estimatedHours, 0) *
+          60 +
+        sumMinutes(sessions.filter((s) => s.status === 'done' && !isConfident(s.target)));
       const planned = sumMinutes(sessions.filter((s) => s.status === 'planned' && s.date >= today));
       const unplaced = sumMinutes(plan.unplaced.filter((work) => belongsTo(work.target, course)));
       const { id, code, name } = course;

@@ -1,0 +1,39 @@
+# Runs the production build and all the tests on GitHub for every push and pull request.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+# The jobs only read the code, so that's all they're allowed to do.
+permissions:
+  contents: read
+
+# Two jobs, so they run at the same time and it's clear which one failed.
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # npm ci installs exactly the versions in package-lock.json.
+      - run: npm ci
+      - run: npm run build
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --watch=false

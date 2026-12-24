@@ -1,5 +1,7 @@
 # Cramless
 
+[![Checks](https://github.com/JovanGjavochanov/cramless/actions/workflows/checks.yml/badge.svg)](https://github.com/JovanGjavochanov/cramless/actions/workflows/checks.yml)
+
 A study planner for the exam session. It turns your courses, deadlines and free time into a day-by-day study plan.
 Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the plan and [DEVLOG.md](DEVLOG.md) for how it's being built.
 
@@ -34,6 +36,8 @@ Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode
 - State lives in services: a private signal, a read-only view, and methods that update it immutably.
 
 The tests cover the planner, the readiness model, the stores, the validators and the pages, and run [axe-core](https://github.com/dequelabs/axe-core) on every page against the WCAG 2.x A and AA rules.
+
+GitHub Actions runs the build and all the tests on every push ([checks.yml](.github/workflows/checks.yml)); the badge at the top shows the last result.
 
 ## Running locally
 

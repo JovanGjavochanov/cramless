@@ -695,3 +695,15 @@ I had Claude review the whole project before the deadline, and picked four of it
 ## 2026-12-24 (night, after the review): The backup on my phone
 
 Restoring a backup was the one thing not tested on a real phone after the review. I tried it on mine, and the backup works.
+
+## 2026-12-24 (night, after the backup test): Makeup exams in the GPA calculator
+
+The target-GPA calculator only looked at unfinished courses, so it said 3 was out of reach. But old grades can change too: you can take a makeup exam without repeating the course, if the course is from the same season (fall or spring). Now it says which old courses to raise, and to which grade.
+
+**How it chooses:** your old grade shows how hard the course was for you. Each extra step up counts as more work than the one before, so it suggests a few medium raises before one big one. Midterm scores count too, so it never asks for a grade that's no longer possible.
+
+**Also fixed:** courses with a final grade were shown as "Needs attention". Now they're shown as finished.
+
+**Not tested:** the new calculator on a real phone.
+
+723 tests and the build pass.

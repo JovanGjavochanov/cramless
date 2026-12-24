@@ -106,7 +106,7 @@ import { MusicStore } from './music-store';
       padding: 0 1.125rem 1.125rem;
     }
     :host(.small) {
-      padding: 0.375rem;
+      padding: 0;
     }
     h2 {
       display: flex;

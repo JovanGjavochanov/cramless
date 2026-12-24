@@ -107,6 +107,92 @@ describe('MusicDock', () => {
     expect(document.activeElement).toBe(toggle());
   });
 
+  describe('the small player', () => {
+    const grip = () => el.querySelector<HTMLElement>('.move')!;
+    const place = () => {
+      const { style } = el.querySelector<HTMLElement>('#music-panel')!;
+      return [Number(style.getPropertyValue('--x')), Number(style.getPropertyValue('--y'))];
+    };
+    const width = () =>
+      el.querySelector<HTMLElement>('#music-panel')!.style.getPropertyValue('--video-width');
+
+    beforeEach(async () => {
+      // jsdom has no layout, so without this the screen would be 0 wide.
+      vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024);
+      onTestFinished(() => void vi.restoreAllMocks());
+      await open();
+      await press('Lofi');
+      await press('Close music');
+      grip().setPointerCapture = () => undefined; // jsdom doesn't have it
+    });
+
+    /** Sends a pointer event at a position and a moment (in milliseconds). */
+    function pointer(type: string, x: number, y: number, time: number): void {
+      const event = new MouseEvent(type, { clientX: x, clientY: y, detail: 1, bubbles: true });
+      Object.defineProperty(event, 'timeStamp', { value: time });
+      grip().dispatchEvent(event);
+      fixture.detectChanges();
+    }
+
+    it('stays where it was dragged, and the click after the drag does nothing', () => {
+      pointer('pointerdown', 900, 700, 0);
+      pointer('pointermove', 600, 400, 1000);
+      pointer('pointerup', 600, 400, 1500);
+      pointer('click', 600, 400, 1500);
+
+      const [x, y] = place();
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(1);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(1);
+    });
+
+    it('goes on to the corner after a flick', () => {
+      pointer('pointerdown', 900, 700, 0);
+      pointer('pointermove', 860, 660, 30);
+      pointer('pointerup', 820, 620, 60);
+      expect(place()).toEqual([0, 0]);
+    });
+
+    it('follows nothing after the pointer was cancelled', () => {
+      pointer('pointerdown', 900, 700, 0);
+      pointer('pointercancel', 900, 700, 10);
+      pointer('pointermove', 100, 100, 20);
+      expect(place()).toEqual([1, 1]);
+    });
+
+    it('moves without dragging: a click for the next corner, or the arrow keys', () => {
+      grip().click();
+      fixture.detectChanges();
+      expect(place()).toEqual([0, 1]);
+
+      grip().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      fixture.detectChanges();
+      expect(place()[0]).toBeGreaterThan(0);
+    });
+
+    it('gets bigger and smaller, and stops at the smallest YouTube allows', async () => {
+      expect(width()).toBe('200px');
+      await press('Bigger player');
+      expect(width()).toBe('280px');
+      await press('Smaller player');
+      await press('Smaller player');
+      expect(width()).toBe('200px');
+    });
+
+    it('is the same player after moving and resizing, and keeps its place', async () => {
+      const before = player();
+      grip().click();
+      await press('Bigger player');
+      await press('Music');
+      await press('Close music');
+
+      expect(player()).toBe(before);
+      expect(place()).toEqual([0, 1]);
+      expect(width()).toBe('280px');
+    });
+  });
+
   it('makes a new frame for other music, so Back still goes to the last page', async () => {
     await open();
     await press('Lofi');

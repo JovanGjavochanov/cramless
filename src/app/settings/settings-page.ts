@@ -49,7 +49,8 @@ interface ChosenFile {
       <h2 id="export-heading">Back up your data</h2>
       <p>
         Your data is stored only in this browser. Download a backup to keep it safe or move it to
-        another device.
+        another device. It has everything except your Minesweeper records and options, and the light
+        or dark choice.
       </p>
       <button type="button" (click)="download()">Download a backup</button>
     </section>
@@ -58,7 +59,7 @@ interface ChosenFile {
       <h2 id="import-heading">Restore from a backup</h2>
       <p>
         <strong>This replaces all your current data</strong> with the file's: courses, projects,
-        timetable, free time and plan.
+        timetable, free time, plan, saved music and timer times.
       </p>
       <label for="backup-file">Backup file (.json)</label>
       <input

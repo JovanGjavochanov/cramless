@@ -1,13 +1,15 @@
 // Export and import of the user's data as a JSON file. The guidelines require
 // it when data lives in localStorage: one browser on one device is easily lost.
 //
-// A backup is a preset plus two optional fields (the free time and the plan),
-// so there's one documented file format, and a preset file can be imported as
-// a backup too. Every part is checked by the validator that already checks it
+// A backup is a preset plus optional fields (the free time, the plan, the saved
+// music and the timer), so there's one documented file format, and a preset file
+// can be imported as a backup too. Every part is checked by the validator that already checks it
 // in storage. These functions are the part that can be tested on its own; the
 // settings page adds the download and the file picker.
 import { Backup } from '../core/models';
 import { ParseResult } from '../core/parse-result';
+import { parseLength } from '../focus/timer-length';
+import { parseSavedMusic } from '../music/music';
 import { parseAvailability, parsePreset, parseSessions } from './parse-preset';
 
 /** The text of a backup file. Indented, so a person can read and diff it. */
@@ -46,6 +48,23 @@ export function readBackupFile(text: string): ParseResult<Backup> {
       backup.sessions = sessions.value;
     } else {
       errors.push(...sessions.errors.map((e) => `sessions: ${e}`));
+    }
+  }
+  // The errors of these two already start with what they're about.
+  if (root['music'] !== undefined) {
+    const music = parseSavedMusic(root['music']);
+    if (music.ok) {
+      backup.music = music.value;
+    } else {
+      errors.push(...music.errors);
+    }
+  }
+  if (root['timer'] !== undefined) {
+    const timer = parseLength(root['timer']);
+    if (timer.ok) {
+      backup.timer = timer.value;
+    } else {
+      errors.push(...timer.errors);
     }
   }
   return errors.length === 0 ? { ok: true, value: backup } : { ok: false, errors };

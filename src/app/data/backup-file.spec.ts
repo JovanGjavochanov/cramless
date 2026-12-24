@@ -36,7 +36,7 @@ describe('backup files', () => {
   });
 });
 
-describe('backup files with free time and a plan', () => {
+describe('backup files with the optional parts', () => {
   function presetValue() {
     const preset = parsePreset(presetFile);
     if (!preset.ok) {
@@ -45,7 +45,7 @@ describe('backup files with free time and a plan', () => {
     return preset.value;
   }
 
-  it('reads back the availability and the sessions too', () => {
+  it('reads back every optional part', () => {
     const backup = {
       ...presetValue(),
       availability: {
@@ -64,6 +64,16 @@ describe('backup files with free time and a plan', () => {
           pinned: false,
         },
       ],
+      music: [{ kind: 'video' as const, id: 'n61ULEU7CO0', name: 'Lofi' }],
+      timer: {
+        length: 'custom' as const,
+        custom: {
+          focusMinutes: 40,
+          shortBreakMinutes: 8,
+          longBreakMinutes: 20,
+          roundsBeforeLongBreak: 4,
+        },
+      },
     };
 
     expect(readBackupFile(toBackupFile(backup))).toEqual({ ok: true, value: backup });
@@ -74,6 +84,8 @@ describe('backup files with free time and a plan', () => {
       ...presetValue(),
       availability: { blocks: 'none', busyDays: [], calendar: [] },
       sessions: [{ id: 's1' }],
+      music: [{ kind: 'video', id: '"><script>', name: 'Bad id' }],
+      timer: { length: 'forever' },
     });
 
     const result = readBackupFile(text);
@@ -82,6 +94,8 @@ describe('backup files with free time and a plan', () => {
     if (!result.ok) {
       expect(result.errors.some((e) => e.startsWith('availability: '))).toBe(true);
       expect(result.errors.some((e) => e.startsWith('sessions: '))).toBe(true);
+      expect(result.errors.some((e) => e.startsWith('music: '))).toBe(true);
+      expect(result.errors.some((e) => e.startsWith('timer length: '))).toBe(true);
     }
   });
 });

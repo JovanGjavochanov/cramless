@@ -37,6 +37,8 @@ export class TimerService {
   readonly #chosen = signal<SavedLength>(
     this.#loaded.status === 'ok' ? this.#loaded.value : DEFAULT_LENGTH,
   );
+  /** The choice as it's saved, for the backup. */
+  readonly saved = this.#chosen.asReadonly();
   readonly length = computed(() => this.#chosen().length);
   /** The student's own times, also while a preset is on. */
   readonly custom = computed(() => this.#chosen().custom);
@@ -88,17 +90,23 @@ export class TimerService {
     this.#choose({ length: 'custom', custom });
   }
 
+  /** Takes over a backup's length. Returns false when the browser couldn't save it. */
+  restore(saved: SavedLength): boolean {
+    return this.#choose(saved);
+  }
+
   /** Back to 25/5, for "delete everything". */
   reset(): void {
     this.#choose(DEFAULT_LENGTH);
   }
 
   /** Any change of length starts over from the first round. */
-  #choose(chosen: SavedLength): void {
+  #choose(chosen: SavedLength): boolean {
     this.#chosen.set(chosen);
-    this.#storage.write(LENGTH_KEY, chosen);
+    const written = this.#storage.write(LENGTH_KEY, chosen);
     this.#state.set(initialTimer(this.settings()));
     this.tick();
+    return written;
   }
 
   /** Reads the clock and moves on any phase that ended. Called every second while running. */

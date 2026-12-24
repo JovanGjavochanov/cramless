@@ -41,6 +41,13 @@ describe('BackupService', () => {
     availability.setCalendar(calendar);
     availability.addBlock({ weekday: 'mon', start: '18:00', end: '20:00' });
     availability.setDailyLimit(4);
+    TestBed.inject(MusicStore).add({ kind: 'video', id: 'jfKfPfyJRdk', name: 'A' });
+    TestBed.inject(TimerService).useCustom({
+      focusMinutes: 40,
+      shortBreakMinutes: 8,
+      longBreakMinutes: 20,
+      roundsBeforeLongBreak: 4,
+    });
   }
 
   it('collects everything, and leaves out a plan that was never marked', () => {
@@ -55,6 +62,8 @@ describe('BackupService', () => {
     expect(backup.availability?.blocks).toMatchObject([{ weekday: 'mon', start: '18:00' }]);
     expect(backup.availability?.dailyLimitHours).toBe(4);
     expect(backup.sessions).toEqual([]);
+    expect(backup.music).toEqual([{ kind: 'video', id: 'jfKfPfyJRdk', name: 'A' }]);
+    expect(backup.timer).toMatchObject({ length: 'custom', custom: { focusMinutes: 40 } });
   });
 
   it('includes the plan once a session is marked', () => {
@@ -91,14 +100,18 @@ describe('BackupService', () => {
 
     expect(TestBed.inject(BackupService).current()).toEqual(backup);
     expect(TestBed.inject(PlanStore).plan().sessions[0].status).toBe('done');
+    expect(TestBed.inject(MusicStore).isSaved('jfKfPfyJRdk')).toBe(true);
+    expect(TestBed.inject(TimerService).settings().focusMinutes).toBe(40);
   });
 
-  it('keeps the free time when a preset file (with none) is restored', () => {
+  it('keeps the free time, music and timer when a file without them is restored', () => {
     seed();
 
     TestBed.inject(BackupService).restore(preset());
 
     expect(TestBed.inject(AvailabilityStore).blocks()).toHaveLength(1);
+    expect(TestBed.inject(MusicStore).saved()).toHaveLength(1);
+    expect(TestBed.inject(TimerService).length()).toBe('custom');
     expect(
       TestBed.inject(CourseStore)
         .courses()
@@ -106,22 +119,27 @@ describe('BackupService', () => {
     ).toBe(true);
   });
 
-  it('reports it when only one part of a backup could not be saved', () => {
-    const setItem = Storage.prototype.setItem;
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
-      this: Storage,
-      key: string,
-      value: string,
-    ) {
-      if (key.endsWith('timetable')) {
-        throw new DOMException('full', 'QuotaExceededError');
-      }
-      setItem.call(this, key, value);
-    });
-    onTestFinished(() => void vi.restoreAllMocks());
+  it.each(['timetable', 'music', 'timer-length'])(
+    'reports it when only the %s could not be saved',
+    (part) => {
+      seed();
+      const backup = TestBed.inject(BackupService).current();
+      const setItem = Storage.prototype.setItem;
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+        this: Storage,
+        key: string,
+        value: string,
+      ) {
+        if (key.endsWith(part)) {
+          throw new DOMException('full', 'QuotaExceededError');
+        }
+        setItem.call(this, key, value);
+      });
+      onTestFinished(() => void vi.restoreAllMocks());
 
-    expect(TestBed.inject(BackupService).restore(preset())).toBe(false);
-  });
+      expect(TestBed.inject(BackupService).restore(backup)).toBe(false);
+    },
+  );
 
   it('deletes everything, so the next visit is a first run', () => {
     seed();

@@ -32,13 +32,18 @@ export class MusicStore {
     return this.#saved().some((music) => music.id === id);
   }
 
-  /** Both return false when the browser couldn't save it, so the page can say so. */
+  /** These return false when the browser couldn't save it, so the page can say so. */
   add({ kind, id, name }: Music): boolean {
     return this.#save([...this.#saved(), { kind, id, name }]);
   }
 
   remove(id: string): boolean {
     return this.#save(this.#saved().filter((music) => music.id !== id));
+  }
+
+  /** Replaces the whole list, when restoring a backup. */
+  replaceAll(saved: readonly Music[]): boolean {
+    return this.#save([...saved]);
   }
 
   /** Stops the music and forgets the list, for "delete everything". */

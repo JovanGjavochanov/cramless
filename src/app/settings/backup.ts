@@ -24,7 +24,7 @@ export class BackupService {
   readonly #music = inject(MusicStore);
   readonly #theme = inject(ThemeStore);
 
-  /** Everything the user has, as one backup. */
+  /** The user's data as one backup: all but the Minesweeper data and the theme. */
   current(): Backup {
     const limit = this.#availability.dailyLimitHours();
     const availability: Availability = {
@@ -46,12 +46,14 @@ export class BackupService {
       sessions: this.#plan.plan().sessions.some((s) => s.status !== 'planned' || s.pinned)
         ? this.#plan.plan().sessions
         : [],
+      music: [...this.#music.saved()],
+      timer: this.#timer.saved(),
     };
   }
 
   /**
-   * Replaces all data with the backup's. A preset file has no free time or
-   * plan, so those keep the user's own times and start a fresh plan.
+   * Replaces all data with the backup's. A preset file has no free time,
+   * plan, music or timer: the plan starts fresh and the others stay as they are.
    * Returns false when the browser couldn't save all of it, so the page can say so.
    */
   restore(backup: Backup): boolean {
@@ -65,7 +67,10 @@ export class BackupService {
     }
     this.#plan.replaceSessions(backup.sessions ?? []);
     const stores = [this.#courses, this.#projects, this.#timetable, this.#availability, this.#plan];
-    return !stores.some((store) => store.saveFailed());
+    // An older backup doesn't have these two. Each is saved before the results are combined.
+    const musicSaved = backup.music === undefined || this.#music.replaceAll(backup.music);
+    const timerSaved = backup.timer === undefined || this.#timer.restore(backup.timer);
+    return musicSaved && timerSaved && !stores.some((store) => store.saveFailed());
   }
 
   /** Deletes everything, back to the first run. */

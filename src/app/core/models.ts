@@ -6,6 +6,9 @@
 // - a local date like "2027-01-18" has no time zone, so it can't shift by a day.
 // The aliases below only document the format; the runtime validator checks it.
 
+import type { SavedLength } from '../focus/timer-length';
+import type { Music } from '../music/music';
+
 /** A local calendar date, "YYYY-MM-DD". */
 export type IsoDate = string;
 
@@ -155,14 +158,18 @@ export interface Preset {
 }
 
 /**
- * A backup file: a preset plus the user's own free time and plan. The extra
- * fields are optional, so every preset file is also a valid backup.
+ * A backup file: a preset plus the user's own data. The extra fields are
+ * optional, so a preset file and an older backup are valid backups too.
  */
 export interface Backup extends Preset {
   /** The weekly free time, busy days and calendar. Replaces `calendar` when present. */
   availability?: Availability;
   /** The saved plan, with what was marked done or missed. */
   sessions?: StudySession[];
+  /** The saved music. */
+  music?: Music[];
+  /** The focus timer's length, with the user's own times. */
+  timer?: SavedLength;
 }
 
 /**

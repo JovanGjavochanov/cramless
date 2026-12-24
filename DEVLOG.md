@@ -669,3 +669,7 @@ The new look works on my phone and the colours are good. But the small player wa
 **Not tested:** the smoother slide on a real phone.
 
 674 tests and the build pass.
+
+## 2026-12-24 (night, after moving and resizing): The small player on my phone
+
+I tried the new version on my phone, which was the only thing left to test. The slide is smooth now, and everything works as intended.

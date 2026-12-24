@@ -653,3 +653,19 @@ I tried the new player on my phone, and it works. But when you first open the pa
 **Not tested:** the new look on a real phone.
 
 652 tests and the build pass.
+
+## 2026-12-24 (night, after the new look): Moving and resizing the small player
+
+The new look works on my phone and the colours are good. But the small player was a bit big there, and it always stayed in the same corner. Now you can drag it anywhere, or flick it to a side or a corner. Dragging and resizing were also in the proposal, and I had left them out at first.
+
+**Why you can't hide it:** I wanted a minimize button, so the music could play in the background. YouTube's rules don't allow that, and the video has to be at least 200 × 200 pixels.
+
+**What I changed after trying the first version**
+- On my PC the player jumped to the corner and didn't slide. Animations are turned off in my Windows, and the code followed that setting. After a flick it now always slides, because the user makes that movement.
+- On the phone the slide lagged, because the browser worked out the page's layout again for every step. Now it doesn't have to.
+- A tap on "Move" sent the player to the next corner. I removed that, because a misclick would move it.
+- On a computer you can resize it by its edges, like a window. On a phone there are plus and minus buttons.
+
+**Not tested:** the smoother slide on a real phone.
+
+674 tests and the build pass.

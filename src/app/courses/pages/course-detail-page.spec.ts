@@ -8,6 +8,7 @@ import { AvailabilityStore } from '../../availability/availability-store';
 import { Course } from '../../core/models';
 import { TODAY } from '../../core/today';
 import { PlanStore } from '../../plan/plan-store';
+import { ProjectStore } from '../../projects/project-store';
 import { CourseStore } from '../course-store';
 
 function course(exam: string | null): Course {
@@ -74,6 +75,24 @@ describe('CourseDetailPage', () => {
     });
   });
 
+  describe('projects', () => {
+    it('marks only the unfinished project past its deadline as overdue', async () => {
+      TestBed.inject(CourseStore).replaceAll([course('2026-12-21')]);
+      const work = { courseId: 'ds', deadline: '2026-12-04', estimatedHours: 2 };
+      TestBed.inject(ProjectStore).replaceAll([
+        { ...work, id: 'p1', title: 'Late', status: 'learning' },
+        { ...work, id: 'p2', title: 'Finished', status: 'confident' },
+        { ...work, id: 'p3', title: 'Coming', status: 'learning', deadline: '2026-12-15' },
+      ]);
+      await open();
+
+      const overdue = [...(harness.routeNativeElement as HTMLElement).querySelectorAll('li')]
+        .filter((li) => li.querySelector('.badge.danger')?.textContent === 'Overdue')
+        .map((li) => li.querySelector('.title')?.textContent);
+      expect(overdue).toEqual(['Late']);
+    });
+  });
+
   describe('grading', () => {
     function graded(): Course {
       return {
@@ -111,7 +130,9 @@ describe('CourseDetailPage', () => {
       const text = section('Grading');
       expect(text).toContain('So far: 80% on the graded 40% (B– if it stays like this)');
       // A– needs 89.5: 32 points so far, 57.5 more of the open 60 → 95.9 on average.
-      expect(text).toContain('For an A– you need an average of 95.9 on the 60% still to be graded.');
+      expect(text).toContain(
+        'For an A– you need an average of 95.9 on the 60% still to be graded.',
+      );
     });
 
     it('saves entered scores and gives the final letter when everything is graded', async () => {

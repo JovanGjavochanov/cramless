@@ -21,6 +21,7 @@ import { timeAfter } from '../planner/dates';
 import { ProjectStore } from '../projects/project-store';
 import { CalendarEvent } from './calendar-file';
 import { courseProgress } from './course-progress';
+import { projectProblems } from './project-problems';
 import { SessionLabel, sessionLabel } from './session-label';
 
 const STORAGE_KEY = 'plan';
@@ -39,6 +40,8 @@ export interface UnplacedSummary {
   noExamDateHours: number;
   /** Work that didn't fit before its exam or deadline. */
   outOfTimeHours: number;
+  /** The same hours split up: one entry for each course's topics, and one for each project. */
+  outOfTime: { id: string; name: string; hours: number }[];
 }
 
 @Service()
@@ -248,12 +251,21 @@ export class PlanStore {
     const courseIds = new Set<string>();
     let noExamDateMinutes = 0;
     let outOfTimeMinutes = 0;
+    // By id and not by name, because two projects can have the same title.
+    const outOfTime = new Map<string, { id: string; name: string; hours: number }>();
     for (const work of this.plan().unplaced) {
       if (work.reason === 'no-exam-date' && work.target.kind === 'topic') {
         courseIds.add(work.target.courseId);
         noExamDateMinutes += work.minutes;
       } else {
         outOfTimeMinutes += work.minutes;
+        const { target } = work;
+        const { title, course } = this.label(target);
+        const isProject = target.kind === 'project';
+        const id = isProject ? `project-${target.projectId}` : `course-${target.courseId}`;
+        const name = isProject ? `${course} · ${title}` : course;
+        const hours = (outOfTime.get(id)?.hours ?? 0) + work.minutes / 60;
+        outOfTime.set(id, { id, name, hours });
       }
     }
     return {
@@ -263,8 +275,14 @@ export class PlanStore {
         .map((course) => course.code),
       noExamDateHours: noExamDateMinutes / 60,
       outOfTimeHours: outOfTimeMinutes / 60,
+      outOfTime: [...outOfTime.values()],
     };
   });
+
+  /** Projects that are overdue or don't fit, which a course's readiness doesn't cover. */
+  readonly projectProblems = computed(() =>
+    projectProblems(this.#projects.projects(), this.plan(), this.today),
+  );
 
   /** Done, planned and unplaced work per course, for the chart. */
   readonly progress = computed(() =>

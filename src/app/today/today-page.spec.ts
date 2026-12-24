@@ -10,6 +10,7 @@ import { Course } from '../core/models';
 import { REVIEW_DAYS } from '../plan/plan-store';
 import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
+import { ProjectStore } from '../projects/project-store';
 
 function course(id: string, code: string, exam: string | null, hours = 1): Course {
   return {
@@ -185,11 +186,33 @@ describe('TodayPage', () => {
     expect(section('Classes today')).not.toContain('17:00');
   });
 
-  it('says when no course is at risk', async () => {
+  it('says when nothing is at risk', async () => {
     TestBed.inject(CourseStore).replaceAll([course('ds', 'CSCI-3401', '2026-12-21')]);
     freeTuesdays();
     await harness.navigateByUrl('/');
 
-    expect(section('At risk')).toContain('No course is at risk.');
+    expect(section('At risk')).toContain('No course or project is at risk.');
+  });
+
+  it('lists a project that does not fit and an overdue one, beside a course on track', async () => {
+    TestBed.inject(CourseStore).replaceAll([course('ip', 'CSCI-3701', '2027-01-20')]);
+    const work = { courseId: 'ip', status: 'learning' } as const;
+    TestBed.inject(ProjectStore).replaceAll([
+      // One free Tuesday hour before the 15th, so two of the three hours don't fit.
+      { ...work, id: 'p1', title: 'Web app', deadline: '2026-12-15', estimatedHours: 3 },
+      { ...work, id: 'p2', title: 'Essay', deadline: '2026-12-04', estimatedHours: 2 },
+    ]);
+    freeTuesdays();
+    await harness.navigateByUrl('/');
+
+    const atRisk = section('At risk');
+    expect(atRisk).toMatch(/At risk ?2/);
+    expect(atRisk).toContain('CSCI-3701 · Project');
+    expect(atRisk).toMatch(/Web app ?2 hours of work don't fit before the deadline\./);
+    expect(atRisk).toMatch(/Essay ?Overdue: it was due Friday 4 December\./);
+    expect(atRisk).not.toContain('Course CSCI-3701');
+    expect(page().querySelector('[aria-labelledby="risk-heading"] a')?.getAttribute('href')).toBe(
+      '/courses/ip',
+    );
   });
 });

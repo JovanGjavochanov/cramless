@@ -11,6 +11,7 @@ import { Course } from '../../core/models';
 import { REVIEW_DAYS } from '../plan-store';
 import { TODAY } from '../../core/today';
 import { CourseStore } from '../../courses/course-store';
+import { ProjectStore } from '../../projects/project-store';
 
 function course(id: string, code: string, exam: string | null): Course {
   return {
@@ -158,6 +159,23 @@ describe('WeekPage', () => {
     }
     return found;
   }
+
+  it('names the work that does not fit', async () => {
+    withPlan('2026-12-09'); // one free hour before the exam, used by the topic
+    TestBed.inject(ProjectStore).add({
+      courseId: 'ds',
+      title: 'Web app',
+      deadline: '2026-12-15',
+      estimatedHours: 3,
+      status: 'not-started',
+    });
+    await open('/week');
+
+    expect(text()).toContain("3 hours of work didn't fit before its exam or deadline.");
+    expect([...page().querySelectorAll('.note li')].map((li) => li.textContent?.trim())).toEqual([
+      'CSCI-3401 · Web app: 3 hours',
+    ]);
+  });
 
   it('marks a session done, says so, and keeps focus on the session', async () => {
     withPlan();

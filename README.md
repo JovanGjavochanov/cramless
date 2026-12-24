@@ -17,7 +17,7 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Calendar file**: download the sessions still to come and your exams as an `.ics` file from the Week page, for Google Calendar, Outlook or a phone.
 - **Reading**: the Read button next to a topic searches the English Wikipedia for it. It searches as you type, and needs no account or key.
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
-- **Today** (`/`): today's sessions and classes, a countdown to the next exam, the courses at risk, a chart of the hours done and planned per course, and every course's scores.
+- **Today** (`/`): today's sessions and classes, a countdown to the next exam, the courses and projects at risk, a chart of the hours done and planned per course, and every course's scores.
 - **Timetable** (`/timetable`): your weekly classes, from the UACS preset or added by hand.
 - **Grades** (`/grades`): every course's grade from the scores entered on its page (UACS scale, final percent rounded), the term GPA both as my.uacs shows it and weighted by credits, and the lowest letter needed in every unfinished course for a target GPA. The grading parts and their weights can be edited per course. Each course page also says what average you need on the rest for the letter you want.
 - **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, 50/10, or your own times (remembered for next time). When the time is up it plays a short sound (you can turn it off) and, in another tab, changes the tab's title.

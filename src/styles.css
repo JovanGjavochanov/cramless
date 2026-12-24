@@ -342,6 +342,7 @@ main > :not(router-outlet) {
   margin-top: 0.25rem;
 }
 
+.note ul,
 .alert ul {
   margin: 0;
 }

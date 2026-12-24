@@ -5,6 +5,7 @@ import { AvailabilityStore } from '../availability/availability-store';
 import { SessionStatus } from '../core/models';
 import { CourseScores } from '../courses/components/course-scores';
 import { CourseStore } from '../courses/course-store';
+import { formatHours } from '../courses/course-summary';
 import { ProgressChart } from '../plan/components/progress-chart';
 import { SessionCard } from '../plan/components/session-card';
 import { PlanStore } from '../plan/plan-store';
@@ -17,7 +18,7 @@ import { countdownText, nextExam } from './next-exam';
 
 /**
  * The start page: what to study today, the next exam, today's classes,
- * the courses at risk, the hours per course, and every course's scores. Everything here
+ * the courses and projects at risk, the hours per course, and every course's scores. Everything here
  * comes from the stores, which read localStorage synchronously, so there is no loading state to show.
  */
 @Component({
@@ -147,12 +148,12 @@ import { countdownText, nextExam } from './next-exam';
           <section class="card" aria-labelledby="risk-heading">
             <div class="card-head">
               <h2 id="risk-heading"><app-icon name="alert" />At risk</h2>
-              @if (atRisk().length > 0) {
-                <span class="badge danger">{{ atRisk().length }}</span>
+              @if (riskCount() > 0) {
+                <span class="badge danger">{{ riskCount() }}</span>
               }
             </div>
-            @if (atRisk().length === 0) {
-              <p class="muted">No course is at risk.</p>
+            @if (riskCount() === 0) {
+              <p class="muted">No course or project is at risk.</p>
             } @else {
               <ul class="rows">
                 @for (item of atRisk(); track item.id) {
@@ -161,6 +162,25 @@ import { countdownText, nextExam } from './next-exam';
                       <p class="code">{{ item.code }}</p>
                       <a class="name-link" [routerLink]="['/courses', item.id]">{{ item.name }}</a>
                       <p class="muted">{{ item.reason }}</p>
+                    </div>
+                  </li>
+                }
+                @for (item of projectsAtRisk(); track item.project.id) {
+                  <li class="link-card">
+                    <div>
+                      <p class="code">{{ item.course }} · Project</p>
+                      <a class="name-link" [routerLink]="['/courses', item.project.courseId]">{{
+                        item.project.title
+                      }}</a>
+                      <p class="muted">
+                        @if (item.kind === 'overdue') {
+                          Overdue: it was due {{ item.project.deadline | date: 'EEEE d MMMM' }}. If
+                          it's finished, edit it and choose Confident.
+                        } @else {
+                          {{ hours(item.hours) }} of work
+                          {{ item.hours === 1 ? "doesn't" : "don't" }} fit before the deadline.
+                        }
+                      </p>
                     </div>
                   </li>
                 }
@@ -283,6 +303,18 @@ export class TodayPage {
         reason: result.reason,
       })),
   );
+
+  /** The projects that are overdue or don't fit, with their course's code. */
+  protected readonly projectsAtRisk = computed(() =>
+    this.plan.projectProblems().map((problem) => ({
+      ...problem,
+      course: this.plan.label({ kind: 'project', projectId: problem.project.id }).course,
+    })),
+  );
+  protected readonly riskCount = computed(
+    () => this.atRisk().length + this.projectsAtRisk().length,
+  );
+  protected readonly hours = formatHours;
 
   /** What the last mark did, read out by the status region. */
   protected readonly announcement = signal('');

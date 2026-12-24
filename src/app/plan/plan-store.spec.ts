@@ -4,6 +4,7 @@ import { AvailabilityStore } from '../availability/availability-store';
 import { Course } from '../core/models';
 import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
+import { ProjectStore } from '../projects/project-store';
 import { PlanStore, REVIEW_DAYS } from './plan-store';
 
 const course: Course = {
@@ -219,6 +220,27 @@ describe('PlanStore', () => {
 
     expect(lines(store)).toEqual(['2026-12-08 18:00 30 planned', '2026-12-15 18:00 30 planned']);
     expect(store.unplaced().outOfTimeHours).toBe(1);
+    expect(store.unplaced().outOfTime).toEqual([{ id: 'course-ds', name: 'CSCI-3401', hours: 1 }]);
+  });
+
+  it('keeps projects with the same title apart in the work that does not fit', () => {
+    const store = setUp(); // no free time, so nothing fits
+    TestBed.inject(CourseStore).replaceAll([
+      { ...course, topics: [] },
+      { ...course, id: 'ip', code: 'CSCI-3701', topics: [] },
+    ]);
+    const work = { title: 'Project', deadline: '2026-12-20', status: 'not-started' } as const;
+    TestBed.inject(ProjectStore).replaceAll([
+      { ...work, id: 'p1', courseId: 'ds', estimatedHours: 5 },
+      { ...work, id: 'p2', courseId: 'ip', estimatedHours: 4 },
+      { ...work, id: 'p3', courseId: 'ip', estimatedHours: 2 }, // the same course too
+    ]);
+
+    expect(store.unplaced().outOfTime.map((w) => `${w.name}: ${w.hours}`)).toEqual([
+      'CSCI-3401 · Project: 5',
+      'CSCI-3701 · Project: 4',
+      'CSCI-3701 · Project: 2',
+    ]);
   });
 
   it('plans a review on each of the last 2 study days by default', () => {

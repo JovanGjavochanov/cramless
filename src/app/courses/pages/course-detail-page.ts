@@ -125,6 +125,9 @@ import {
                 <span class="meta">
                   due {{ project.deadline | date: 'EEE d MMM' }} ·
                   {{ hours(project.estimatedHours) }} ·
+                  @if (overdue().has(project.id)) {
+                    <span class="badge danger">Overdue</span>
+                  }
                   <span class="badge" [class.ok]="project.status === 'confident'">{{
                     statusLabel(project.status)
                   }}</span>
@@ -244,6 +247,16 @@ export class CourseDetailPage {
   readonly totalHours = computed(() => formatHours(totalTopicHours(this.course()?.topics ?? [])));
   readonly pace = computed(() => formatHours(this.course()?.hoursPerDay ?? 0));
   readonly projects = computed(() => this.#projects.forCourse(this.id()));
+  /** The ids of the projects whose deadline is over with work left. */
+  readonly overdue = computed(
+    () =>
+      new Set(
+        this.plan
+          .projectProblems()
+          .filter((problem) => problem.kind === 'overdue')
+          .map((problem) => problem.project.id),
+      ),
+  );
   /** The course's sessions: counts of what's done and missed, and what's still to come. */
   readonly sessions = computed(() => {
     const all = this.plan.sessionsForCourse(this.id());

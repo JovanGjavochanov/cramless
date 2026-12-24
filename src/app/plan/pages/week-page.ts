@@ -91,6 +91,11 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
             <strong>{{ hours(plan.unplaced().outOfTimeHours) }} of work didn't fit</strong> before
             its exam or deadline. More free time or more hours a day would help.
           </p>
+          <ul>
+            @for (work of plan.unplaced().outOfTime; track work.id) {
+              <li>{{ work.name }}: {{ hours(work.hours) }}</li>
+            }
+          </ul>
           <a class="button secondary small" routerLink="/availability">Change your free time</a>
         </div>
       }

@@ -1,6 +1,7 @@
 // The one piece of Cramless that runs on a server (a Vercel Function, at /api/music).
 // It searches YouTube, because that needs a secret key and everything in src/ can be
 // read by anyone. The key is an environment variable on Vercel, never in the code.
+// The package.json next to it tells Node to read this file as a modern module (import/export).
 
 /** Node's `process`: only the part used here, so the project needs no types package. */
 declare const process: { env: { YOUTUBE_API_KEY?: string } };

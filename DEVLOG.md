@@ -566,3 +566,21 @@ My first own change after the freeze (nothing on the 21st). The Minesweeper from
 **What went wrong:** searching "Docker" gave a page that only lists what the word can mean. Those pages are left out now. A topic called "Lesson 1" still finds nothing useful, because the search is only as good as the title.
 
 606 tests and the build pass.
+
+## 2026-12-24 (evening): Why I'm building this, and explaining the planner
+
+**What I want Cramless to be.** A website that might eventually become an app, for studying and managing your time, so you can be focused when it's exam season or when you just want to learn something.
+
+Many of our classes are at odd hours, some late in the day and some right in the morning. On Wednesday they go from 16:00 to 20:00, and on Thursday they start at 9:00 and go until 13:30. That's a bit of a hassle if you live a little farther from the college. By the time you get home it might be 21:00, so you only have a little time to study before bed, and then you're up at 7:00 or 7:30. It can be exhausting, and some students have other things to do at home and can't prepare in time for the next lecture. I want Cramless to give you the best times to learn all of it.
+
+**The hard part for me** was making it clear and easy to navigate: cleaning it up and merging all the courses together.
+
+**Breaks.** Minesweeper is built in, and there are links to a couple of daily puzzles, because maybe you don't know a good one and I don't want you to go searching. You take a bit of a break, sharpen your mind, and think about something other than the courses.
+
+**The README now explains the planner.** Before, you had to read the code or this whole log to see how it works. While writing it, a limit turned up: starting a hard course early can push out easier work that would have fit. In 5,000 random weeks, the ratings made the plan fit less work 18 times and more work 14 times. Work that doesn't fit is always reported, so the planner stays as it is this close to the deadline.
+
+**Smaller things**
+- Krillion is the seventh daily puzzle, and the game names no longer look like blue links.
+- I tried dragging a session on my phone, and it works there.
+
+606 tests and the build pass.

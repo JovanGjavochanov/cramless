@@ -20,7 +20,9 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Today** (`/`): today's sessions and classes, a countdown to the next exam, the courses at risk, a chart of the hours done and planned per course, and every course's scores.
 - **Timetable** (`/timetable`): your weekly classes, from the UACS preset or added by hand.
 - **Grades** (`/grades`): every course's grade from the scores entered on its page (UACS scale, final percent rounded), the term GPA both as my.uacs shows it and weighted by credits, and the lowest letter needed in every unfinished course for a target GPA. The grading parts and their weights can be edited per course. Each course page also says what average you need on the rest for the letter you want.
-- **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, 50/10, or your own times (remembered for next time). When the time is up it plays a short sound (you can turn it off) and, in another tab, changes the tab's title. The **relax zone** (`/relax`) only opens while a break is running, and closes when it ends; a game you've begun may be finished first. It has **Minesweeper**: beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard. It also links to seven short **daily puzzles** on other sites: Wordle, Connections, Krillion, Nerdle, Worldle, Bandle and the Lichess chess puzzle.
+- **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, 50/10, or your own times (remembered for next time). When the time is up it plays a short sound (you can turn it off) and, in another tab, changes the tab's title.
+- **Relax zone** (`/relax`): only opens while a break is running, and closes when it ends; a game you've begun may be finished first. It links to seven short daily puzzles on other sites: Wordle, Connections, Krillion, Nerdle, Worldle, Bandle and the Lichess chess puzzle.
+- **Minesweeper** (in the relax zone): beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
 - **Look**: modelled on my.uacs.edu.mk, so it feels familiar to UACS students, with a light and a dark mode. It follows your device until you choose one. It's a student project, not an official UACS website.
 - **Settings**: choose light or dark, download a backup file of everything, restore from one, or delete all your data.
 
@@ -46,19 +48,19 @@ The planner answers one question: with these exams, this much work and this free
 
 ### Why it's hard
 
-Putting work into free time is easy when there's one course. The difficulty is that a good plan has to do several things that pull against each other:
+Putting work into free time is easy when there's one course. With several, a good plan has to do things that pull against each other:
 
 - Everything must be done before its own exam, but not weeks before it, or it's forgotten by then.
 - Five exams in one week share the same evenings, and each course has its own limit on hours a day.
 - A course that's hard and little known needs a head start, without pushing out the exams that come first.
-- Real weeks don't follow the plan. After a missed session the plan has to change, but a plan that reshuffles itself every time is one nobody trusts.
+- Real weeks don't follow the plan. After a missed session the plan has to change, but if everything moves every time, you stop trusting it.
 - When the work doesn't fit, the student has to be told, and told how much.
 
 ### What goes in and what comes out
 
 `buildPlan(input, today, existing)` in [plan.ts](src/app/planner/plan.ts) takes the courses, projects and availability, today's date, and the plan so far. It returns the study sessions, and a list of the work that isn't planned with the reason: the course has no exam date, or there wasn't enough time.
 
-It never reads the clock or changes its input, so the same input always gives the same plan. That's what makes it possible to test.
+It never reads the clock or changes its input, so the same input always gives the same plan and the tests can rely on it.
 
 ### How a plan is made
 
@@ -68,7 +70,7 @@ It never reads the clock or changes its input, so the same input always gives th
 4. **Existing sessions are kept**, and their work is taken off the tasks (see re-planning below).
 5. **Reviews go in.** Each of the last 2 study days before an exam gets a review of up to an hour, at the first free time that day. They go in before new material, or there would be no room left for them.
 6. **The rest is filled in, day by day.** Every free gap is filled from its start with the first task in the order that's still allowed that day. Sessions are 30 or 60 minutes.
-7. **What's left over is reported**, never hidden.
+7. **What's left over is reported**, with the reason.
 
 A task is allowed on a day only within three limits: the course's hours a day, the optional limit for all courses together, and the **pace**. The pace is the work a course has left, divided by the study days left before its deadline, rounded up to half an hour. It's worked out again for every day, and it's what spreads the work out up to the exam.
 
@@ -149,7 +151,7 @@ The project was first hosted on Netlify (https://cramless-uacs.netlify.app). Tha
 
 ## AI usage
 
-I used **Claude Code** (an AI coding agent) throughout the project. To be clear about what that means:
+I used **Claude Code** (an AI coding agent) throughout the project.
 
 - **What it did:** helped read the course materials and scope the idea; ran `ng new`; wrote most of the code and the tests, one feature at a time, from my requests: the planner and its v2 rules, the stores, the pages, the timer, the grade calculator and Minesweeper. It wrote first drafts of the proposal and of DEVLOG entries, set up hosting (Netlify, then Vercel), ran `ng build` and `ng test` before calling a step done, and checked the pages in a browser. On the days I asked, it also made the commits.
 - **What I did:** chose the project and what's in and out of scope; found and checked the UACS grading scale and the GPA rules against my own transcript; decided the rules (e.g. the plain-average GPA by default, rounding before the letter, breaks that start by themselves but rounds that wait for Start); reviewed the diffs, asked for changes, and edited the DEVLOG so it says what I think.

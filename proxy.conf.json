@@ -1,0 +1,7 @@
+{
+  "/api": {
+    "target": "https://cramless-uacs.vercel.app",
+    "secure": true,
+    "changeOrigin": true
+  }
+}

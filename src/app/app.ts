@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, skip } from 'rxjs';
 import { ThemeStore } from './core/theme-store';
 import { MusicDock } from './music/music-dock';
+import { MusicStore } from './music/music-store';
 import { Icon, IconName } from './shared/icon';
 
 interface NavLink {
@@ -74,7 +75,7 @@ interface NavLink {
       </div>
     </header>
 
-    <div class="page">
+    <div class="page" [class.with-player]="music.current() !== null">
       <main #main id="main" class="app-main" tabindex="-1">
         <router-outlet />
       </main>
@@ -88,6 +89,7 @@ interface NavLink {
 })
 export class App {
   protected readonly theme = inject(ThemeStore);
+  protected readonly music = inject(MusicStore);
 
   readonly groups: { id: string; title: string; links: NavLink[] }[] = [
     {

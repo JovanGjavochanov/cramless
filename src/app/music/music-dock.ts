@@ -1,35 +1,46 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Icon } from '../shared/icon';
-import { readMusicLink } from './music';
 import { MusicPanel } from './music-panel';
 import { MusicStore } from './music-store';
 
 /**
  * The Music button in the corner of every page, and the panel it opens. It's part of
  * the app's shell and not of a page, so the music keeps playing while pages change.
+ *
+ * Closing the panel while music plays leaves a small player on the screen: YouTube
+ * doesn't allow playing from a hidden one.
  */
 @Component({
   selector: 'app-music-dock',
   imports: [Icon, MusicPanel],
-  host: { '(keydown.escape)': 'hide()' },
+  host: { '(keydown.escape)': 'close()' },
   template: `
     <aside aria-label="Music">
-      <button
-        #toggle
-        type="button"
-        class="secondary toggle"
-        aria-controls="music-panel"
-        [attr.aria-expanded]="open()"
-        (click)="open() ? hide() : open.set(true)"
+      <div class="buttons">
+        @if (small()) {
+          <button type="button" class="secondary" (click)="stop()">Stop</button>
+        }
+        <button
+          #toggle
+          type="button"
+          class="secondary"
+          aria-controls="music-panel"
+          [attr.aria-expanded]="open()"
+          (click)="open() ? close() : open.set(true)"
+        >
+          <app-icon name="music" />
+          {{ open() ? 'Close music' : 'Music' }}
+        </button>
+      </div>
+      <div
+        id="music-panel"
+        class="panel card"
+        [class.small]="small()"
+        [hidden]="!open() && !small()"
       >
-        <app-icon name="music" />
-        {{ open() ? 'Hide music' : 'Music' }}
-      </button>
-      <!-- Hidden, not removed: a removed player would stop. -->
-      <div id="music-panel" class="panel card" [hidden]="!open()">
         <!-- Downloaded the first time it's opened, so it doesn't slow down the first page. -->
         @defer (when open()) {
-          <app-music-panel />
+          <app-music-panel [small]="small()" />
         } @loading {
           <p>Loading the player…</p>
         } @error {
@@ -49,7 +60,11 @@ import { MusicStore } from './music-store';
       align-items: end;
       gap: 0.5rem;
     }
-    .toggle {
+    .buttons {
+      display: flex;
+      gap: 0.5rem;
+    }
+    button {
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
@@ -62,6 +77,10 @@ import { MusicStore } from './music-store';
       overflow-y: auto;
       box-shadow: 0 8px 24px rgb(15 23 42 / 0.25);
     }
+    .panel.small {
+      width: 15rem;
+      padding: 0.375rem;
+    }
     .panel[hidden] {
       display: none; /* .card sets its own display, which would win over the attribute */
     }
@@ -71,21 +90,22 @@ export class MusicDock {
   readonly #music = inject(MusicStore);
 
   protected readonly open = signal(false);
+  protected readonly small = computed(() => !this.open() && this.#music.current() !== null);
   private readonly toggle = viewChild.required<ElementRef<HTMLElement>>('toggle');
 
-  /**
-   * Spotify keeps playing. YouTube's rules don't allow playing from a player that
-   * isn't on the screen, so that one stops.
-   */
-  protected hide(): void {
-    if (!this.open()) {
-      return;
+  protected close(): void {
+    if (this.open()) {
+      this.open.set(false);
+      this.#focusToggle(); // Escape can come from inside the panel
     }
-    const current = this.#music.current();
-    if (current !== null && readMusicLink(current.url)?.service === 'YouTube') {
-      this.#music.stop();
-    }
-    this.open.set(false);
-    this.toggle().nativeElement.focus(); // Escape can come from inside the panel
+  }
+
+  protected stop(): void {
+    this.#music.stop();
+    this.#focusToggle(); // the pressed button goes away
+  }
+
+  #focusToggle(): void {
+    this.toggle().nativeElement.focus();
   }
 }

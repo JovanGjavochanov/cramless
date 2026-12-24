@@ -1,4 +1,4 @@
-// The student's own music, and what's in the player now. Only the list is saved.
+// The student's saved music, and what's in the player now. Only the list is saved.
 import { inject, Service, signal } from '@angular/core';
 import { StorageService } from '../core/storage';
 import { Music, parseSavedMusic } from './music';
@@ -28,13 +28,17 @@ export class MusicStore {
     this.#current.set(null);
   }
 
-  /** Returns false when the browser couldn't save it, so the page can say so. */
-  add(music: Music): boolean {
-    return this.#save([...this.#saved(), music]);
+  isSaved(id: string): boolean {
+    return this.#saved().some((music) => music.id === id);
   }
 
-  remove(url: string): boolean {
-    return this.#save(this.#saved().filter((music) => music.url !== url));
+  /** Both return false when the browser couldn't save it, so the page can say so. */
+  add({ kind, id, name }: Music): boolean {
+    return this.#save([...this.#saved(), { kind, id, name }]);
+  }
+
+  remove(id: string): boolean {
+    return this.#save(this.#saved().filter((music) => music.id !== id));
   }
 
   /** Stops the music and forgets the list, for "delete everything". */

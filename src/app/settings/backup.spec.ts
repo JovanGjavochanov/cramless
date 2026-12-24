@@ -111,7 +111,7 @@ describe('BackupService', () => {
     TestBed.inject(MinesweeperStore).updateSettings({ level: 'expert' });
 
     TestBed.inject(TimerService).useLength('long');
-    TestBed.inject(MusicStore).add({ name: 'A', url: 'https://youtu.be/jfKfPfyJRdk' });
+    TestBed.inject(MusicStore).add({ kind: 'video', id: 'jfKfPfyJRdk', name: 'A' });
 
     TestBed.inject(BackupService).deleteAll();
 

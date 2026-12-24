@@ -122,6 +122,10 @@ nav a.active {
   flex-direction: column;
   min-width: 0; /* lets wide tables scroll inside instead of widening the page */
 }
+/* Room to scroll the end of a page out from under the small music player. */
+.with-player {
+  padding-bottom: 15rem;
+}
 .app-main {
   flex: 1;
   width: 100%;

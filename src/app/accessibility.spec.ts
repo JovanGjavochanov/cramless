@@ -54,7 +54,7 @@ function seedPreset(): void {
 /** AXE's findings as short lines, so a failure says what and where. */
 async function violations(): Promise<string[]> {
   const result = await axe.run(document, {
-    iframes: false, // the music player's content is Spotify's or YouTube's, not ours
+    iframes: false, // the music player's content is YouTube's, not ours
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
     rules: { 'color-contrast': { enabled: false } },
   });

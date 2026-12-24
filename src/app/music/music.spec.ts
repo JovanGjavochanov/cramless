@@ -1,76 +1,55 @@
-import { parseSavedMusic, readMusicLink, STUDY_MUSIC } from './music';
+import { parseFoundMusic, parseSavedMusic, playerUrl, STUDY_MUSIC, youTubeUrl } from './music';
 
-const LIST = '37i9dQZF1DWWQRwui0ExPn';
+const video = { kind: 'video', id: 'n61ULEU7CO0', name: 'Lofi' } as const;
+const playlist = { kind: 'playlist', id: 'PLabcdefghijklmnop', name: 'My mix' } as const;
 
-describe('readMusicLink', () => {
-  it.each([
-    [`https://open.spotify.com/playlist/${LIST}?si=abc`, `/playlist/${LIST}`],
-    [`https://open.spotify.com/intl-de/album/${LIST}`, `/album/${LIST}`],
-    [`  https://open.spotify.com/track/${LIST}/  `, `/track/${LIST}`],
-  ])('reads the Spotify link %s', (link, path) => {
-    expect(readMusicLink(link)).toEqual({
-      service: 'Spotify',
-      url: `https://open.spotify.com${path}`,
-      embedUrl: `https://open.spotify.com/embed${path}`,
-    });
-  });
-
-  it.each([
-    'https://www.youtube.com/watch?v=jfKfPfyJRdk&t=30s',
-    'https://music.youtube.com/watch?v=jfKfPfyJRdk&si=abc',
-    'https://youtu.be/jfKfPfyJRdk?si=abc',
-    'https://www.youtube.com/live/jfKfPfyJRdk',
-    // RD is a mix made for one person: only its video can be played here.
-    'https://www.youtube.com/watch?v=jfKfPfyJRdk&list=RDjfKfPfyJRdk',
-  ])('reads the YouTube video in %s', (link) => {
-    expect(readMusicLink(link)).toEqual({
-      service: 'YouTube',
-      url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
-      embedUrl: 'https://www.youtube-nocookie.com/embed/jfKfPfyJRdk',
-    });
-  });
-
-  it('plays the whole playlist when a video was opened from one', () => {
-    const list = 'PLabcdefghijklmnop';
-    expect(
-      readMusicLink(`https://www.youtube.com/watch?v=jfKfPfyJRdk&list=${list}`)?.embedUrl,
-    ).toBe(`https://www.youtube-nocookie.com/embed/videoseries?list=${list}`);
-  });
-
-  it.each([
-    ['nothing', ''],
-    ['plain text', 'lofi beats'],
-    ['another site', 'https://example.com/watch?v=jfKfPfyJRdk'],
-    ['a site that only looks like Spotify', `https://open.spotify.com.example.com/track/${LIST}`],
-    ['a script', 'javascript:alert(1)'],
-    ['a link without https', `http://open.spotify.com/track/${LIST}`],
-    ['a Spotify page that is no music', 'https://open.spotify.com/search'],
-    ['a Spotify id with a path in it', 'https://open.spotify.com/track/../../evil'],
-    ['the YouTube home page', 'https://www.youtube.com/'],
-    ['a video id with extras', 'https://youtu.be/jfKfPfyJRdk/extra'],
-  ])('refuses %s', (_what, text) => {
-    expect(readMusicLink(text)).toBeNull();
-  });
-
-  it('accepts all the ready-made music, already in its short form', () => {
-    for (const { url } of STUDY_MUSIC) {
-      expect(readMusicLink(url)?.url).toBe(url);
-    }
+describe('the addresses', () => {
+  it('are built from the id', () => {
+    expect(playerUrl(video)).toBe('https://www.youtube-nocookie.com/embed/n61ULEU7CO0?autoplay=1');
+    expect(playerUrl(playlist)).toBe(
+      'https://www.youtube-nocookie.com/embed/videoseries?list=PLabcdefghijklmnop&autoplay=1',
+    );
+    expect(youTubeUrl(video)).toBe('https://www.youtube.com/watch?v=n61ULEU7CO0');
+    expect(youTubeUrl(playlist)).toBe('https://www.youtube.com/playlist?list=PLabcdefghijklmnop');
   });
 });
 
+const BAD: [string, unknown][] = [
+  ['not a list', {}],
+  ['an entry that is no object', [null]],
+  ['an unknown kind', [{ ...video, kind: 'channel' }]],
+  ['no name', [{ kind: 'video', id: video.id }]],
+  ['a video id that is too long', [{ ...video, id: 'n61ULEU7CO0x' }]],
+  // Would add its own settings to the player's address.
+  ['a playlist id with more in it', [{ ...playlist, id: 'PLabcdefghijk&loop=1' }]],
+  ['a path as an id', [{ ...playlist, id: '../../somewhere-else' }]],
+];
+
 describe('parseSavedMusic', () => {
-  it('accepts what the app saves', () => {
-    expect(parseSavedMusic([...STUDY_MUSIC])).toEqual({ ok: true, value: STUDY_MUSIC });
+  it('accepts what the app saves, and the ready-made music', () => {
+    expect(parseSavedMusic([video, playlist])).toEqual({ ok: true, value: [video, playlist] });
+    expect(parseSavedMusic([...STUDY_MUSIC]).ok).toBe(true);
   });
 
-  it.each([
-    ['not a list', {}],
-    ['an entry that is no object', [null]],
-    ['a blank name', [{ ...STUDY_MUSIC[0], name: ' ' }]],
-    ['a name that is too long', [{ ...STUDY_MUSIC[0], name: 'a'.repeat(61) }]],
-    ['a link to another site', [{ name: 'A', url: 'https://example.com' }]],
-  ])('refuses %s', (_what, data) => {
+  it.each(BAD)('refuses %s', (_what, data) => {
     expect(parseSavedMusic(data).ok).toBe(false);
+  });
+
+  it('refuses the links saved by the first version of the player', () => {
+    expect(parseSavedMusic([{ name: 'A', url: 'https://open.spotify.com/track/x' }]).ok).toBe(
+      false,
+    );
+  });
+});
+
+describe('parseFoundMusic', () => {
+  it('accepts results, and an empty list', () => {
+    const found = [{ ...video, channel: 'Lofi Girl' }];
+    expect(parseFoundMusic(found)).toEqual(found);
+    expect(parseFoundMusic([])).toEqual([]);
+  });
+
+  it.each([...BAD, ['no channel', [video]] as [string, unknown]])('throws on %s', (_what, data) => {
+    expect(() => parseFoundMusic(data)).toThrow();
   });
 });

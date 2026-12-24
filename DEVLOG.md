@@ -707,3 +707,7 @@ The target-GPA calculator only looked at unfinished courses, so it said 3 was ou
 **Not tested:** the new calculator on a real phone.
 
 723 tests and the build pass.
+
+## 2026-12-24 (night, after the makeup exams): The calculator on my phone
+
+I tried the new GPA calculator on my phone, and it works. That was the one thing still not tested.

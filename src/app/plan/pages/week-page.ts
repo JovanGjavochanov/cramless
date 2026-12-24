@@ -52,23 +52,25 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
       <div class="alert" role="alert">
         <p>
           <strong>Some of your saved data couldn't be read</strong>, so this plan may be missing
-          things. The <a routerLink="/courses">Courses</a> and
-          <a routerLink="/availability">Availability</a> pages say what went wrong.
+          things. These pages say what went wrong:
         </p>
+        <div class="actions">
+          <a class="button secondary small" routerLink="/courses">Courses</a>
+          <a class="button secondary small" routerLink="/availability">Availability</a>
+        </div>
       </div>
     }
 
     <!-- Empty states: say what's missing and where to add it, instead of an empty grid. -->
     @if (noCourses()) {
       <div class="note">
-        <p>There's nothing to plan yet. <a routerLink="/courses">Add your courses</a> first.</p>
+        <p>There's nothing to plan yet. Your courses come first.</p>
+        <a class="button secondary small" routerLink="/courses">Add your courses</a>
       </div>
     } @else if (noFreeTime()) {
       <div class="note">
-        <p>
-          You haven't said when you can study.
-          <a routerLink="/availability">Add your free time</a> and the plan fills in.
-        </p>
+        <p>You haven't said when you can study. Add your free time and the plan fills in.</p>
+        <a class="button secondary small" routerLink="/availability">Add your free time</a>
       </div>
     } @else {
       @if (plan.unplaced().noExamDate.length > 0) {
@@ -78,17 +80,18 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
             {{ plan.unplaced().noExamDate.join(', ') }} ({{
               hours(plan.unplaced().noExamDateHours)
             }}
-            of work). Add the date on each <a routerLink="/courses">course's page</a>.
+            of work). You add the date on the course's page.
           </p>
+          <a class="button secondary small" routerLink="/courses">Choose a course</a>
         </div>
       }
       @if (plan.unplaced().outOfTimeHours > 0) {
         <div class="note">
           <p>
             <strong>{{ hours(plan.unplaced().outOfTimeHours) }} of work didn't fit</strong> before
-            its exam or deadline. More <a routerLink="/availability">free time</a> or more hours a
-            day would help.
+            its exam or deadline. More free time or more hours a day would help.
           </p>
+          <a class="button secondary small" routerLink="/availability">Change your free time</a>
         </div>
       }
       <p>

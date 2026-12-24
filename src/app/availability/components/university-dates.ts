@@ -13,9 +13,10 @@ import { AvailabilityStore } from '../availability-store';
       <h2 id="university-heading">University dates</h2>
       @if (store.calendar().length === 0) {
         <p>
-          No university calendar yet. Start from the preset on the
-          <a routerLink="/courses">Courses page</a> to add the holidays and exam weeks.
+          No university calendar yet. The preset on the Courses page adds the holidays and exam
+          weeks.
         </p>
+        <a class="button secondary small" routerLink="/courses">Go to Courses</a>
       } @else {
         <p class="hint">
           From the preset, so you don't have to enter them. Nothing is planned on public holidays;

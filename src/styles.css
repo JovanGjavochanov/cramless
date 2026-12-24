@@ -208,6 +208,38 @@ main > :not(router-outlet) {
   border-radius: var(--radius-small);
 }
 
+/* A course's name that opens its page. It looks like a title, not like a blue link in a
+   text; the arrow says it goes somewhere. ('/ ""' keeps the arrow out of screen readers.) */
+.name-link {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.name-link::after {
+  content: '\a0›' / ''; /* \a0: a space that doesn't let the arrow wrap alone */
+  color: var(--accent-text);
+}
+
+.name-link:hover {
+  text-decoration: underline;
+}
+
+/* A box that opens with a click anywhere on it: its link is stretched over the whole box. */
+.link-card {
+  position: relative;
+}
+
+.link-card .name-link::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.link-card:hover {
+  border-color: var(--border-strong);
+}
+
 /* ---------- Badges ---------- */
 
 .badge {
@@ -303,6 +335,11 @@ main > :not(router-outlet) {
 .alert a {
   color: inherit;
   font-weight: 600;
+}
+
+.note .button,
+.alert .actions {
+  margin-top: 0.25rem;
 }
 
 .alert ul {

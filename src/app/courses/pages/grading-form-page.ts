@@ -81,13 +81,13 @@ import {
 
         <div class="actions">
           <button type="submit">Save grading parts</button>
-          <a [routerLink]="['/courses', id()]">Cancel</a>
+          <a class="button secondary" [routerLink]="['/courses', id()]">Cancel</a>
         </div>
       </form>
     } @else {
       <h1>Course not found</h1>
       <p>There's no course with this address.</p>
-      <a routerLink="/courses">Back to your courses</a>
+      <a class="button" routerLink="/courses">Back to your courses</a>
     }
   `,
   styles: `

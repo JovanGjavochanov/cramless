@@ -40,9 +40,12 @@ import { countdownText, nextExam } from './next-exam';
       <div class="alert" role="alert">
         <p>
           <strong>Some of your saved data couldn't be read</strong>, so this page may be missing
-          things. The <a routerLink="/courses">Courses</a> and
-          <a routerLink="/availability">Availability</a> pages say what went wrong.
+          things. These pages say what went wrong:
         </p>
+        <div class="actions">
+          <a class="button secondary small" routerLink="/courses">Courses</a>
+          <a class="button secondary small" routerLink="/availability">Availability</a>
+        </div>
       </div>
     }
 
@@ -61,13 +64,11 @@ import { countdownText, nextExam } from './next-exam';
         <section class="card" aria-labelledby="sessions-heading">
           <div class="card-head">
             <h2 id="sessions-heading"><app-icon name="target" />Today's sessions</h2>
-            <a routerLink="/week">See the whole week</a>
+            <a class="button secondary small" routerLink="/week">See the whole week</a>
           </div>
           @if (noFreeTime()) {
-            <p>
-              You haven't said when you can study.
-              <a routerLink="/availability">Add your free time</a> and the plan fills in.
-            </p>
+            <p>You haven't said when you can study. Add your free time and the plan fills in.</p>
+            <a class="button" routerLink="/availability">Add your free time</a>
           } @else if (sessions().length === 0) {
             <p>Nothing is planned for today.</p>
           } @else {
@@ -99,21 +100,22 @@ import { countdownText, nextExam } from './next-exam';
             @if (exam(); as exam) {
               <div>
                 <span class="code">{{ exam.course.code }}</span>
-                &ngsp;<a class="exam" [routerLink]="['/courses', exam.course.id]">{{
+                &ngsp;<a class="exam name-link" [routerLink]="['/courses', exam.course.id]">{{
                   exam.course.name
                 }}</a>
                 &ngsp;<strong class="countdown">{{ countdown(exam.daysLeft) }}</strong>
               </div>
               <p class="muted">{{ exam.date | date: 'EEEE d MMMM' }} at {{ exam.start }}.</p>
             } @else {
-              <p>No exam dates yet. Add them on each <a routerLink="/courses">course's page</a>.</p>
+              <p>No exam dates yet. You add them on each course's page.</p>
+              <a class="button secondary small" routerLink="/courses">Choose a course</a>
             }
           </section>
 
           <section class="card" aria-labelledby="classes-heading">
             <div class="card-head">
               <h2 id="classes-heading"><app-icon name="timetable" />Classes today</h2>
-              <a routerLink="/timetable">See the timetable</a>
+              <a class="button secondary small" routerLink="/timetable">See the timetable</a>
             </div>
             @if (classes().length === 0) {
               <p class="muted">No classes today.</p>
@@ -134,11 +136,13 @@ import { countdownText, nextExam } from './next-exam';
             } @else {
               <ul class="rows">
                 @for (item of atRisk(); track item.id) {
-                  <li>
+                  <li class="link-card">
                     <p>
-                      <a [routerLink]="['/courses', item.id]">{{ item.code }} {{ item.name }}</a
-                      >: {{ item.reason }}
+                      <a class="name-link" [routerLink]="['/courses', item.id]"
+                        ><span class="code">{{ item.code }}</span> {{ item.name }}</a
+                      >
                     </p>
+                    <p class="muted">{{ item.reason }}</p>
                   </li>
                 }
               </ul>
@@ -150,7 +154,7 @@ import { countdownText, nextExam } from './next-exam';
       <section class="semester" aria-labelledby="courses-heading">
         <div class="card-head">
           <h2 id="courses-heading"><app-icon name="courses" />Courses this semester</h2>
-          <a routerLink="/grades">See your grades</a>
+          <a class="button secondary small" routerLink="/grades">See your grades</a>
         </div>
         <ul class="card-grid">
           @for (course of courses(); track course.id) {
@@ -207,7 +211,6 @@ import { countdownText, nextExam } from './next-exam';
     }
     .exam {
       display: block;
-      font-weight: 600;
     }
     .countdown {
       display: block;

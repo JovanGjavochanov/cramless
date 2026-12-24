@@ -113,7 +113,7 @@ describe('TimetablePage', () => {
   it('asks for courses first', () => {
     const el = render();
 
-    expect(text(el)).toContain('add your courses first');
+    expect(text(el)).toContain('your courses come first');
     expect(el.querySelector('form')).toBeNull();
   });
 

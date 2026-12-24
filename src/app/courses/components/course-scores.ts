@@ -8,7 +8,7 @@ import { courseStanding, percentToGrade } from '../../grades/grades';
   selector: 'app-course-scores',
   imports: [RouterLink],
   template: `
-    <article class="card">
+    <article class="card link-card">
       <div class="card-head">
         <span class="code">{{ course().code }}</span>
         @if (percent(); as percent) {
@@ -16,7 +16,7 @@ import { courseStanding, percentToGrade } from '../../grades/grades';
         }
       </div>
       <h3>
-        <a [routerLink]="['/courses', course().id]">{{ course().name }}</a>
+        <a class="name-link" [routerLink]="['/courses', course().id]">{{ course().name }}</a>
       </h3>
       @if (course().gradeComponents.length === 0) {
         <p class="muted">No grading parts added yet.</p>
@@ -56,13 +56,6 @@ import { courseStanding, percentToGrade } from '../../grades/grades';
     h3 {
       font-size: 1rem;
       line-height: 1.35;
-    }
-    h3 a {
-      color: inherit;
-      text-decoration: none;
-    }
-    h3 a:hover {
-      text-decoration: underline;
     }
     .table {
       font-size: 0.875rem;

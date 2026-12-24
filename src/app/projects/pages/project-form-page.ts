@@ -21,7 +21,7 @@ import { ProjectStore } from '../project-store';
     @if (!course() || (projectId() && !existing())) {
       <h1>Not found</h1>
       <p>There's no {{ course() ? 'project' : 'course' }} with this address.</p>
-      <a routerLink="/courses">Back to your courses</a>
+      <a class="button" routerLink="/courses">Back to your courses</a>
     } @else {
       <h1>{{ existing() ? 'Edit project' : 'Add a project' }}</h1>
       <p>{{ course()?.code }} {{ course()?.name }}</p>
@@ -75,7 +75,7 @@ import { ProjectStore } from '../project-store';
 
         <div class="actions">
           <button type="submit">{{ existing() ? 'Save changes' : 'Add project' }}</button>
-          <a [routerLink]="['/courses', id()]">Cancel</a>
+          <a class="button secondary" [routerLink]="['/courses', id()]">Cancel</a>
         </div>
       </form>
 

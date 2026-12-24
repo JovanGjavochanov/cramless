@@ -16,18 +16,21 @@ import { TimerService } from './timer-service';
   imports: [RouterLink, DailyGames, MinesweeperGame],
   host: { '(document:visibilitychange)': 'hidden.set(document.hidden)' },
   template: `
-    <h1>Relax zone</h1>
+    <div class="page-head">
+      <h1>Relax zone</h1>
+      <a class="button secondary small" routerLink="/focus">Back to the timer</a>
+    </div>
     @if (breakOn()) {
       <p>
-        Your break ends in <strong>{{ left() }}</strong>. Then it's back to the
-        <a routerLink="/focus">timer</a>, but you can finish a Minesweeper game you've started.
+        Your break ends in <strong>{{ left() }}</strong>. Then it's back to the timer, but you can
+        finish a Minesweeper game you've started.
       </p>
     }
     <!-- Always on the page, so a screen reader announces the text when it appears. -->
     <p role="status">
       @if (!breakOn()) {
-        Your break is over. You can finish this game, then go back to the
-        <a routerLink="/focus">timer</a>. A new game has to wait for the next break.
+        Your break is over. You can finish this game, then go back to the timer. A new game has to
+        wait for the next break.
       }
     </p>
 

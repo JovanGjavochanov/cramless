@@ -50,16 +50,15 @@ import { TimetableStore } from './timetable-store';
       </div>
     }
 
-    <p class="note info">
-      <strong>Classes don't block study time by themselves.</strong>
-      <span
-        >The plan only uses the free time you enter on the
-        <a routerLink="/availability">Availability page</a>, so leave your classes out of it.</span
-      >
-    </p>
+    <div class="note info">
+      <p><strong>Classes don't block study time by themselves.</strong></p>
+      <p>The plan only uses the free time you enter, so leave your classes out of it.</p>
+      <a class="button secondary small" routerLink="/availability">Your free time</a>
+    </div>
 
     @if (courses.courses().length === 0) {
-      <p>A class belongs to a course, so <a routerLink="/courses">add your courses</a> first.</p>
+      <p>A class belongs to a course, so your courses come first.</p>
+      <a class="button" routerLink="/courses">Add your courses</a>
     } @else {
       @if (store.classes().length === 0) {
         <section class="card" aria-labelledby="empty-title">

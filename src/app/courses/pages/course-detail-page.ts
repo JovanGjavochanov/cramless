@@ -22,7 +22,7 @@ import {
   selector: 'app-course-detail-page',
   imports: [RouterLink, DatePipe, TopicRow, RatingInput, GradeCalculator],
   template: `
-    <a class="back" routerLink="/courses">← All courses</a>
+    <a class="back button secondary small" routerLink="/courses">← All courses</a>
 
     @if (saveFailed()) {
       <div class="alert" role="alert">
@@ -124,8 +124,10 @@ import {
                 <span>{{ project.title }}</span>
                 <span class="meta">
                   due {{ project.deadline | date: 'EEE d MMM' }} ·
-                  {{ hours(project.estimatedHours) }} · {{ statusLabel(project.status) }} ·
-                  <a [routerLink]="['/courses', course.id, 'projects', project.id, 'edit']"
+                  {{ hours(project.estimatedHours) }} · {{ statusLabel(project.status) }}
+                  <a
+                    class="button secondary small"
+                    [routerLink]="['/courses', course.id, 'projects', project.id, 'edit']"
                     >Edit<span class="visually-hidden"> {{ project.title }}</span></a
                   >
                 </span>
@@ -145,9 +147,12 @@ import {
             @if (!course.exam) {
               Add the exam date so Cramless can plan towards it.
             } @else {
-              Check your <a routerLink="/availability">free time</a>.
+              Check whether you have free time before the exam.
             }
           </p>
+          @if (course.exam) {
+            <a class="button secondary small" routerLink="/availability">Check your free time</a>
+          }
         } @else {
           <p>
             {{ sessions().done }} done, {{ sessions().missed }} missed,
@@ -170,10 +175,8 @@ import {
               }
             </ul>
             @if (sessions().upcoming.length > 10) {
-              <p>
-                And {{ sessions().upcoming.length - 10 }} more. See them all on the
-                <a routerLink="/week">week view</a>.
-              </p>
+              <p>And {{ sessions().upcoming.length - 10 }} more.</p>
+              <a class="button secondary small" routerLink="/week">See the whole week</a>
             }
           }
         }

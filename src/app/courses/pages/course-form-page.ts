@@ -21,7 +21,7 @@ import {
     @if (id() && !existing()) {
       <h1>Course not found</h1>
       <p>There's no course with this address, so there's nothing to edit.</p>
-      <a routerLink="/courses">Back to your courses</a>
+      <a class="button" routerLink="/courses">Back to your courses</a>
     } @else {
       <h1>{{ existing() ? 'Edit ' + existing()?.name : 'Add a course' }}</h1>
 
@@ -109,7 +109,7 @@ import {
 
         <div class="actions">
           <button type="submit">{{ existing() ? 'Save changes' : 'Add course' }}</button>
-          <a [routerLink]="cancelLink()">Cancel</a>
+          <a class="button secondary" [routerLink]="cancelLink()">Cancel</a>
         </div>
       </form>
 

@@ -31,7 +31,8 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
     <h1>Grades</h1>
 
     @if (rows().length === 0) {
-      <p>No courses yet. <a routerLink="/courses">Add your courses</a> to see your grades.</p>
+      <p>No courses yet. Add your courses to see your grades.</p>
+      <a class="button" routerLink="/courses">Add your courses</a>
     } @else {
       <dl class="stats">
         <div>
@@ -97,7 +98,9 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
               @for (row of rows(); track row.id) {
                 <tr>
                   <th scope="row">
-                    <a [routerLink]="['/courses', row.id]">{{ row.name }}</a>&ngsp;
+                    <a class="name-link" [routerLink]="['/courses', row.id]">{{
+                      row.name
+                    }}</a>&ngsp;
                     <span class="code">{{ row.code }}</span>
                   </th>
                   <td class="number">{{ row.ects }}</td>

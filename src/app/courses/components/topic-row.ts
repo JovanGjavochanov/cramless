@@ -14,12 +14,14 @@ import { assessmentSummary, formatHours, statusLabel } from '../course-summary';
     <span class="title">{{ topic().title }}</span>
     <span class="meta">
       {{ hours() }} ·
-      <span class="badge" [class.ok]="topic().status === 'confident'">{{ status() }}</span> ·
+      <span class="badge" [class.ok]="topic().status === 'confident'">{{ status() }}</span>
       @if (assessment()) {
-        {{ assessment() }} ·
+        · {{ assessment() }}
       }
       <!-- The hidden words make the link "Edit JavaScript basics" for screen readers. -->
-      <a [routerLink]="['/courses', courseId(), 'topics', topic().id, 'edit']"
+      <a
+        class="button secondary small"
+        [routerLink]="['/courses', courseId(), 'topics', topic().id, 'edit']"
         >Edit<span class="visually-hidden"> {{ topic().title }}</span></a
       >
     </span>
@@ -29,6 +31,10 @@ import { assessmentSummary, formatHours, statusLabel } from '../course-summary';
       font-weight: 500;
     }
     .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.375rem;
       font-size: 0.9375rem;
       color: var(--text-muted);
     }

@@ -23,12 +23,12 @@ const READINESS_BADGES: Record<ReadinessLevel, string> = {
   selector: 'app-course-card',
   imports: [RouterLink, DatePipe],
   template: `
-    <article class="card">
+    <article class="card link-card">
       <h2>
         <!-- The whole heading is the link, so its name is the course name. -->
-        <a [routerLink]="['/courses', course().id]">
-          <span class="code">{{ course().code }}</span> {{ course().name }}
-        </a>
+        <a class="name-link" [routerLink]="['/courses', course().id]"
+          ><span class="code">{{ course().code }}</span> {{ course().name }}</a
+        >
       </h2>
       <dl>
         <div>
@@ -60,13 +60,6 @@ const READINESS_BADGES: Record<ReadinessLevel, string> = {
     .card {
       height: 100%;
       grid-template-rows: auto auto 1fr; /* the readiness line sits at the bottom of every card */
-    }
-    h2 a {
-      color: inherit;
-      text-decoration: none;
-    }
-    h2 a:hover {
-      text-decoration: underline;
     }
     h2 .code {
       display: block;

@@ -66,7 +66,8 @@ import { CourseStore } from '../course-store';
     @if (store.courses().length === 0) {
       <p>You don't have any courses yet.</p>
       <app-onboarding-panel (started)="focusHeading()" />
-      <p>Or start from scratch: <a routerLink="/courses/new">add your first course</a>.</p>
+      <p>Or start from scratch:</p>
+      <a class="button secondary" routerLink="/courses/new">Add your first course</a>
     } @else {
       <ul class="card-grid">
         @for (card of cards(); track card.course.id) {

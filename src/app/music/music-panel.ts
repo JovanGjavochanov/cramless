@@ -106,6 +106,7 @@ import { MusicStore } from './music-store';
       padding: 0 1.125rem 1.125rem;
     }
     :host(.small) {
+      grid-template-rows: minmax(0, 1fr);
       padding: 0;
     }
     h2 {
@@ -133,6 +134,12 @@ import { MusicStore } from './music-store';
       aspect-ratio: 16 / 9;
       border: 0;
       border-radius: var(--radius-small);
+    }
+    /* The dock gives the small player its size. */
+    :host(.small) iframe {
+      height: 100%;
+      aspect-ratio: auto;
+      border-radius: 0 0 calc(var(--radius) - 2px) calc(var(--radius) - 2px);
     }
     .chips {
       gap: 0.5rem;

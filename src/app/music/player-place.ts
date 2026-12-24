@@ -21,22 +21,26 @@ export interface Sample {
   readonly time: number;
 }
 
-/** Clockwise, starting where the player first appears. */
-const CORNERS: readonly Place[] = [
-  { x: 1, y: 1 },
-  { x: 0, y: 1 },
-  { x: 0, y: 0 },
-  { x: 1, y: 0 },
-];
-export const START = CORNERS[0];
+/** The edges of the player on the screen, in pixels. */
+export interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** The player first appears in the bottom right corner. */
+export const START_PLACE: Place = { x: 1, y: 1 };
 
 /** Free edge around the player, in pixels. Below it there's also room for the buttons. */
-export const EDGE = 8;
-export const BUTTONS = 56;
+const EDGE = 8;
+const BUTTONS = 56;
 
-/** Widths of the video, in pixels. YouTube doesn't allow less than 200 × 200. */
-const WIDTHS = [200, 280, 360, 480];
-const MIN_HEIGHT = 200;
+/** The smallest video YouTube allows, in pixels. */
+const MIN = 200;
+export const START_SIZE: Size = { width: MIN, height: MIN };
+/** The widths of the video that the plus and minus buttons go through. */
+const WIDTHS = [MIN, 280, 360, 480];
 /** What the box adds around the video: the bar with the buttons, and the border. */
 const BAR = 36;
 const BORDER = 4;
@@ -48,14 +52,67 @@ const FLICK_TIME = 100;
 
 const between0And1 = (value: number) => Math.min(Math.max(value, 0), 1);
 
-/** The widths that fit on this screen. The smallest is always there. */
-export function widthsFor(screen: Size): readonly number[] {
-  return WIDTHS.filter((width, index) => {
-    const height = Math.max((width * 9) / 16, MIN_HEIGHT) + BAR + BORDER;
-    const fits =
-      width + BORDER <= screen.width - 2 * EDGE && height <= screen.height - EDGE - BUTTONS;
-    return index === 0 || fits;
-  });
+/**
+ * The next size of the video for the plus (1) or minus (-1) button, in the shape of a
+ * video. Null when there is no smaller one, or no bigger one that fits on the screen.
+ */
+export function nextSize(size: Size, by: 1 | -1, screen: Size): Size | null {
+  const width =
+    by === 1
+      ? WIDTHS.find((width) => width > size.width)
+      : WIDTHS.filter((width) => width < size.width).at(-1);
+  if (width === undefined) {
+    return null;
+  }
+  const height = Math.max((width * 9) / 16, MIN);
+  const fits =
+    width + BORDER <= screen.width - 2 * EDGE &&
+    height + BAR + BORDER <= screen.height - EDGE - BUTTONS;
+  return fits || by === -1 ? { width, height } : null;
+}
+
+/**
+ * The size and place after dragging edges of the box by some pixels. `edges` says which:
+ * x is -1 for the left edge and 1 for the right, y is -1 for the top and 1 for the bottom.
+ */
+export function resizeBox(
+  box: Box,
+  edges: Place,
+  dx: number,
+  dy: number,
+  screen: Size,
+): { readonly place: Place; readonly size: Size } {
+  const x = resizeSide(box.left, box.right, edges.x, dx, MIN + BORDER, screen.width - EDGE);
+  const y = resizeSide(
+    box.top,
+    box.bottom,
+    edges.y,
+    dy,
+    MIN + BAR + BORDER,
+    screen.height - BUTTONS,
+  );
+  return {
+    place: { x: x.place, y: y.place },
+    size: { width: x.length - BORDER, height: y.length - BAR - BORDER },
+  };
+}
+
+/** One direction of resizeBox. Only the dragged edge moves, the other one stays. */
+function resizeSide(
+  start: number,
+  end: number,
+  edge: number,
+  moved: number,
+  min: number,
+  limit: number,
+): { readonly length: number; readonly place: number } {
+  if (edge === -1) {
+    start = Math.max(Math.min(start + moved, end - min), EDGE);
+  } else if (edge === 1) {
+    end = Math.min(Math.max(end + moved, start + min), limit);
+  }
+  const free = limit - EDGE - (end - start);
+  return { length: end - start, place: free > 0 ? between0And1((start - EDGE) / free) : 0 };
 }
 
 /** The place after moving by some pixels. It can't leave the screen. */
@@ -86,12 +143,4 @@ export function letGo(place: Place, samples: readonly Sample[]): Place {
   const edge = (moved: number, stay: number) =>
     Math.abs(moved) < distance / 3 ? stay : moved > 0 ? 1 : 0;
   return { x: edge(dx, place.x), y: edge(dy, place.y) };
-}
-
-/** The corner after the nearest one, clockwise. */
-export function nextCorner(place: Place): Place {
-  const nearest = CORNERS.findIndex(
-    ({ x, y }) => x === Math.round(place.x) && y === Math.round(place.y),
-  );
-  return CORNERS[(nearest + 1) % CORNERS.length];
 }

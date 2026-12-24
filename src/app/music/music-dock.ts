@@ -3,7 +3,8 @@ import { Icon } from '../shared/icon';
 import { MusicPanel } from './music-panel';
 import { MusicStore } from './music-store';
 import { PlayerBar } from './player-bar';
-import { Size, START, widthsFor } from './player-place';
+import { PlayerEdges } from './player-edges';
+import { Size, START_PLACE, START_SIZE } from './player-place';
 
 /**
  * The Music button in the corner of every page, and the panel it opens. It's part of
@@ -14,7 +15,7 @@ import { Size, START, widthsFor } from './player-place';
  */
 @Component({
   selector: 'app-music-dock',
-  imports: [Icon, MusicPanel, PlayerBar],
+  imports: [Icon, MusicPanel, PlayerBar, PlayerEdges],
   host: { '(keydown.escape)': 'close()', '(window:resize)': 'screen.set(screenSize())' },
   template: `
     <aside aria-label="Music">
@@ -34,35 +35,45 @@ import { Size, START, widthsFor } from './player-place';
           {{ open() ? 'Close music' : 'Music' }}
         </button>
       </div>
-      <div
-        #panel
-        id="music-panel"
-        class="panel card"
-        [class.small]="small()"
-        [class.dragging]="dragging()"
-        [style.--x]="place().x"
-        [style.--y]="place().y"
-        [style.--video-width.px]="width()"
-        [hidden]="!open() && !small()"
-      >
-        @if (small()) {
-          <app-player-bar
-            [box]="panel"
-            [screen]="screen()"
-            [sizes]="widths().length"
-            [(place)]="place"
-            [(size)]="size"
-            [(dragging)]="dragging"
-          />
-        }
-        <!-- Downloaded the first time it's opened, so it doesn't slow down the first page. -->
-        @defer (when open()) {
-          <app-music-panel [small]="small()" />
-        } @loading {
-          <p>Loading the player…</p>
-        } @error {
-          <p role="alert">The player didn't load. Check your connection and reload the page.</p>
-        }
+      <!-- Measured again before every drag: a page with a scrollbar has less width. -->
+      <div class="area" [class.small]="small()" (pointerdown)="screen.set(screenSize())">
+        <div
+          #panel
+          id="music-panel"
+          class="panel card"
+          [class.small]="small()"
+          [class.sliding]="sliding()"
+          [style.--x]="place().x"
+          [style.--y]="place().y"
+          [style.--video-width.px]="size().width"
+          [style.--video-height.px]="size().height"
+          [hidden]="!open() && !small()"
+        >
+          @if (small()) {
+            <app-player-bar
+              [box]="panel"
+              [screen]="screen()"
+              [(place)]="place"
+              [(size)]="size"
+              [(sliding)]="sliding"
+            />
+            <app-player-edges
+              [box]="panel"
+              [screen]="screen()"
+              [(place)]="place"
+              [(size)]="size"
+              [(sliding)]="sliding"
+            />
+          }
+          <!-- Downloaded the first time it's opened, so it doesn't slow down the first page. -->
+          @defer (when open()) {
+            <app-music-panel [small]="small()" />
+          } @loading {
+            <p>Loading the player…</p>
+          } @error {
+            <p role="alert">The player didn't load. Check your connection and reload the page.</p>
+          }
+        </div>
       </div>
     </aside>
   `,
@@ -101,27 +112,36 @@ import { Size, START, widthsFor } from './player-place';
     .panel > p {
       margin: 1.125rem;
     }
-    /* --x and --y go from 0 to 1 (see Place). At 0 the left edge of the player is at the
-       left of the screen, at 1 its right edge is at the right: translate moves it back by
-       that part of its own size. 8px and 56px are EDGE and BUTTONS in player-place.ts. */
-    .panel.small {
+    /* Where the small player can be: the screen without a thin edge, and without the
+       buttons below. 8px and 56px are EDGE and BUTTONS in player-place.ts. */
+    .area.small {
       position: fixed;
-      left: calc(8px + var(--x) * (100% - 16px));
-      top: calc(8px + var(--y) * (100% - 64px));
-      translate: calc(var(--x) * -100%) calc(var(--y) * -100%);
-      gap: 0;
-      width: calc(var(--video-width) + 4px); /* and the border */
-      max-height: none;
-      overflow: hidden;
+      inset: 8px 8px 56px;
+      container-type: size; /* 100cqw and 100cqh below are the size of this area */
+      pointer-events: none; /* the page behind it still gets the clicks */
     }
-    /* Slides to the edge after a flick, but follows the finger at once. */
-    @media (prefers-reduced-motion: no-preference) {
-      .panel.small:not(.dragging) {
-        transition:
-          left 250ms ease-out,
-          top 250ms ease-out,
-          translate 250ms ease-out;
-      }
+    /* --x and --y go from 0 to 1 (see Place): the part of the free space before it.
+       Only translate changes when it moves. The graphics chip can do that alone, without
+       a new layout of the page, so it's smooth on a phone too. */
+    .panel.small {
+      --width: min(var(--video-width) + 4px, 100cqw); /* the video and the border */
+      --height: min(var(--video-height) + 40px, 100cqh); /* and the bar */
+      position: absolute;
+      grid-template-rows: auto minmax(0, 1fr);
+      align-content: stretch;
+      gap: 0;
+      width: var(--width);
+      height: var(--height);
+      max-height: none;
+      overflow: visible; /* the edges to grab are around it */
+      pointer-events: auto;
+      translate: calc(var(--x) * (100cqw - var(--width))) calc(var(--y) * (100cqh - var(--height)));
+      will-change: translate;
+    }
+    /* Fast at first and slow at the end, like something that was thrown. It also slides
+       with "reduced motion" on: the user makes this movement, it doesn't start by itself. */
+    .panel.sliding {
+      transition: translate 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     .panel[hidden] {
       display: none; /* .card sets its own display, which would win over the attribute */
@@ -135,14 +155,10 @@ export class MusicDock {
   protected readonly small = computed(() => !this.open() && this.#music.current() !== null);
 
   // Kept here and not in the bar, so a player that was moved is still there the next time.
-  protected readonly place = signal(START);
-  protected readonly size = signal(0);
-  protected readonly dragging = signal(false);
+  protected readonly place = signal(START_PLACE);
+  protected readonly size = signal(START_SIZE);
+  protected readonly sliding = signal(false);
   protected readonly screen = signal(this.screenSize());
-  protected readonly widths = computed(() => widthsFor(this.screen()));
-  protected readonly width = computed(
-    () => this.widths()[Math.min(this.size(), this.widths().length - 1)],
-  );
 
   private readonly toggle = viewChild.required<ElementRef<HTMLElement>>('toggle');
 

@@ -123,22 +123,23 @@ describe('MusicDock', () => {
       await open();
       await press('Lofi');
       await press('Close music');
-      grip().setPointerCapture = () => undefined; // jsdom doesn't have it
+      for (const target of [grip(), ...el.querySelectorAll('app-player-edges div')]) {
+        target.setPointerCapture = () => undefined; // jsdom doesn't have it
+      }
     });
 
     /** Sends a pointer event at a position and a moment (in milliseconds). */
-    function pointer(type: string, x: number, y: number, time: number): void {
-      const event = new MouseEvent(type, { clientX: x, clientY: y, detail: 1, bubbles: true });
+    function pointer(type: string, x: number, y: number, time: number, target = grip()): void {
+      const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
       Object.defineProperty(event, 'timeStamp', { value: time });
-      grip().dispatchEvent(event);
+      target.dispatchEvent(event);
       fixture.detectChanges();
     }
 
-    it('stays where it was dragged, and the click after the drag does nothing', () => {
+    it('stays where it was dragged', () => {
       pointer('pointerdown', 900, 700, 0);
       pointer('pointermove', 600, 400, 1000);
       pointer('pointerup', 600, 400, 1500);
-      pointer('click', 600, 400, 1500);
 
       const [x, y] = place();
       expect(x).toBeGreaterThan(0);
@@ -152,6 +153,7 @@ describe('MusicDock', () => {
       pointer('pointermove', 860, 660, 30);
       pointer('pointerup', 820, 620, 60);
       expect(place()).toEqual([0, 0]);
+      expect(el.querySelector('#music-panel')!.classList).toContain('sliding');
     });
 
     it('follows nothing after the pointer was cancelled', () => {
@@ -161,14 +163,35 @@ describe('MusicDock', () => {
       expect(place()).toEqual([1, 1]);
     });
 
-    it('moves without dragging: a click for the next corner, or the arrow keys', () => {
+    it('does not move after a click, so a wrong click is harmless', () => {
+      pointer('pointerdown', 900, 700, 0);
+      pointer('pointerup', 900, 700, 80);
       grip().click();
       fixture.detectChanges();
-      expect(place()).toEqual([0, 1]);
+      expect(place()).toEqual([1, 1]);
+    });
 
-      grip().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    it('moves with the arrow keys', () => {
+      grip().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
       fixture.detectChanges();
-      expect(place()[0]).toBeGreaterThan(0);
+      expect(place()[0]).toBeLessThan(1);
+      expect(place()[1]).toBe(1);
+    });
+
+    it('can be resized by dragging an edge, like a window', () => {
+      // 204 × 240 pixels, in the bottom right corner of a screen of 1024 × 768.
+      vi.spyOn(el.querySelector('#music-panel')!, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(812, 472, 204, 240),
+      );
+      const left = el.querySelector<HTMLElement>('app-player-edges .left:not(.top, .bottom)')!;
+      pointer('pointerdown', 810, 600, 0, left);
+      pointer('pointermove', 710, 600, 20, left);
+      expect(width()).toBe('300px');
+      expect(place()).toEqual([1, 1]); // the right edge stayed
+
+      pointer('pointerup', 710, 600, 40, left);
+      pointer('pointermove', 500, 600, 60, left);
+      expect(width()).toBe('300px');
     });
 
     it('gets bigger and smaller, and stops at the smallest YouTube allows', async () => {
@@ -182,7 +205,9 @@ describe('MusicDock', () => {
 
     it('is the same player after moving and resizing, and keeps its place', async () => {
       const before = player();
-      grip().click();
+      pointer('pointerdown', 900, 700, 0);
+      pointer('pointermove', 700, 700, 50);
+      pointer('pointerup', 700, 700, 50);
       await press('Bigger player');
       await press('Music');
       await press('Close music');

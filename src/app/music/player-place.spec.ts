@@ -1,18 +1,67 @@
-import { letGo, moveBy, nextCorner, widthsFor } from './player-place';
+import { letGo, moveBy, nextSize, resizeBox } from './player-place';
 
 const PHONE = { width: 400, height: 800 };
 const BOX = { width: 204, height: 240 };
 
-describe('widthsFor', () => {
-  it('offers bigger players on bigger screens', () => {
-    expect(widthsFor({ width: 320, height: 640 })).toEqual([200, 280]);
-    expect(widthsFor(PHONE)).toEqual([200, 280, 360]);
-    expect(widthsFor({ width: 1440, height: 900 })).toEqual([200, 280, 360, 480]);
+describe('nextSize', () => {
+  it('goes through the sizes that fit on the screen', () => {
+    const small = { width: 200, height: 200 };
+    const middle = { width: 280, height: 200 }; // 16:9 would be lower than YouTube allows
+    const big = { width: 360, height: 202.5 };
+    expect(nextSize(small, 1, PHONE)).toEqual(middle);
+    expect(nextSize(middle, 1, PHONE)).toEqual(big);
+    expect(nextSize(big, 1, PHONE)).toBeNull();
+    expect(nextSize(big, 1, { width: 1440, height: 900 })).toEqual({ width: 480, height: 270 });
+    expect(nextSize(big, 1, { width: 1440, height: 340 })).toBeNull();
+    expect(nextSize(big, -1, PHONE)).toEqual(middle);
+    expect(nextSize(small, -1, PHONE)).toBeNull();
   });
 
-  it('looks at the height too, and always keeps the smallest', () => {
-    expect(widthsFor({ width: 800, height: 340 })).toEqual([200, 280, 360]);
-    expect(widthsFor({ width: 150, height: 150 })).toEqual([200]);
+  it('continues from a size made with the mouse', () => {
+    const wide = { width: 700, height: 210 };
+    const screen = { width: 1440, height: 900 };
+    expect(nextSize(wide, -1, screen)?.width).toBe(480);
+    expect(nextSize(wide, 1, screen)).toBeNull();
+    expect(nextSize({ width: 300, height: 500 }, 1, screen)?.width).toBe(360);
+  });
+});
+
+describe('resizeBox', () => {
+  const SCREEN = { width: 1000, height: 800 };
+  // A video of 296 × 260, with a border of 2 around it and the bar of 36 above.
+  const box = { left: 400, top: 300, right: 700, bottom: 600 };
+
+  /** Where the box is on the screen, from its place and size. */
+  function edges({ place, size }: ReturnType<typeof resizeBox>) {
+    const width = size.width + 4;
+    const height = size.height + 40;
+    const left = 8 + place.x * (SCREEN.width - 16 - width);
+    const top = 8 + place.y * (SCREEN.height - 64 - height);
+    return [left, top, left + width, top + height].map(Math.round);
+  }
+
+  it('moves only the dragged edge', () => {
+    expect(edges(resizeBox(box, { x: 1, y: 0 }, 50, 99, SCREEN))).toEqual([400, 300, 750, 600]);
+    expect(edges(resizeBox(box, { x: 0, y: -1 }, 99, -50, SCREEN))).toEqual([400, 250, 700, 600]);
+  });
+
+  it('moves two edges from a corner', () => {
+    expect(edges(resizeBox(box, { x: -1, y: 1 }, -100, 40, SCREEN))).toEqual([300, 300, 700, 640]);
+  });
+
+  it('keeps the video at least 200 × 200', () => {
+    const { size } = resizeBox(box, { x: 1, y: 1 }, -900, -900, SCREEN);
+    expect(size).toEqual({ width: 200, height: 200 });
+    // Pushing the left edge too far to the right doesn't push the player away.
+    expect(edges(resizeBox(box, { x: -1, y: 0 }, 900, 0, SCREEN))).toEqual([496, 300, 700, 600]);
+  });
+
+  it('stops at the edge of the screen and above the buttons', () => {
+    const { place, size } = resizeBox(box, { x: 1, y: 1 }, 900, 900, SCREEN);
+    expect(edges({ place, size })).toEqual([400, 300, 992, 744]);
+    // As big as it gets, there's no free space left to divide by.
+    const all = { left: 8, top: 8, right: 992, bottom: 700 };
+    expect(resizeBox(all, { x: 0, y: 1 }, 0, 900, SCREEN).place).toEqual({ x: 0, y: 0 });
   });
 });
 
@@ -62,24 +111,5 @@ describe('letGo', () => {
   it('stays without any movement', () => {
     expect(letGo(middle, [])).toEqual(middle);
     expect(letGo(middle, [{ x: 1, y: 1, time: 5 }])).toEqual(middle);
-  });
-});
-
-describe('nextCorner', () => {
-  it('goes around all four and back', () => {
-    const start = { x: 1, y: 1 };
-    const first = nextCorner(start);
-    const second = nextCorner(first);
-    const third = nextCorner(second);
-    expect([first, second, third]).toEqual([
-      { x: 0, y: 1 },
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-    ]);
-    expect(nextCorner(third)).toEqual(start);
-  });
-
-  it('counts from the nearest corner', () => {
-    expect(nextCorner({ x: 0.2, y: 0.1 })).toEqual({ x: 1, y: 0 });
   });
 });

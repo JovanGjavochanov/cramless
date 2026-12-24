@@ -1,9 +1,7 @@
 import { Component, computed, input, model } from '@angular/core';
 import { Icon } from '../shared/icon';
-import { letGo, moveBy, nextCorner, Place, Sample, Size } from './player-place';
+import { letGo, moveBy, nextSize, Place, Sample, Size } from './player-place';
 
-/** Moving less than this (pixels) is a click with an unsteady hand, not a drag. */
-const CLICK_DISTANCE = 5;
 /** One press of an arrow key moves the player this many pixels. */
 const KEY_STEP = 40;
 const KEYS: Readonly<Record<string, readonly [number, number]>> = {
@@ -16,8 +14,7 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
 /**
  * The bar above the small player: drag or flick it to move the player, and make it
  * smaller or bigger. It's not on the video, because YouTube doesn't allow that.
- *
- * Dragging also has two other ways: the arrow keys, and a click for the next corner.
+ * The arrow keys move the player too. A click does nothing, so a wrong one is harmless.
  */
 @Component({
   selector: 'app-player-bar',
@@ -26,13 +23,12 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
     <button
       type="button"
       class="move"
-      aria-label="Move the player to the next corner, or use the arrow keys"
+      aria-label="Move the player with the arrow keys"
       (pointerdown)="start($event)"
       (pointermove)="drag($event)"
       (pointerup)="end($event)"
       (pointercancel)="cancel()"
       (keydown)="key($event)"
-      (click)="click($event)"
     >
       <app-icon name="move" />
       Move
@@ -41,16 +37,16 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
     <button
       type="button"
       aria-label="Smaller player"
-      [attr.aria-disabled]="current() === 0"
-      (click)="resize(-1)"
+      [attr.aria-disabled]="smaller() === null"
+      (click)="resize(smaller())"
     >
       <app-icon name="minus" />
     </button>
     <button
       type="button"
       aria-label="Bigger player"
-      [attr.aria-disabled]="current() === sizes() - 1"
-      (click)="resize(1)"
+      [attr.aria-disabled]="bigger() === null"
+      (click)="resize(bigger())"
     >
       <app-icon name="plus" />
     </button>
@@ -59,6 +55,8 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
     :host {
       display: flex;
       height: 36px; /* BAR in player-place.ts */
+      overflow: hidden; /* rounds the buttons at the ends */
+      border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0;
     }
     button {
       display: inline-flex;
@@ -94,20 +92,18 @@ export class PlayerBar {
   /** The element that moves, to know how much free space there is around it. */
   readonly box = input.required<HTMLElement>();
   readonly screen = input.required<Size>();
-  /** How many sizes fit on the screen. */
-  readonly sizes = input.required<number>();
 
   readonly place = model.required<Place>();
-  readonly size = model.required<number>();
-  readonly dragging = model.required<boolean>();
+  readonly size = model.required<Size>();
+  /** Whether the player slides to its new place, or is there at once. */
+  readonly sliding = model.required<boolean>();
 
-  // A smaller screen can have fewer sizes than the one chosen before.
-  protected readonly current = computed(() => Math.min(this.size(), this.sizes() - 1));
+  protected readonly smaller = computed(() => nextSize(this.size(), -1, this.screen()));
+  protected readonly bigger = computed(() => nextSize(this.size(), 1, this.screen()));
 
   /** Where the drag began, or null when nothing is pressed. */
   #from: { readonly place: Place; readonly x: number; readonly y: number } | null = null;
   #samples: Sample[] = [];
-  #dragged = false;
 
   protected start(event: PointerEvent): void {
     if (event.button !== 0) {
@@ -117,27 +113,21 @@ export class PlayerBar {
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     this.#from = { place: this.place(), x: event.clientX, y: event.clientY };
     this.#samples = [];
-    this.#dragged = false;
+    this.sliding.set(false); // it has to follow the finger at once
     this.#remember(event);
   }
 
   protected drag(event: PointerEvent): void {
-    if (this.#from === null) {
-      return;
-    }
-    this.#remember(event);
-    const dx = event.clientX - this.#from.x;
-    const dy = event.clientY - this.#from.y;
-    if (this.#dragged || Math.hypot(dx, dy) >= CLICK_DISTANCE) {
-      this.#dragged = true;
-      this.dragging.set(true);
-      this.#move(this.#from.place, dx, dy);
+    if (this.#from !== null) {
+      this.#remember(event);
+      this.#move(this.#from.place, event.clientX - this.#from.x, event.clientY - this.#from.y);
     }
   }
 
   protected end(event: PointerEvent): void {
-    if (this.#from !== null && this.#dragged) {
+    if (this.#from !== null) {
       this.#remember(event);
+      this.sliding.set(true);
       this.place.set(letGo(this.place(), this.#samples));
     }
     this.cancel();
@@ -145,26 +135,22 @@ export class PlayerBar {
 
   protected cancel(): void {
     this.#from = null;
-    this.dragging.set(false);
   }
 
   protected key(event: KeyboardEvent): void {
     const step = KEYS[event.key];
     if (step) {
       event.preventDefault(); // the arrows would scroll the page
+      this.sliding.set(true);
       this.#move(this.place(), ...step);
     }
   }
 
-  protected click(event: MouseEvent): void {
-    // The browser also sends a click after a drag. From the keyboard, detail is 0.
-    if (event.detail === 0 || !this.#dragged) {
-      this.place.update(nextCorner);
+  protected resize(size: Size | null): void {
+    if (size !== null) {
+      this.sliding.set(false);
+      this.size.set(size);
     }
-  }
-
-  protected resize(by: 1 | -1): void {
-    this.size.set(Math.min(Math.max(this.current() + by, 0), this.sizes() - 1));
   }
 
   #move(from: Place, dx: number, dy: number): void {

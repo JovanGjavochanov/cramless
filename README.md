@@ -23,16 +23,17 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, 50/10, or your own times (remembered for next time). When the time is up it plays a short sound (you can turn it off) and, in another tab, changes the tab's title.
 - **Relax zone** (`/relax`): only opens while a break is running, and closes when it ends; a game you've begun may be finished first. It links to seven short daily puzzles on other sites: Wordle, Connections, Krillion, Nerdle, Worldle, Bandle and the Lichess chess puzzle.
 - **Minesweeper** (in the relax zone): beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
+- **Music** (on every page): a small panel with study playlists, and your own saved Spotify, YouTube or YouTube Music links. It keeps playing while you change pages, but YouTube stops when you hide the panel, because its rules don't allow a hidden player. Without a Spotify login in the browser, Spotify only plays previews.
 - **Look**: modelled on my.uacs.edu.mk, so it feels familiar to UACS students, with a light and a dark mode. It follows your device until you choose one. It's a student project, not an official UACS website.
 - **Settings**: choose light or dark, download a backup file of everything, restore from one, or delete all your data.
 
-Everything is saved in your browser (localStorage). There is no account and no server (only an article search is sent to Wikipedia), so the backup file is how you keep your data safe or move it to another device.
+Everything is saved in your browser (localStorage). There is no account and no server of its own (an article search goes to Wikipedia, and the music player loads from Spotify or YouTube once you choose something), so the backup file is how you keep your data safe or move it to another device.
 
 ## How it's built
 
 Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, the Angular CDK for drag and drop, Vitest for tests.
 
-- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `timetable`, `availability`, `plan`, `today`, `grades`, `focus`, `articles`, `onboarding`, `settings`), each with its store, pages and components.
+- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `timetable`, `availability`, `plan`, `today`, `grades`, `focus`, `music`, `articles`, `onboarding`, `settings`), each with its store, pages and components.
 - `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own. [How the planner works](#the-hard-part-the-planner) is explained below.
 - `src/app/core/`: the domain types and the one storage service everything is saved through.
 - `src/app/data/`: runtime validation of anything read from storage or files, because TypeScript types don't exist at runtime.

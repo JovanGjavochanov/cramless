@@ -78,12 +78,17 @@ function readPage(page: unknown): { index: number; article: Article } {
           title,
           url: fullurl,
           description: typeof description === 'string' ? description : '',
-          extract: typeof extract === 'string' ? extract : '',
+          extract: typeof extract === 'string' ? withoutEmptyBrackets(extract) : '',
         },
       };
     }
   }
   throw new Error("A page in Wikipedia's answer is incomplete.");
+}
+
+/** Wikipedia leaves out how a word is pronounced, but not its brackets: "Kubernetes (), also …". */
+function withoutEmptyBrackets(text: string): string {
+  return text.replace(/ \([\s,;]*\)/g, '');
 }
 
 /** Wikipedia marks these with a "disambiguation" property, whose value is empty. */

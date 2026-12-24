@@ -39,6 +39,13 @@ describe('parseArticles', () => {
     expect(articles.map((a) => a.title)).toEqual(['Docker (software)']);
   });
 
+  it('removes the empty brackets where a pronunciation was left out', () => {
+    const extract = 'Kubernetes (), also known as K8s (short), runs containers.';
+    const [article] = parseArticles({ query: { pages: [page(1, 'Kubernetes', { extract })] } });
+
+    expect(article.extract).toBe('Kubernetes, also known as K8s (short), runs containers.');
+  });
+
   it('accepts a page without a description or text', () => {
     const [article] = parseArticles({
       query: { pages: [page(1, 'Angular', { description: undefined, extract: undefined })] },

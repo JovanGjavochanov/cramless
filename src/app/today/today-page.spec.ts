@@ -142,7 +142,7 @@ describe('TodayPage', () => {
     await harness.navigateByUrl('/');
 
     const atRisk = section('At risk');
-    expect(atRisk).toContain('CSCI-3401 Course CSCI-3401');
+    expect(atRisk).toContain('CSCI-3401Course CSCI-3401');
     expect(atRisk).toContain("8 hours of work don't fit before the exam.");
     expect(atRisk).not.toContain('CSCI-3701');
   });

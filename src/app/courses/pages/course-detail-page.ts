@@ -46,8 +46,8 @@ import {
           <dt>Exam</dt>
           <dd>
             @if (course.exam; as exam) {
-              {{ exam.date | date: 'EEE d MMM' }}
-              <span class="sub">{{ exam.date | date: 'y' }} at {{ exam.start }}</span>
+              {{ exam.date | date: 'd MMM y' }}
+              <span class="sub">{{ exam.date | date: 'EEEE' }} at {{ exam.start }}</span>
             } @else {
               Not set yet
             }
@@ -121,10 +121,13 @@ import {
           <ul class="rows">
             @for (project of projects(); track project.id) {
               <li>
-                <span>{{ project.title }}</span>
+                <span class="title">{{ project.title }}</span>
                 <span class="meta">
                   due {{ project.deadline | date: 'EEE d MMM' }} ·
-                  {{ hours(project.estimatedHours) }} · {{ statusLabel(project.status) }}
+                  {{ hours(project.estimatedHours) }} ·
+                  <span class="badge" [class.ok]="project.status === 'confident'">{{
+                    statusLabel(project.status)
+                  }}</span>
                   <a
                     class="button secondary small"
                     [routerLink]="['/courses', course.id, 'projects', project.id, 'edit']"
@@ -216,7 +219,14 @@ import {
       flex-wrap: wrap;
       gap: 1.5rem 3rem;
     }
+    .title {
+      font-weight: 500;
+    }
     .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.375rem;
       font-size: 0.9375rem;
       color: var(--text-muted);
     }

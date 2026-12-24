@@ -109,7 +109,7 @@ The first version sorted by deadline and filled the days. I ran it on my real co
 | --- | --- |
 | Everything was finished weeks early, with nothing in the days before the exams | The pace |
 | Saturdays had 9 hours of studying in a row | A limit for all courses together |
-| Full study days on Christmas and New Year | Public holidays are skipped |
+| Full study days on New Year and Orthodox Christmas | Public holidays are skipped |
 | How well I knew a course made no difference | The order uses the ratings, "learning" halves the work, and reviews were added |
 | The plan ignored a moved exam once something had been marked | Planned sessions are kept only while they're possible |
 | Work was reported as not fitting with whole evenings free | The second run, without the pace |

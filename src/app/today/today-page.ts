@@ -157,12 +157,11 @@ import { countdownText, nextExam } from './next-exam';
               <ul class="rows">
                 @for (item of atRisk(); track item.id) {
                   <li class="link-card">
-                    <p>
-                      <a class="name-link" [routerLink]="['/courses', item.id]"
-                        ><span class="code">{{ item.code }}</span> {{ item.name }}</a
-                      >
-                    </p>
-                    <p class="muted">{{ item.reason }}</p>
+                    <div>
+                      <p class="code">{{ item.code }}</p>
+                      <a class="name-link" [routerLink]="['/courses', item.id]">{{ item.name }}</a>
+                      <p class="muted">{{ item.reason }}</p>
+                    </div>
                   </li>
                 }
               </ul>

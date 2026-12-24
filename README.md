@@ -25,11 +25,23 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Minesweeper** (in the relax zone): beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
 - **Music** (on every page): search YouTube for a song or playlist by name and play it without leaving the site, or press one of the ready-made study choices. You can save what you like. YouTube doesn't allow a hidden player, so a small one stays on the screen while you change pages. You can drag it out of the way, flick it to a corner or change its size. The music stops when you lock your phone.
 - **Look**: modelled on my.uacs.edu.mk, so it feels familiar to UACS students, with a light and a dark mode. It follows your device until you choose one. It's a student project, not an official UACS website.
-- **Settings**: choose light or dark, download a backup file of everything, restore from one, or delete all your data.
+- **Settings**: choose light or dark, download a backup file, restore from one (it asks before replacing anything), or delete all your data. The backup has your courses, projects, timetable, free time, plan, saved music and timer times. Your Minesweeper records and options aren't in it, and neither is the light or dark choice.
 
 Everything is saved in your browser (localStorage). There is no account and no database, so the backup file is how you keep your data safe or move it to another device.
 
 Cramless contacts other sites only for searches and music. An article search goes to Wikipedia. A music search goes to YouTube through one small server function, and the player loads from YouTube once you choose something.
+
+## What changed from the proposal
+
+All seven must-have features from [PROPOSAL.md](PROPOSAL.md) are built. These nice-to-have ideas changed or didn't get built:
+
+- **Music**: I dropped Spotify. Without signing in you only hear previews, and a full player needs Spotify Premium and allows a small app like this only 5 users. You can move and resize the YouTube player, but not hide it at the edge of the screen, because YouTube doesn't allow a hidden player.
+- **Study resources**: there's a Wikipedia search for every topic, but you can't add your own links, and there are no buttons for YouTube or docs.
+- **Relax zone**: everyone gets the same seven daily puzzles, instead of ones picked from the games you play. I didn't build the cipher puzzles.
+- **Flashcards**: I didn't build them.
+- **Countdown**: it only shows your next exam. The proposal had one for each exam.
+
+I didn't build any of the stretch goals: the reminder bot, the AI-generated questions and the shared study plans. The hosting moved from Netlify to Vercel (see [Deployment](#deployment)).
 
 ## How it's built
 
@@ -159,7 +171,7 @@ The project was first hosted on Netlify (https://cramless-uacs.netlify.app). Tha
 
 I used **Claude Code** (an AI coding agent) throughout the project.
 
-- **What it did:** helped read the course materials and scope the idea; ran `ng new`; wrote most of the code and the tests, one feature at a time, from my requests: the planner and its v2 rules, the stores, the pages, the timer, the grade calculator and Minesweeper. It wrote first drafts of the proposal and of DEVLOG entries, set up hosting (Netlify, then Vercel), ran `ng build` and `ng test` before calling a step done, and checked the pages in a browser. On the days I asked, it also made the commits.
+- **What it did:** helped read the course materials and scope the idea; ran `ng new`; wrote most of the code and the tests, one feature at a time, from my requests: the planner and its v2 rules, the stores, the pages, the timer, the grade calculator, Minesweeper, the timetable, moving sessions, the Wikipedia search, the music player with its server function, and the look based on my.uacs. It wrote first drafts of the proposal and of DEVLOG entries, set up hosting (Netlify, then Vercel) and the automatic checks on GitHub, ran `ng build` and `ng test` before calling a step done, and checked the pages in a browser. On the days I asked, it also made the commits.
 - **What I did:** chose the project and what's in and out of scope; found and checked the UACS grading scale and the GPA rules against my own transcript; decided the rules (e.g. the plain-average GPA by default, rounding before the letter, breaks that start by themselves but rounds that wait for Start); reviewed the diffs, asked for changes, and edited the DEVLOG so it says what I think.
 - **The rules it worked under** are in [CLAUDE.md](CLAUDE.md) / [AGENTS.md](AGENTS.md): small steps, no new packages without asking, the planner as pure tested functions, every async state handled, AXE-clean and keyboard-usable pages, and no secrets or real grades in the repo.
-- **What it didn't do:** nothing in the app calls an AI model at runtime, and no API keys are used anywhere.
+- **What it didn't do:** nothing in the app calls an AI model at runtime. The only API key is the one for the YouTube search, and it's in Vercel's settings, not in the code.

@@ -256,7 +256,7 @@ describe('WeekPage', () => {
 
     expect(button('Pin: CSCI-3401 basics, 18:00').getAttribute('aria-pressed')).toBe('true');
     expect(day('Tuesday').textContent).toContain('Pinned');
-    expect(text()).toContain('Pinned "CSCI-3401 basics" to 2026-12-15 at 18:00.');
+    expect(text()).toContain('Pinned "CSCI-3401 basics" to Tuesday 15 December at 18:00.');
     expect(localStorage.getItem('cramless.v1.plan')).toContain('"pinned":true');
 
     button('Pin: CSCI-3401 basics, 18:00').click();
@@ -357,6 +357,26 @@ describe('WeekPage', () => {
 
       expect(status()).toContain('to Tuesday 15 December at 18:00');
       expect(day('Tuesday').textContent).toContain('Nothing planned');
+    });
+
+    it('closes the form after moving, also when another session takes the free slot', async () => {
+      const busy = course('ds', 'CSCI-3401', '2026-12-21');
+      busy.topics[0].estimatedHours = 10; // more work than free time, so no slot stays empty
+      TestBed.inject(CourseStore).replaceAll([busy]);
+      await harness.fixture.whenStable();
+      button('Move: CSCI-3401 basics, 18:00').click();
+      await harness.fixture.whenStable();
+
+      const select = page().querySelector('select') as HTMLSelectElement;
+      select.value = '2026-12-10';
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      await harness.fixture.whenStable();
+      page().querySelector<HTMLButtonElement>('form button[type="submit"]')?.click();
+      await harness.fixture.whenStable();
+
+      expect(status()).toContain('to Thursday 10 December');
+      expect(day('Tuesday').textContent).toContain('18:00');
+      expect(page().querySelector('app-move-form')).toBeNull();
     });
 
     it('closes the form with Cancel and keeps focus on the session', async () => {

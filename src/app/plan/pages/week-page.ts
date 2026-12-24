@@ -80,7 +80,7 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
             {{ plan.unplaced().noExamDate.join(', ') }} ({{
               hours(plan.unplaced().noExamDateHours)
             }}
-            of work). You add the date on the course's page.
+            of work). To add the date, open the course and choose Edit course.
           </p>
           <a class="button secondary small" routerLink="/courses">Choose a course</a>
         </div>

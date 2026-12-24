@@ -96,7 +96,7 @@ describe('PlanStore', () => {
     const store = withData();
 
     expect(store.togglePinAndDescribe('2026-12-15-18:00')).toBe(
-      'Pinned "Ciphers" to 2026-12-15 at 18:00.',
+      'Pinned "Ciphers" to Tuesday 15 December at 18:00.',
     );
     expect(store.plan().sessions.map((s) => s.pinned)).toEqual([false, true]);
     expect(

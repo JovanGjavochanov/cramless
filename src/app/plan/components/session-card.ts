@@ -101,7 +101,7 @@ const KIND_COLOURS: Record<SessionLabel['kind'], string> = {
         @if (movable() && moving()) {
           <app-move-form
             [sessionId]="session().id"
-            (moved)="moved.emit($event)"
+            (moved)="move($event)"
             (cancelled)="cancelMove()"
           />
         }
@@ -178,6 +178,12 @@ export class SessionCard {
 
   protected readonly end = computed(() => timeAfter(this.session().start, this.session().minutes));
   protected readonly what = computed(() => `${this.label().title}, ${this.session().start}`);
+
+  /** Closed here: another session can take this time, and it would get this card with the form open. */
+  protected move(date: IsoDate): void {
+    this.moving.set(false);
+    this.moved.emit(date);
+  }
 
   protected cancelMove(): void {
     this.moving.set(false);

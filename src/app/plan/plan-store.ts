@@ -123,7 +123,7 @@ export class PlanStore {
     const title = this.label(session.target).title;
     return session.pinned
       ? `Unpinned "${title}". It may move when the plan changes.`
-      : `Pinned "${title}" to ${session.date} at ${session.start}.`;
+      : `Pinned "${title}" to ${formatDate(session.date, 'EEEE d MMMM', this.#locale)} at ${session.start}.`;
   }
 
   /** The plan before the last move, until something else changes the plan. Not saved. */

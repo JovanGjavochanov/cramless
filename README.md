@@ -23,19 +23,19 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Focus timer** (`/focus`): 25-minute rounds with 5-minute breaks and a long break after 4 rounds, 50/10, or your own times (remembered for next time). When the time is up it plays a short sound (you can turn it off) and, in another tab, changes the tab's title.
 - **Relax zone** (`/relax`): only opens while a break is running, and closes when it ends; a game you've begun may be finished first. It links to seven short daily puzzles on other sites: Wordle, Connections, Krillion, Nerdle, Worldle, Bandle and the Lichess chess puzzle.
 - **Minesweeper** (in the relax zone): beginner, intermediate, expert and custom boards, an optional no-guessing mode (every board can be finished by logic), chording, hints, replays, and records for time, 3BV/s, efficiency and win streaks. Playable with a mouse, a touch screen or the keyboard.
-- **Music** (on every page): search YouTube by the name of a song or playlist and play it without leaving the site, or press one of the ready-made study choices. You can save what you like. The player stays on the screen, small, while you change pages. YouTube doesn't allow playing from a hidden player, so the music stops when a phone is locked.
+- **Music** (on every page): search YouTube for a song or playlist by name and play it without leaving the site, or press one of the ready-made study choices. You can save what you like. YouTube doesn't allow a hidden player, so a small one stays on the screen while you change pages, and the music stops when you lock your phone.
 - **Look**: modelled on my.uacs.edu.mk, so it feels familiar to UACS students, with a light and a dark mode. It follows your device until you choose one. It's a student project, not an official UACS website.
 - **Settings**: choose light or dark, download a backup file of everything, restore from one, or delete all your data.
 
 Everything is saved in your browser (localStorage). There is no account and no database, so the backup file is how you keep your data safe or move it to another device.
 
-Only searches and music leave the browser. An article search goes to Wikipedia. A music search goes through one small server function to YouTube, and the player loads from YouTube once you choose something.
+Cramless contacts other sites only for searches and music. An article search goes to Wikipedia. A music search goes to YouTube through one small server function, and the player loads from YouTube once you choose something.
 
 ## How it's built
 
 Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, the Angular CDK for drag and drop, Vitest for tests.
 
-- `api/music.ts`: the only code that runs on a server (a Vercel Function). It searches YouTube, because the key for that has to stay secret.
+- `api/music.ts`: the only code that runs on a server (a Vercel Function). It searches YouTube there because the key has to stay secret.
 - `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `timetable`, `availability`, `plan`, `today`, `grades`, `focus`, `music`, `articles`, `onboarding`, `settings`), each with its store, pages and components.
 - `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own. [How the planner works](#the-hard-part-the-planner) is explained below.
 - `src/app/core/`: the domain types and the one storage service everything is saved through.
@@ -151,7 +151,7 @@ npm run build               # production build in dist/cramless/browser
 Vercel builds and deploys every push to `main`, using the settings in [vercel.json](vercel.json) (`npm run build`, publishing `dist/cramless/browser`).
 The rewrite to `/index.html` in that file makes deep links and page refreshes work with the Angular router instead of returning a 404. Real files (JS, CSS, the favicon) are served before the rewrite applies.
 
-The music search needs a YouTube Data API key, set on Vercel as the environment variable `YOUTUBE_API_KEY`. `npm start` sends `/api` to the live site ([proxy.conf.json](proxy.conf.json)), so the search works on your computer without a key.
+The music search needs a YouTube Data API key, set on Vercel as the environment variable `YOUTUBE_API_KEY`. You don't need one on your computer: `npm start` sends `/api` to the live site ([proxy.conf.json](proxy.conf.json)).
 
 The project was first hosted on Netlify (https://cramless-uacs.netlify.app). That copy is frozen at an early version and is no longer updated; see the DEVLOG entries from 2026-11-23 and 2026-11-24 for why it moved.
 

@@ -1,15 +1,20 @@
 import { Component, computed, ElementRef, inject, input, viewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Music, playerUrl, STUDY_MUSIC, youTubeUrl } from './music';
+import { Icon } from '../shared/icon';
 import { MusicSearch } from './music-search';
 import { MusicStore } from './music-store';
 
 /** The player, the search, and the music to choose from. `small` shows only the player. */
 @Component({
   selector: 'app-music-panel',
-  imports: [MusicSearch],
+  imports: [Icon, MusicSearch],
+  host: { '[class.small]': 'small()' },
   template: `
-    <h2 #heading tabindex="-1" [class.visually-hidden]="small()">Music</h2>
+    <h2 #heading tabindex="-1" [class.visually-hidden]="small()">
+      <app-icon name="music" />
+      Music
+    </h2>
 
     <!-- A list of one or none: @for makes a new iframe for other music. Changing the
          address of the old one would add a step to the browser's Back button. -->
@@ -96,6 +101,25 @@ import { MusicStore } from './music-store';
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 0.75rem;
+    }
+    :host {
+      padding: 0 1.125rem 1.125rem;
+    }
+    :host(.small) {
+      padding: 0.375rem;
+    }
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0 -1.125rem; /* over the padding, up to the panel's edge */
+      padding: 0.625rem 1.125rem;
+      color: white;
+      background: var(--accent);
+    }
+    h2:focus-visible {
+      outline-color: white;
+      outline-offset: -5px;
     }
     .choose[hidden] {
       display: none;

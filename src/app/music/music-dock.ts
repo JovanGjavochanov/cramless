@@ -73,13 +73,19 @@ import { MusicStore } from './music-store';
     }
     .panel {
       width: min(23rem, calc(100vw - 2rem));
-      max-height: calc(100dvh - 4.5rem);
+      /* As high as a phone allows, but not the whole side of a computer screen. */
+      max-height: min(calc(100dvh - 4.5rem), 42rem);
       overflow-y: auto;
-      box-shadow: 0 8px 24px rgb(15 23 42 / 0.25);
+      padding: 0; /* the panel's red header goes up to the edge */
+      /* The page behind it has cards in the same colour, so it needs a clear edge. */
+      border: 2px solid var(--accent);
+      box-shadow: 0 8px 32px rgb(0 0 0 / 0.45);
+    }
+    .panel > p {
+      margin: 1.125rem;
     }
     .panel.small {
       width: 15rem;
-      padding: 0.375rem;
     }
     .panel[hidden] {
       display: none; /* .card sets its own display, which would win over the attribute */

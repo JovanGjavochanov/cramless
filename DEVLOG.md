@@ -673,3 +673,21 @@ The new look works on my phone and the colours are good. But the small player wa
 ## 2026-12-24 (night, after moving and resizing): The small player on my phone
 
 I tried the new version on my phone, which was the only thing left to test. The slide is smooth now, and everything works as intended.
+
+## 2026-12-24 (night, after the phone test): Reviewing the whole project
+
+I had Claude review the whole project before the deadline, and picked four of its findings to fix.
+
+**Restoring a backup.** Choosing a file replaced all your data right away, even if you had picked the wrong one. If the browser's storage was full, the page still said "Restored", although nothing had been saved. Now it asks first, and shows an error when saving fails.
+
+**What the backup was missing.** Saved music and your own timer times weren't in it. They are now, and older backup files still work. The Minesweeper records and options and the light or dark choice are still left out, and the Settings page says so.
+
+**The README had two mistakes.** It said the backup had everything, and that no API keys are used, but the music search uses one. I also added a part about what changed from the proposal.
+
+**Projects in trouble were hidden.** Today could say "No course is at risk" while a project had 34 hours that didn't fit, because that check only looks at topics and exams. Now Today lists those projects too, the Week page says which work doesn't fit, and a late project gets an "Overdue" badge. The planner didn't change, because it already reported the missing hours.
+
+**What went wrong:** the Week list added up projects with the same name. Two projects called "Project", with 5 and 4 hours, were shown as one with 9. The tests passed, because none of them had two projects with the same name, and only trying it in the browser showed it. There's a test for it now.
+
+**Not tested:** restoring a backup on a real phone.
+
+692 tests and the build pass.

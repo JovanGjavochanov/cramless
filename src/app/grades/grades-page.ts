@@ -53,7 +53,7 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
           <dt>ECTS finished</dt>
           <dd>
             {{ totals().finishedEcts }}
-            <span class="sub">of {{ totals().ects }} this semester</span>
+            <span class="sub">of {{ totals().ects }} in total</span>
           </dd>
         </div>
         <div>
@@ -77,7 +77,7 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
 
       <section class="card" aria-labelledby="courses-title">
         <div class="card-head">
-          <h2 id="courses-title"><app-icon name="grades" />This semester</h2>
+          <h2 id="courses-title"><app-icon name="grades" />Your courses</h2>
         </div>
         <!-- tabindex: keyboard users can scroll it sideways on a narrow phone. -->
         <div class="scroll" tabindex="0" role="region" aria-labelledby="courses-title">

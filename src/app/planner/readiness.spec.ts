@@ -83,6 +83,38 @@ describe('readiness', () => {
     expect(result.reason).toBe('Every topic is marked confident.');
   });
 
+  /** The course with grading parts that have these scores. */
+  function graded(base: Course, ...scores: (number | null)[]): Course {
+    const gradeComponents = scores.map((score, i) => ({
+      id: `g${i}`,
+      name: `Part ${i + 1}`,
+      weight: 100 / scores.length,
+      score,
+    }));
+    return { ...base, gradeComponents };
+  }
+
+  it('is green once every part is graded, even without topics or an exam date', () => {
+    // 0 is a real score, so it counts as graded too.
+    const result = readiness(graded(course([], null), 80, 0), plan([]), TODAY);
+
+    expect(result.level).toBe('green');
+    expect(result.reason).toBe('Every part is graded, so the course is finished.');
+  });
+
+  it("isn't at risk any more once every part is graded", () => {
+    const result = readiness(graded(course([{ hours: 6 }]), 80), plan([], [outOfTime(120)]), TODAY);
+
+    expect(result.level).toBe('green');
+  });
+
+  it('follows the other rules while a part has no score yet', () => {
+    const result = readiness(graded(course([], null), 80, null), plan([]), TODAY);
+
+    expect(result.level).toBe('yellow');
+    expect(result.reason).toBe('No topics yet, so there is nothing to plan.');
+  });
+
   it("is red when some of the course's work doesn't fit before the exam", () => {
     const result = readiness(
       course([{ hours: 6 }]),

@@ -2,21 +2,23 @@
 // reason in words, so the colour is never the only signal.
 //
 // The rules, in order (the first that applies wins):
-// 1. No topics, or no exam date → yellow: there's nothing to plan towards.
-// 2. Every topic confident → green.
-// 3. The exam has passed → green: there's nothing left to plan.
-// 4. Some of the course's work doesn't fit before the exam → red. This comes
+// 1. Every grading part has a score → green: the course is finished, so missing
+//    topics or an exam date don't matter any more.
+// 2. No topics, or no exam date → yellow: there's nothing to plan towards.
+// 3. Every topic confident → green.
+// 4. The exam has passed → green: there's nothing left to plan.
+// 5. Some of the course's work doesn't fit before the exam → red. This comes
 //    before missed sessions because it's the one that costs marks.
-// 5. A session in the last 7 days was missed or never marked → yellow.
+// 6. A session in the last 7 days was missed or never marked → yellow.
 //    Today's sessions count only once marked missed, since the day isn't over.
 //    The planner re-plans missed work, but missing sessions is the early sign
 //    of falling behind. After a week it's forgotten, so one bad day
 //    doesn't paint the course yellow for the whole semester.
-// 6. The self-assessment (Dec 17): the course is rated hard and little known
+// 7. The self-assessment (Dec 17): the course is rated hard and little known
 //    (difficulty at least 3 above knowledge) and the exam is within 14 days
 //    → yellow. The plan may fit on paper, but the estimate is least reliable
 //    exactly there.
-// 7. Otherwise → green.
+// 8. Otherwise → green.
 //
 // "Progress" isn't a separate input: it's the done sessions in the plan, plus
 // topics marked confident. Pure TypeScript, no Angular.
@@ -34,9 +36,9 @@ export interface Readiness {
   totalHours: number;
 }
 
-/** How far back a missed or unmarked session still counts (rule 5). */
+/** How far back a missed or unmarked session still counts (rule 6). */
 const RECENT_DAYS = 7;
-/** How close the exam must be for a weak self-assessment to matter (rule 6). */
+/** How close the exam must be for a weak self-assessment to matter (rule 7). */
 const WEAK_WINDOW_DAYS = 14;
 
 export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness {
@@ -55,6 +57,12 @@ export function readiness(course: Course, plan: Plan, today: IsoDate): Readiness
   // Done sessions of a topic that was later marked confident would count twice.
   const done = Math.min(doneMinutes, totalMinutes);
   const hours = { doneHours: done / 60, totalHours: totalMinutes / 60 };
+
+  // `every` is true for an empty list, so a course without parts is checked first.
+  const parts = course.gradeComponents;
+  if (parts.length > 0 && parts.every((part) => part.score !== null)) {
+    return { level: 'green', reason: 'Every part is graded, so the course is finished.', ...hours };
+  }
 
   if (course.topics.length === 0) {
     return { level: 'yellow', reason: 'No topics yet, so there is nothing to plan.', ...hours };

@@ -126,6 +126,15 @@ describe('parsePreset', () => {
     expect(errorsOf(data)).toEqual(['courses[1].topics: duplicate id "db2-intro"']);
   });
 
+  it('accepts a course without a semester, and rejects one that does not exist', () => {
+    const data = copyPreset();
+    const { semester: _semester, ...without } = data.courses[0];
+    expect(errorsOf({ ...data, courses: [without, ...data.courses.slice(1)] })).toEqual([]);
+
+    data.courses[0].semester = 9;
+    expect(errorsOf(data)).toEqual(['courses[0].semester: expected one of 1, 2, 3, 4, 5, 6, 7, 8']);
+  });
+
   it('rejects a class for a course that is not in the file', () => {
     const data = copyPreset();
     data.timetable[2].courseId = 'csci-9999';

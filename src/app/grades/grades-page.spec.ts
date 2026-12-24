@@ -49,15 +49,18 @@ describe('GradesPage', () => {
     return [...(found?.querySelectorAll('td') ?? [])].map((td) => td.textContent?.trim() ?? '');
   }
 
-  async function ask(target: string, weighted = false): Promise<void> {
+  /** Picks a radio button by its value. */
+  function choose(value: string): void {
+    const page = harness.routeNativeElement as HTMLElement;
+    page.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`)?.click();
+  }
+
+  async function ask(target: string): Promise<void> {
     const page = harness.routeNativeElement as HTMLElement;
     const input = page.querySelector<HTMLInputElement>('#target-gpa');
     if (input) {
       input.value = target;
       input.dispatchEvent(new Event('input'));
-    }
-    if (weighted) {
-      page.querySelectorAll<HTMLInputElement>('input[name="mode"]')[1].click();
     }
     page.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
     await harness.fixture.whenStable();
@@ -88,26 +91,46 @@ describe('GradesPage', () => {
     expect(text()).toContain("No course has all its grades yet, so there's no GPA.");
   });
 
-  it('works out the letter needed in every unfinished course for a target GPA', async () => {
+  it('plans the unfinished courses for a target GPA', async () => {
     await open([course('a', 6, all(97)), course('b', 6, all(null)), course('c', 6, [])]);
 
     await ask('3.5');
 
-    // (4 + 2x) / 3 ≥ 3.5 → x ≥ 3.25 → B+.
-    expect(text()).toContain(
-      'Get at least a B+ in every unfinished course (2) for a GPA of 3.5 or more.',
-    );
-    expect(text()).toContain('B: 100% of the grade still to come');
+    // The usual grade is an A here, so nothing has to go up.
+    expect(text()).toContain('You can reach 3.5 without a makeup exam.');
+    expect(text()).toContain('Course b aim for A (nothing graded yet)');
+  });
+
+  it('suggests makeup exams only for the chosen season', async () => {
+    const fall = { ...course('a', 6, all(61)), semester: 1 };
+    const spring = { ...course('b', 6, all(61)), semester: 2 };
+    await open([fall, spring, course('c', 6, all(61))]);
+
+    choose('fall');
+    await ask('1.2');
+
+    // D– (0.67) three times is 2.01; 1.2 × 3 = 3.6 needs 1.59 more, so 0.67 → 2.33.
+    expect(text()).toContain('You can reach 1.2 with 1 makeup exam.');
+    expect(text()).toContain('Course a from D– to C+ (77% or more) Hard');
+    expect(text()).not.toContain('Course b from');
+    expect(text()).toContain('Finished courses without a semester: 1.');
+
+    choose('none');
+    await ask('1.2');
+    expect(text()).toContain('1.2 is out of reach for now.');
+    expect(text()).toContain('The most you can realistically get is 0.67.');
   });
 
   it('uses credit weighting when chosen', async () => {
     await open([course('a', 2, all(0)), course('b', 6, all(null))]);
 
     await ask('3');
-    expect(text()).toContain('3 is out of reach');
+    expect(text()).toContain('3 is out of reach for now.');
 
-    await ask('3', true);
-    expect(text()).toContain('Get at least an A in every unfinished course (1)');
+    choose('credit-weighted');
+    await ask('3');
+    expect(text()).toContain('Course b aim for A');
+    expect(text()).toContain('You can reach 3 without a makeup exam.');
   });
 
   it('refuses a target above 4', async () => {

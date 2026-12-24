@@ -4,7 +4,6 @@ import {
   courseStanding,
   gpa,
   GRADE_SCALE,
-  lowestLetterFor,
   neededFor,
   percentToGrade,
   threshold,
@@ -137,31 +136,6 @@ describe('gpa', () => {
 
   it('has no GPA without courses', () => {
     expect(gpa([])).toBeNull();
-  });
-});
-
-describe('lowestLetterFor (target GPA)', () => {
-  it('finds the lowest letter needed in every unfinished course', () => {
-    // One finished A (4.0) and two open courses; a 3.5 average needs (3.5×3 − 4) / 2 = 3.25 → B+.
-    expect(lowestLetterFor([{ credits: 6, gpa: 4 }], [6, 6], 3.5)).toEqual(step('B+'));
-  });
-
-  it('weights the open courses by credits in that mode', () => {
-    // A finished 2-credit F barely matters when weighted by credits.
-    const finished = [{ credits: 2, gpa: 0 }];
-
-    expect(lowestLetterFor(finished, [6], 3, 'average')).toBeNull();
-    expect(lowestLetterFor(finished, [6], 3, 'credit-weighted')).toEqual(step('A'));
-  });
-
-  it('says when the target is already reached with nothing left', () => {
-    expect(lowestLetterFor([{ credits: 6, gpa: 3.67 }], [], 3.5)).toBe('reached');
-    expect(lowestLetterFor([{ credits: 6, gpa: 3 }], [], 3.5)).toBeNull();
-  });
-
-  it('counts a target met exactly, despite rounding in the GPA values', () => {
-    // (3.33 + 3.67) / 2 = 3.5 exactly on paper, 3.4999… in floating point.
-    expect(lowestLetterFor([{ credits: 6, gpa: 3.33 }], [6], 3.5)).toEqual(step('A–'));
   });
 });
 

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { SEMESTERS } from '../../core/limits';
 import { ProjectStore } from '../../projects/project-store';
 import { ConfirmDelete } from '../../shared/confirm-delete';
 import { FieldErrors, showErrors } from '../../shared/forms/field-errors';
@@ -62,6 +63,23 @@ import {
             [attr.aria-invalid]="showErrors(courseForm.ects())"
           />
           <app-field-errors id="course-ects-errors" [state]="courseForm.ects()" />
+        </div>
+
+        <div class="field">
+          <label for="course-semester">Semester (optional)</label>
+          <p class="hint" id="course-semester-hint">
+            Which semester of your studies the course is in. The GPA plan uses it for makeup exams.
+          </p>
+          <select
+            id="course-semester"
+            [formField]="courseForm.semester"
+            aria-describedby="course-semester-hint"
+          >
+            <option value="">Not set</option>
+            @for (semester of semesters; track semester) {
+              <option [value]="semester">{{ semester }}</option>
+            }
+          </select>
         </div>
 
         <div class="field">
@@ -165,6 +183,7 @@ export class CourseFormPage {
 
   readonly cancelLink = computed(() => (this.id() ? ['/courses', this.id()] : ['/courses']));
 
+  protected readonly semesters = SEMESTERS;
   protected readonly showErrors = showErrors;
 
   protected readonly deleteQuestion = computed(

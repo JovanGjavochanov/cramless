@@ -37,6 +37,7 @@ describe('course form', () => {
         code: '',
         name: '',
         ects: 6,
+        semester: '',
         hoursPerDay: 2,
         examDate: '',
         examStart: '',
@@ -48,6 +49,15 @@ describe('course form', () => {
       const { id: _id, ...withoutId } = course;
 
       expect(courseFromForm(courseFormValue(course), course)).toEqual(withoutId);
+    });
+
+    it('can take the semester away again', () => {
+      const course = databases2();
+      expect(course.semester).toBe(5);
+
+      const saved = courseFromForm({ ...courseFormValue(course), semester: '' }, course);
+
+      expect(saved.semester).toBeUndefined();
     });
 
     it('trims the text and gives a new course empty topics and grading', () => {

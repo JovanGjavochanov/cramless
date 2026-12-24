@@ -15,3 +15,6 @@ export const LIMITS = {
   /** Dates the user types. The top catches a year with a digit too many or a typo. */
   date: { min: '2020-01-01', max: '2035-12-31' },
 } as const;
+
+/** The semesters a course can be in: a bachelor's degree at UACS is four years. */
+export const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;

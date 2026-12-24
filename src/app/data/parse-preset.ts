@@ -34,7 +34,7 @@ import {
   WorkStatus,
 } from '../core/models';
 import { blocksOverlap, describeBlock, WEEKDAYS } from '../availability/availability-rules';
-import { LIMITS } from '../core/limits';
+import { LIMITS, SEMESTERS } from '../core/limits';
 import { totalWeight } from '../grades/grades';
 import { ParseResult } from '../core/parse-result';
 
@@ -286,6 +286,11 @@ function parseCourse(value: unknown, path: string, errors: string[]): Course | n
     gradeComponents: readList(obj, 'gradeComponents', path, errors, parseGradeComponent),
     assessment: assessment ?? { knowledge: 1, difficulty: 1 },
   };
+
+  // Optional: courses saved before Dec 24 have no semester, and that's valid.
+  if (obj['semester'] !== undefined) {
+    course.semester = readOneOf(obj, 'semester', path, errors, SEMESTERS);
+  }
 
   checkUniqueIds(course.topics, at(path, 'topics'), errors);
   checkUniqueIds(course.gradeComponents, at(path, 'gradeComponents'), errors);

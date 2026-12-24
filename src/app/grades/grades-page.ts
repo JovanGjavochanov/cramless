@@ -1,32 +1,15 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { form, FormField, FormRoot, max, min, required, schema } from '@angular/forms/signals';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CourseStore } from '../courses/course-store';
-import { FieldErrors, showErrors } from '../shared/forms/field-errors';
 import { Icon } from '../shared/icon';
-import {
-  CourseStanding,
-  courseStanding,
-  gpa,
-  GpaMode,
-  lowestLetterFor,
-  percentToGrade,
-  wholePercent,
-  withArticle,
-} from './grades';
+import { GpaPlanner } from './gpa-planner';
+import { CourseStanding, courseStanding, gpa, percentToGrade, wholePercent } from './grades';
 
-const targetSchema = schema<{ gpa: number | null }>((value) => {
-  const message = 'Enter a GPA from 0 to 4, like 3.5.';
-  required(value.gpa, { message });
-  min(value.gpa, 0, { message });
-  max(value.gpa, 4, { message });
-});
-
-/** Every course's grade so far, the term GPA, and what it takes to reach a target GPA. */
+/** Every course's grade so far, the term GPA, and the plan for a target GPA. */
 @Component({
   selector: 'app-grades-page',
-  imports: [Icon, RouterLink, DecimalPipe, FormRoot, FormField, FieldErrors],
+  imports: [Icon, RouterLink, DecimalPipe, GpaPlanner],
   template: `
     <h1>Grades</h1>
 
@@ -145,59 +128,7 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
       </section>
 
       <section class="card" aria-labelledby="target-title">
-        <h2 id="target-title">Plan for a target GPA</h2>
-        <form class="form" [formRoot]="targetForm">
-          <div class="field">
-            <label for="target-gpa">Target GPA</label>
-            <input
-              id="target-gpa"
-              type="number"
-              step="0.01"
-              inputmode="decimal"
-              [formField]="targetForm.gpa"
-              aria-describedby="target-gpa-errors"
-              [attr.aria-invalid]="showErrors(targetForm.gpa())"
-            />
-            <app-field-errors id="target-gpa-errors" [state]="targetForm.gpa()" />
-          </div>
-          <fieldset>
-            <legend>GPA type</legend>
-            <label class="choice">
-              <input
-                type="radio"
-                name="mode"
-                [checked]="mode() === 'average'"
-                (change)="mode.set('average')"
-              />
-              As my.uacs shows it (plain average)
-            </label>
-            <label class="choice">
-              <input
-                type="radio"
-                name="mode"
-                [checked]="mode() === 'credit-weighted'"
-                (change)="mode.set('credit-weighted')"
-              />
-              Weighted by credits
-            </label>
-          </fieldset>
-          <div class="actions">
-            <button type="submit">Calculate</button>
-          </div>
-        </form>
-        <div role="status">
-          @if (answer(); as text) {
-            <p>{{ text }}</p>
-            @if (openCourses().length > 0) {
-              <p>Your effort counts most in these courses:</p>
-              <ol>
-                @for (course of openCourses(); track course.id) {
-                  <li>{{ course.code }}: {{ course.open }}% of the grade still to come</li>
-                }
-              </ol>
-            }
-          }
-        </div>
+        <app-gpa-planner />
       </section>
     }
   `,
@@ -207,9 +138,6 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
     }
     tbody .code {
       display: block;
-    }
-    .field {
-      max-width: 12rem;
     }
   `,
 })
@@ -248,58 +176,6 @@ export class GradesPage {
   }));
   protected readonly gpaAverage = computed(() => gpa(this.finished(), 'average'));
   protected readonly gpaWeighted = computed(() => gpa(this.finished(), 'credit-weighted'));
-
-  protected readonly mode = signal<GpaMode>('average');
-  readonly #target = signal<{ gpa: number | null }>({ gpa: 3.5 });
-  /** The target the answer is for; set on submit, so it doesn't change while typing. */
-  readonly #asked = signal<number | null>(null);
-
-  readonly targetForm = form(this.#target, targetSchema, {
-    submission: {
-      action: async (submitted) => {
-        this.#asked.set(submitted().value().gpa);
-        return undefined;
-      },
-      onInvalid: (submitted) => {
-        this.#asked.set(null);
-        submitted().errorSummary()[0]?.fieldTree().focusBoundControl();
-      },
-    },
-  });
-
-  /** Unfinished courses, those with the most of the grade still open (× credits) first. */
-  protected readonly openCourses = computed(() =>
-    this.rows()
-      .filter((row) => row.standing.final === null)
-      .map((row) => ({
-        id: row.id,
-        code: row.code,
-        credits: row.ects,
-        // A course without grading parts is all still open.
-        open: row.gradeComponents.length === 0 ? 100 : row.standing.openWeight,
-      }))
-      .sort((a, b) => b.open * b.credits - a.open * a.credits),
-  );
-
-  protected readonly answer = computed(() => {
-    const target = this.#asked();
-    if (target === null) {
-      return null;
-    }
-    const credits = this.openCourses().map((c) => c.credits);
-    const letter = lowestLetterFor(this.finished(), credits, target, this.mode());
-    if (letter === 'reached') {
-      return `Your GPA already reaches ${target}.`;
-    }
-    if (letter === null) {
-      return credits.length === 0
-        ? `Every course is finished, and the GPA is below ${target}.`
-        : `${target} is out of reach: not even an A in every unfinished course would get there.`;
-    }
-    return `Get at least ${withArticle(letter.letter)} in every unfinished course (${credits.length}) for a GPA of ${target} or more.`;
-  });
-
-  protected readonly showErrors = showErrors;
 }
 
 function statusText(parts: number, standing: CourseStanding): string {

@@ -146,28 +146,3 @@ export function gpa(courses: readonly GradedCourse[], mode: GpaMode = 'average')
   const credits = courses.reduce((sum, c) => sum + c.credits, 0);
   return courses.reduce((sum, c) => sum + c.credits * c.gpa, 0) / credits;
 }
-
-/**
- * The target-GPA question: the lowest letter that, earned in every unfinished
- * course, brings the GPA to `target`. 'reached' if the finished courses alone
- * already do and nothing is left; null if not even an A everywhere is enough.
- */
-export function lowestLetterFor(
-  finished: readonly GradedCourse[],
-  unfinishedCredits: readonly number[],
-  target: number,
-  mode: GpaMode = 'average',
-): GradeStep | 'reached' | null {
-  if (unfinishedCredits.length === 0) {
-    return (gpa(finished, mode) ?? 0) >= target ? 'reached' : null;
-  }
-  // Worst letter first, so the first that works is the lowest.
-  for (const step of [...GRADE_SCALE].reverse()) {
-    const all = [...finished, ...unfinishedCredits.map((credits) => ({ credits, gpa: step.gpa }))];
-    // A tiny tolerance: 3.33 + 3.67 averaging to 3.4999… must count as 3.5.
-    if ((gpa(all, mode) ?? 0) >= target - 1e-9) {
-      return step;
-    }
-  }
-  return null;
-}

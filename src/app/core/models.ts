@@ -63,6 +63,8 @@ export interface Course {
   code: string;
   name: string;
   ects: number;
+  /** Which semester of the studies it's in, 1–8. Missing when the user didn't say. */
+  semester?: number;
   /**
    * How many hours a day the user wants to study this course, asked when the
    * course is added. The planner won't put more than this on one day.

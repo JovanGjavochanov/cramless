@@ -16,6 +16,8 @@ export interface CourseFormValue {
   code: string;
   name: string;
   ects: number | null;
+  /** "1" to "8", or "" for not set: a <select> only holds text. */
+  semester: string;
   hoursPerDay: number | null;
   examDate: string;
   examStart: string;
@@ -27,6 +29,7 @@ export function courseFormValue(course?: Course): CourseFormValue {
     code: course?.code ?? '',
     name: course?.name ?? '',
     ects: course?.ects ?? 6, // most UACS courses are 6 ECTS
+    semester: course?.semester?.toString() ?? '',
     hoursPerDay: course?.hoursPerDay ?? 2, // at least 2 hours a day was the agreed minimum
     examDate: course?.exam?.date ?? '',
     examStart: course?.exam?.start ?? '',
@@ -43,6 +46,7 @@ export function courseFromForm(value: CourseFormValue, existing?: Course): Omit<
     code: value.code.trim(),
     name: value.name.trim(),
     ects: requireNumber(value.ects),
+    semester: value.semester === '' ? undefined : Number(value.semester),
     hoursPerDay: requireNumber(value.hoursPerDay),
     exam:
       value.examDate !== '' && value.examStart !== ''

@@ -584,3 +584,22 @@ Many of our classes are at odd hours, some late in the day and some right in the
 - I tried dragging a session on my phone, and it works there.
 
 606 tests and the build pass.
+
+## 2026-12-24 (night): Clicking through the whole site
+
+Clicking through the site in Chrome, with made-up data, turned up one real bug and a few small things.
+
+**The bug:** after moving a session with the Move form, the form could stay open on a different session. A session's id is its date and time, so when another session took the free slot, Angular reused the same card with the form still open. The form now closes when a session is moved, and a test covers it.
+
+**Smaller fixes**
+- The hours chart left out topics marked as confident. They count as done now.
+- Wikipedia summaries had empty brackets where the pronunciation used to be, like "Kubernetes ()". Those are removed.
+- On a course page the exam date and project status are easier to read, and on Today the "At risk" reasons are always under the course name.
+
+**Wrong input on purpose:** a score of 105, overlapping free time, half-filled forms and a broken backup file were all refused with a message saying what's wrong.
+
+**The backup:** one was downloaded, everything was deleted, and restoring it brought back the same courses, projects, timetable, free time and plan.
+
+**Not tested:** opening the calendar file in a real calendar app.
+
+609 tests and the build pass.

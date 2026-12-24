@@ -603,3 +603,22 @@ Clicking through the site in Chrome, with made-up data, turned up one real bug a
 **Not tested:** opening the calendar file in a real calendar app.
 
 609 tests and the build pass.
+
+## 2026-12-24 (night, later): Music on every page
+
+The proposal had a music dock, so students don't have to leave the site and go looking for Spotify or YouTube Music. Every page now has a Music button. It opens a panel with four study playlists, and you can save your own Spotify, YouTube or YouTube Music links.
+
+**Why there's no Spotify login.** A full player needs Spotify Premium, and Spotify limits a small app like this to 5 users. Cramless uses the official embedded players, which need no account or key. If you aren't signed in to Spotify in the browser, you only hear previews, and the panel says so.
+
+**How it works**
+- The player sits outside the router outlet, the part of the page that changes. That's why the music keeps playing when you open another page.
+- Hiding the panel stops YouTube, because its rules don't allow a hidden player. Spotify keeps playing.
+- Only the id is taken from a pasted link, and the player's address is built from that. Otherwise a link could put any website inside Cramless.
+
+**What went wrong:** the YouTube choice was Lofi Girl's live radio at first, and the player said the video was unavailable. A live stream can end and come back under a new address, so it's a normal 6-hour video now. The tests had passed; only the browser showed it.
+
+**Left out:** dragging and resizing the player, which the proposal also mentions.
+
+**Not tested:** a real phone, where the music might stop when the screen locks.
+
+644 tests and the build pass.

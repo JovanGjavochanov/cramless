@@ -1,13 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AvailabilityStore } from '../../availability/availability-store';
 import { formatHours } from '../../courses/course-summary';
 import { CourseStore } from '../../courses/course-store';
 import { addDays } from '../../planner/dates';
+import { canMove } from '../../planner/move';
 import { downloadFile } from '../../shared/download-file';
 import { toCalendarFile } from '../calendar-file';
-import { CalendarDay, MarkEvent } from '../components/day-column';
+import { CalendarDay, MarkEvent, MoveEvent } from '../components/day-column';
 import { WeekGrid } from '../components/week-grid';
 import { PlanStore } from '../plan-store';
 import { daysOfWeek, mondayOf, weekFromParam } from '../week';
@@ -42,7 +43,7 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
     @if (plan.saveFailed()) {
       <div class="alert" role="alert">
         <p>
-          <strong>Your last mark couldn't be saved.</strong> The browser's storage may be full or
+          <strong>Your last change couldn't be saved.</strong> The browser's storage may be full or
           blocked. It's shown here, but it will be lost when you close the tab.
         </p>
       </div>
@@ -98,15 +99,30 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
           Nothing is planned this week.
         } @else {
           {{ hours(weekHours()) }} planned this week.
+          @if (canMoveAny()) {
+            Drag a session to another day, or use its Move button.
+          }
         }
       </p>
     }
 
-    <!-- Always in the page and never hidden, so screen readers announce it when the
-         text changes (a region that appears together with its text may be missed). -->
-    <p role="status">{{ announcement() }}</p>
+    <app-week-grid
+      [days]="days()"
+      (marked)="mark($event)"
+      (pinToggled)="togglePin($event)"
+      (moved)="move($event)"
+    />
 
-    <app-week-grid [days]="days()" (marked)="mark($event)" (pinToggled)="togglePin($event)" />
+    <!-- What the last action did. It sticks to the bottom of the screen, because on a
+         phone the session can be far from both ends of the page. The status line is
+         always in the page and never hidden, so screen readers announce it when the
+         text changes (a region that appears together with its text may be missed). -->
+    <div class="message" [class.empty]="announcement() === ''">
+      <p #status role="status" tabindex="-1">{{ announcement() }}</p>
+      @if (plan.canUndoMove()) {
+        <button type="button" class="secondary small" (click)="undoMove()">Undo move</button>
+      }
+    </div>
 
     @if (!noCourses()) {
       <section class="card" aria-labelledby="calendar-heading">
@@ -133,6 +149,29 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem;
+    }
+    .message {
+      position: sticky;
+      bottom: 0.75rem;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+    }
+    /* Nothing to say yet: no box, and no double gap in the page's grid. */
+    .message.empty {
+      position: static;
+      height: 0;
+      margin-top: -1.25rem;
+      padding: 0;
+      border: 0;
     }
     .card button {
       justify-self: start;
@@ -165,14 +204,17 @@ export class WeekPage {
       isPast: date < this.plan.today,
       markable: date <= this.plan.today,
       pinnable: date >= this.plan.today,
-      sessions: this.plan
-        .sessionsOn(date)
-        .map((session) => ({ session, label: this.plan.label(session.target) })),
+      sessions: this.plan.sessionsOn(date).map((session) => ({
+        session,
+        label: this.plan.label(session.target),
+        movable: canMove(session, this.plan.today),
+      })),
     })),
   );
 
   readonly #sessions = computed(() => this.days().flatMap((day) => day.sessions));
   protected readonly isEmpty = computed(() => this.#sessions().length === 0);
+  protected readonly canMoveAny = computed(() => this.#sessions().some((s) => s.movable));
   /**
    * Done and still to come. Missed sessions, and past ones never marked, don't
    * count: their work is planned again, so it would be counted twice.
@@ -196,6 +238,29 @@ export class WeekPage {
     if (message !== null) {
       this.announcement.set(message);
     }
+  }
+
+  private readonly status = viewChild.required<ElementRef<HTMLElement>>('status');
+
+  protected move({ id, date }: MoveEvent): void {
+    const message = this.plan.moveAndDescribe(id, date);
+    if (message !== null) {
+      this.announcement.set(message);
+      // The card has gone to another day, maybe in another week, so focus goes to the
+      // message, with Undo right after it.
+      this.#focusStatus();
+    }
+  }
+
+  protected undoMove(): void {
+    this.plan.undoMove();
+    this.announcement.set('Took the move back.');
+    this.#focusStatus(); // the Undo button is gone
+  }
+
+  /** Without scrolling: the message is already in view, and the week should stay where it is. */
+  #focusStatus(): void {
+    this.status().nativeElement.focus({ preventScroll: true });
   }
 
   protected downloadCalendar(): void {

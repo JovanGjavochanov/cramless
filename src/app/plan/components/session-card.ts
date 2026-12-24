@@ -1,8 +1,9 @@
-import { Component, computed, ElementRef, input, output, viewChild } from '@angular/core';
-import { SessionStatus, StudySession } from '../../core/models';
+import { Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { IsoDate, SessionStatus, StudySession } from '../../core/models';
 import { timeAfter } from '../../planner/dates';
 import { Icon } from '../../shared/icon';
 import { SessionLabel } from '../session-label';
+import { MoveForm } from './move-form';
 
 /** Badge colours, as on my.uacs; the badge's text already says the kind. */
 const KIND_COLOURS: Record<SessionLabel['kind'], string> = {
@@ -14,7 +15,7 @@ const KIND_COLOURS: Record<SessionLabel['kind'], string> = {
 /** One study session in the calendar: when, which course, what to work on, and how it went. */
 @Component({
   selector: 'app-session-card',
-  imports: [Icon],
+  imports: [Icon, MoveForm],
   template: `
     <!-- tabindex="-1": focus can be moved here after marking, when the pressed button is gone. -->
     <article #card tabindex="-1" class="session" [class.marked]="session().status !== 'planned'">
@@ -83,7 +84,27 @@ const KIND_COLOURS: Record<SessionLabel['kind'], string> = {
               {{ session().pinned ? 'Unpin' : 'Pin' }}
             </button>
           }
+          @if (movable()) {
+            <!-- The way to move a session without dragging: by keyboard, screen reader
+                 or touch, and to days that aren't in this week. -->
+            <button
+              type="button"
+              class="secondary small"
+              [attr.aria-expanded]="moving()"
+              [attr.aria-label]="'Move: ' + what()"
+              (click)="moving.set(!moving())"
+            >
+              Move
+            </button>
+          }
         </div>
+        @if (movable() && moving()) {
+          <app-move-form
+            [sessionId]="session().id"
+            (moved)="moved.emit($event)"
+            (cancelled)="cancelMove()"
+          />
+        }
       }
     </article>
   `,
@@ -126,6 +147,10 @@ const KIND_COLOURS: Record<SessionLabel['kind'], string> = {
     .actions {
       gap: 0.25rem;
     }
+    /* Keeps a focused button above the message that sticks to the bottom of the week page. */
+    button {
+      scroll-margin-bottom: 8rem;
+    }
   `,
 })
 export class SessionCard {
@@ -135,17 +160,29 @@ export class SessionCard {
   readonly markable = input(false);
   /** Whether it can be pinned to its time, so re-planning never moves or drops it. */
   readonly pinnable = input(false);
+  /** Whether it can go to another day. */
+  readonly movable = input(false);
 
   protected readonly kindColour = computed(() => KIND_COLOURS[this.label().kind]);
 
   /** Done or missed, or "planned" to take the mark back. */
   readonly marked = output<SessionStatus>();
   readonly pinToggled = output();
+  /** The day to move it to. */
+  readonly moved = output<IsoDate>();
+
+  /** Whether the form with the days is open. */
+  protected readonly moving = signal(false);
 
   private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
 
   protected readonly end = computed(() => timeAfter(this.session().start, this.session().minutes));
   protected readonly what = computed(() => `${this.label().title}, ${this.session().start}`);
+
+  protected cancelMove(): void {
+    this.moving.set(false);
+    this.card().nativeElement.focus(); // the focused button went away with the form
+  }
 
   protected mark(status: SessionStatus): void {
     this.marked.emit(status);

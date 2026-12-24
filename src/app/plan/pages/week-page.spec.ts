@@ -1,6 +1,8 @@
 // The week page, used through its real address (/week?week=…), with "today"
 // fixed to Tuesday 8 December 2026 so the tests don't depend on the clock.
+import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
@@ -240,7 +242,7 @@ describe('WeekPage', () => {
     const names = [...page().querySelectorAll('app-week-grid button')].map((b) =>
       b.getAttribute('aria-label'),
     );
-    expect(names).toEqual(['Pin: CSCI-3401 basics, 18:00']);
+    expect(names).toEqual(['Pin: CSCI-3401 basics, 18:00', 'Move: CSCI-3401 basics, 18:00']);
   });
 
   it('pins a session as a toggle, says so, and saves it', async () => {
@@ -262,6 +264,112 @@ describe('WeekPage', () => {
 
     expect(button('Pin: CSCI-3401 basics, 18:00').getAttribute('aria-pressed')).toBe('false');
     expect(text()).toContain('Unpinned "CSCI-3401 basics".');
+  });
+
+  describe('moving a session', () => {
+    beforeEach(async () => {
+      withPlan();
+      TestBed.inject(AvailabilityStore).addBlock({ weekday: 'thu', start: '16:00', end: '17:00' });
+      await open('/week');
+      document.body.append(harness.fixture.nativeElement as HTMLElement); // so focus can be checked
+    });
+    afterEach(() => (harness.fixture.nativeElement as HTMLElement).remove());
+
+    function status(): string {
+      return page().querySelector('[role="status"]')?.textContent ?? '';
+    }
+
+    /** What the CDK reports when a card is let go over a day. jsdom has no layout to really drag. */
+    async function dropOn(date: string, from = '2026-12-08'): Promise<void> {
+      const lists = harness.fixture.debugElement.queryAll(By.directive(CdkDropList));
+      const list = (day: string) =>
+        lists[['07', '08', '09', '10', '11', '12', '13'].indexOf(day.slice(8))];
+      list(date).triggerEventHandler('cdkDropListDropped', {
+        container: list(date).injector.get(CdkDropList),
+        previousContainer: list(from).injector.get(CdkDropList),
+        item: list(from).query(By.directive(CdkDrag)).injector.get(CdkDrag),
+      });
+      await harness.fixture.whenStable();
+    }
+
+    it('moves a dragged session to the day it was dropped on, and undoes it', async () => {
+      const before = page().querySelector('app-week-grid')?.textContent;
+
+      await dropOn('2026-12-10');
+
+      expect(day('Tuesday').textContent).toContain('Nothing planned');
+      expect(day('Thursday').textContent).toContain('Pinned');
+      expect(status()).toBe(
+        'Moved "CSCI-3401 basics" to Thursday 10 December at 16:30 and pinned it there. Nothing else moved.',
+      );
+      expect(document.activeElement?.getAttribute('role')).toBe('status');
+
+      [...page().querySelectorAll('button')]
+        .find((b) => b.textContent?.trim() === 'Undo move')
+        ?.click();
+      await harness.fixture.whenStable();
+
+      expect(page().querySelector('app-week-grid')?.textContent).toBe(before);
+      expect(status()).toBe('Took the move back.');
+    });
+
+    it('says why a session stays when the day has no room', async () => {
+      const before = page().querySelector('app-week-grid')?.textContent;
+
+      await dropOn('2026-12-09');
+
+      expect(page().querySelector('app-week-grid')?.textContent).toBe(before);
+      expect(status()).toContain("can't move to Wednesday 9 December: there's no room for it");
+      await dropOn('2026-12-07');
+      expect(status()).toContain('that day is over.');
+    });
+
+    it('does nothing when it is dropped back on its own day', async () => {
+      await dropOn('2026-12-08');
+
+      expect(status()).toBe('');
+      expect(localStorage.getItem('cramless.v1.plan')).toBeNull();
+    });
+
+    it('moves without dragging: Move, choose a day, Move', async () => {
+      button('Move: CSCI-3401 basics, 18:00').click();
+      await harness.fixture.whenStable();
+
+      const select = page().querySelector('select') as HTMLSelectElement;
+      expect(document.activeElement).toBe(select);
+      expect(page().querySelector(`label[for="${select.id}"]`)?.textContent).toBe('Move to');
+      // Next Tuesday is on the list too, though it isn't in this week.
+      expect([...select.options].map((o) => o.value)).toEqual([
+        '',
+        '2026-12-10',
+        '2026-12-15',
+        '2026-12-17',
+      ]);
+      const submit = page().querySelector<HTMLButtonElement>('form button[type="submit"]');
+      expect(submit?.disabled).toBe(true);
+
+      select.value = '2026-12-15';
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await harness.fixture.whenStable();
+      submit?.click();
+      await harness.fixture.whenStable();
+
+      expect(status()).toContain('to Tuesday 15 December at 18:00');
+      expect(day('Tuesday').textContent).toContain('Nothing planned');
+    });
+
+    it('closes the form with Cancel and keeps focus on the session', async () => {
+      button('Move: CSCI-3401 basics, 18:00').click();
+      await harness.fixture.whenStable();
+      [...page().querySelectorAll('button')]
+        .find((b) => b.textContent?.trim() === 'Cancel')
+        ?.click();
+      await harness.fixture.whenStable();
+
+      expect(page().querySelector('app-move-form')).toBeNull();
+      expect(document.activeElement?.tagName).toBe('ARTICLE');
+    });
   });
 
   it('sends the user to add courses when there are none', async () => {

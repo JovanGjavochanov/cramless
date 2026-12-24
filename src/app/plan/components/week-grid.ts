@@ -1,18 +1,21 @@
+import { CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { Component, input, output } from '@angular/core';
-import { CalendarDay, DayColumn, MarkEvent } from './day-column';
+import { CalendarDay, DayColumn, MarkEvent, MoveEvent } from './day-column';
 
 /** The 7 days of a week: one below the other on a phone, side by side on a wide screen. */
 @Component({
   selector: 'app-week-grid',
-  imports: [DayColumn],
+  imports: [CdkDropListGroup, DayColumn],
   template: `
-    <ol class="week">
+    <!-- The group connects the 7 days, so a session can be dragged from one to another. -->
+    <ol class="week" cdkDropListGroup>
       @for (day of days(); track day.date) {
         <li>
           <app-day-column
             [day]="day"
             (marked)="marked.emit($event)"
             (pinToggled)="pinToggled.emit($event)"
+            (moved)="moved.emit($event)"
           />
         </li>
       }
@@ -42,4 +45,5 @@ export class WeekGrid {
   /** Passed up from the session cards; the page saves it. */
   readonly marked = output<MarkEvent>();
   readonly pinToggled = output<string>();
+  readonly moved = output<MoveEvent>();
 }

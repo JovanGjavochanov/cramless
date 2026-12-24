@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { IsoDate, SessionStatus, StudySession } from '../../core/models';
@@ -14,7 +15,7 @@ export interface CalendarDay {
   markable: boolean;
   /** Today and later: planned sessions can be pinned. */
   pinnable: boolean;
-  sessions: { session: StudySession; label: SessionLabel }[];
+  sessions: { session: StudySession; label: SessionLabel; movable: boolean }[];
 }
 
 /** A mark on one session, passed up from the card to the page. */
@@ -23,12 +24,26 @@ export interface MarkEvent {
   status: SessionStatus;
 }
 
+/** A session to move to another day, from dragging or from the card's Move form. */
+export interface MoveEvent {
+  id: string;
+  date: IsoDate;
+}
+
 /** A day's heading and its sessions, or a line saying there are none. */
 @Component({
   selector: 'app-day-column',
-  imports: [DatePipe, SessionCard],
+  imports: [CdkDrag, CdkDropList, DatePipe, SessionCard],
   template: `
-    <section class="day" [class.today]="day().isToday">
+    <!-- The whole day is the drop area, so an empty day works too. No sorting: the
+         planner decides the time, so the place inside the day has no meaning. -->
+    <section
+      class="day"
+      [class.today]="day().isToday"
+      cdkDropList
+      cdkDropListSortingDisabled
+      (cdkDropListDropped)="drop($event)"
+    >
       <!-- aria-current="date" tells screen readers this is today, not only the colour. -->
       <!-- &ngsp; keeps a real space between the spans (Angular drops whitespace-only
            text between elements), so a screen reader says "Monday 7 Dec", not "Monday7 Dec". -->
@@ -45,14 +60,22 @@ export interface MarkEvent {
       } @else {
         <ul>
           @for (item of day().sessions; track item.session.id) {
-            <li>
+            <!-- On a touch screen the drag starts after a short press, so a swipe still scrolls. -->
+            <li
+              cdkDrag
+              [cdkDragData]="item.session.id"
+              [cdkDragDisabled]="!item.movable"
+              [cdkDragStartDelay]="{ touch: 300, mouse: 0 }"
+            >
               <app-session-card
                 [session]="item.session"
                 [label]="item.label"
                 [markable]="day().markable"
                 [pinnable]="day().pinnable"
+                [movable]="item.movable"
                 (marked)="marked.emit({ id: item.session.id, status: $event })"
                 (pinToggled)="pinToggled.emit(item.session.id)"
+                (moved)="moved.emit({ id: item.session.id, date: $event })"
               />
             </li>
           }
@@ -91,6 +114,29 @@ export interface MarkEvent {
       padding: 0;
       list-style: none;
     }
+    /* While dragging: every day that can be dropped on, and the one under the mouse. */
+    .day.cdk-drop-list-receiving {
+      border-style: dashed;
+      border-color: var(--border-strong);
+    }
+    .day.cdk-drop-list-dragging {
+      border-color: var(--accent-text);
+      background: var(--inset);
+    }
+    li:not(.cdk-drag-disabled) {
+      cursor: grab;
+    }
+    /* The copy under the mouse is moved out of the list, so it needs its own style. */
+    .cdk-drag-preview {
+      list-style: none;
+      cursor: grabbing;
+      border-radius: var(--radius-small);
+      background: var(--surface);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+    }
+    .cdk-drag-placeholder {
+      opacity: 0.4;
+    }
     .none {
       font-size: 0.875rem;
       color: var(--text-muted);
@@ -102,4 +148,11 @@ export class DayColumn {
   readonly marked = output<MarkEvent>();
   /** The id of the session whose pin was switched. */
   readonly pinToggled = output<string>();
+  readonly moved = output<MoveEvent>();
+
+  protected drop(event: CdkDragDrop<unknown, unknown, string>): void {
+    if (event.container !== event.previousContainer) {
+      this.moved.emit({ id: event.item.data, date: this.day().date });
+    }
+  }
 }

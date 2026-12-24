@@ -11,6 +11,7 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Availability**: your free time each week, one-off busy days, an optional limit on hours a day for all courses together, and the university calendar (holidays, breaks, the exam period) from the preset. Nothing is planned on public holidays.
 - **Plan**: a day-by-day schedule built from all of that, earliest deadline first, in 30- or 60-minute sessions, never more than your chosen hours a day per course. Courses you rated hard and know less well start first, topics you're already learning need half the time, and the last 2 study days before each exam get a review session. See it a week at a time on `/week`, or per course on its page.
 - **Re-planning**: mark a session done or missed, and undo it if that was a mistake. Missed work is planned again in your free time, without moving the sessions you already have. Those only change when they're no longer possible, for example after you add a busy day or an exam moves. Pin a session to keep it at its time.
+- **Moving a session**: drag it to another day on the week page, or use its Move button (by keyboard, or to a day in another week). It gets the first free time there and stays pinned. If the day is full, as few sessions as possible make room and their work is planned again; everything else stays. A move can be undone.
 - **Calendar file**: download the sessions still to come and your exams as an `.ics` file from the Week page, for Google Calendar, Outlook or a phone.
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
 - **Today** (`/`): today's sessions and classes, a countdown to the next exam, the courses at risk, and every course's scores.
@@ -24,7 +25,7 @@ Everything is saved in your browser (localStorage). There is no account and no s
 
 ## How it's built
 
-Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, Vitest for tests.
+Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, the Angular CDK for drag and drop, Vitest for tests.
 
 - `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `timetable`, `availability`, `plan`, `today`, `grades`, `focus`, `onboarding`, `settings`), each with its store, pages and components.
 - `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own.

@@ -131,6 +131,16 @@ describe('Accessibility (axe-core)', () => {
     expect(await violations()).toEqual([]);
   });
 
+  it('finds nothing in the form for moving a session', async () => {
+    seedPreset();
+    await open('/week');
+    document.querySelector<HTMLButtonElement>('button[aria-label^="Move:"]')?.click();
+    TestBed.tick();
+
+    expect(document.querySelector('app-move-form select')).not.toBeNull();
+    expect(await violations()).toEqual([]);
+  });
+
   it('finds nothing in the form for custom timer lengths', async () => {
     TestBed.inject(TimerService).useLength('custom');
     await open('/focus');

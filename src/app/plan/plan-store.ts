@@ -1,12 +1,13 @@
 // The study plan, for every page that shows it.
 //
-// Until the user marks or pins a session, the plan is computed fresh from the courses,
-// projects and availability. Marking or pinning one saves the whole plan with the mark,
+// Until the user marks, pins or moves a session, the plan is computed fresh from the courses,
+// projects and availability. Any of the three saves the whole plan with the change,
 // and from then on the planner gets the saved sessions back: they stay where
 // they are while they're still possible (planner rule 13), and only work that
 // isn't covered (a missed session's, or a new course's) is planned around them.
 // That's what keeps a missed session from moving every other day.
-import { computed, inject, InjectionToken, Service, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import { computed, inject, InjectionToken, LOCALE_ID, Service, signal } from '@angular/core';
 import { AvailabilityStore } from '../availability/availability-store';
 import { IsoDate, SessionStatus, SessionTarget, StudySession } from '../core/models';
 import { StorageService } from '../core/storage';
@@ -14,7 +15,8 @@ import { TODAY } from '../core/today';
 import { CourseStore } from '../courses/course-store';
 import { formatHours } from '../courses/course-summary';
 import { parseSessions } from '../data/parse-preset';
-import { buildPlan } from '../planner/plan';
+import { deadlineOf, MovePlace, movePlaces, moveSession } from '../planner/move';
+import { buildPlan, PlanInput } from '../planner/plan';
 import { timeAfter } from '../planner/dates';
 import { ProjectStore } from '../projects/project-store';
 import { CalendarEvent } from './calendar-file';
@@ -45,6 +47,7 @@ export class PlanStore {
   readonly #availability = inject(AvailabilityStore);
   readonly #storage = inject(StorageService);
   readonly #reviewDays = inject(REVIEW_DAYS);
+  readonly #locale = inject(LOCALE_ID);
 
   readonly today = inject(TODAY);
 
@@ -67,23 +70,19 @@ export class PlanStore {
   /** True when the last mark couldn't be saved, so the page can warn. */
   readonly saveFailed = this.#saveFailed.asReadonly();
 
-  readonly plan = computed(() =>
-    buildPlan(
-      {
-        courses: this.#courses.courses(),
-        projects: this.#projects.projects(),
-        availability: {
-          blocks: this.#availability.blocks(),
-          busyDays: this.#availability.busyDays(),
-          calendar: this.#availability.calendar(),
-          dailyLimitHours: this.#availability.dailyLimitHours() ?? undefined,
-        },
-        reviewDays: this.#reviewDays,
-      },
-      this.today,
-      this.#sessions(),
-    ),
-  );
+  readonly #input = computed<PlanInput>(() => ({
+    courses: this.#courses.courses(),
+    projects: this.#projects.projects(),
+    availability: {
+      blocks: this.#availability.blocks(),
+      busyDays: this.#availability.busyDays(),
+      calendar: this.#availability.calendar(),
+      dailyLimitHours: this.#availability.dailyLimitHours() ?? undefined,
+    },
+    reviewDays: this.#reviewDays,
+  }));
+
+  readonly plan = computed(() => buildPlan(this.#input(), this.today, this.#sessions()));
 
   /** The last mark and the plan before it, so Undo can put everything back. Not saved. */
   #lastMark: { id: string; before: StudySession[] } | null = null;
@@ -126,6 +125,70 @@ export class PlanStore {
       : `Pinned "${title}" to ${session.date} at ${session.start}.`;
   }
 
+  /** The plan before the last move, until something else changes the plan. Not saved. */
+  readonly #beforeMove = signal<StudySession[] | null>(null);
+  readonly canUndoMove = computed(() => this.#beforeMove() !== null);
+
+  /** The days a session can move to, with the time it would get on each. */
+  movePlaces(id: string): MovePlace[] {
+    const { sessions } = this.plan();
+    const session = sessions.find((s) => s.id === id);
+    return session === undefined ? [] : movePlaces(this.#input(), this.today, sessions, session);
+  }
+
+  /**
+   * Moves a session to another day (see planner/move.ts) and says what happened, or
+   * why it can't go there. Null if the session is gone or already on that day.
+   */
+  moveAndDescribe(id: string, date: IsoDate): string | null {
+    const before = this.plan().sessions;
+    const session = before.find((s) => s.id === id);
+    if (session === undefined || session.date === date) {
+      return null;
+    }
+    const title = this.label(session.target).title;
+    const day = formatDate(date, 'EEEE d MMMM', this.#locale);
+    const move = moveSession(this.#input(), this.today, before, session, date);
+    if (move === null) {
+      return `"${title}" can't move to ${day}: ${this.#whyNot(session, date)}`;
+    }
+
+    const notFittingBefore = this.unplaced().outOfTimeHours;
+    this.replaceSessions([...move.others, move.moved]);
+    this.#beforeMove.set(before);
+
+    const madeRoom = before.length - 1 - move.others.length;
+    const lost = this.unplaced().outOfTimeHours - notFittingBefore;
+    return [
+      `Moved "${title}" to ${day} at ${move.moved.start} and pinned it there.`,
+      madeRoom === 0 ? 'Nothing else moved.' : '',
+      madeRoom === 1 ? 'One session made room and its work was planned again.' : '',
+      madeRoom > 1 ? `${madeRoom} sessions made room and their work was planned again.` : '',
+      lost > 0 ? `${formatHours(lost)} of it didn't fit before the deadline.` : '',
+    ]
+      .filter((sentence) => sentence !== '')
+      .join(' ');
+  }
+
+  /** Puts the plan back as it was before the last move. */
+  undoMove(): void {
+    const before = this.#beforeMove();
+    if (before !== null) {
+      this.replaceSessions(before);
+    }
+  }
+
+  #whyNot(session: StudySession, date: IsoDate): string {
+    const deadline = deadlineOf(session.target, this.#input());
+    if (date < this.today) {
+      return 'that day is over.';
+    }
+    if (deadline !== null && date >= deadline) {
+      return 'it has to be done before its exam or deadline.';
+    }
+    return "there's no room for it within your free time and daily limits.";
+  }
+
   /** Saves the whole current plan with one session changed. */
   #saveWith(id: string, change: (session: StudySession) => StudySession): void {
     this.replaceSessions(this.plan().sessions.map((s) => (s.id === id ? change(s) : s)));
@@ -133,7 +196,9 @@ export class PlanStore {
 
   /** Replaces the saved plan, e.g. when importing a backup. Empty means "plan from scratch". */
   replaceSessions(sessions: StudySession[]): void {
-    this.#lastMark = null; // Undo must not bring back a plan from before this one
+    // Undo must not bring back a plan from before this one.
+    this.#lastMark = null;
+    this.#beforeMove.set(null);
     this.#sessions.set([...sessions]);
     this.#saveFailed.set(!this.#storage.write(STORAGE_KEY, sessions));
   }

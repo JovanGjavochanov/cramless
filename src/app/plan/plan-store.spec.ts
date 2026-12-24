@@ -113,6 +113,49 @@ describe('PlanStore', () => {
     expect(again.togglePinAndDescribe('no-such-session')).toBeNull();
   });
 
+  it('moves a session, keeps it there after a reload, and can undo the move', () => {
+    const store = withData();
+    TestBed.inject(AvailabilityStore).addBlock({ weekday: 'wed', start: '18:00', end: '20:00' });
+    const before = lines(store);
+    expect(store.canUndoMove()).toBe(false);
+
+    const id = store.plan().sessions[0].id;
+    const { start } = store.movePlaces(id).filter((p) => p.date === '2026-12-15')[0];
+    expect(store.moveAndDescribe(id, '2026-12-15')).toBe(
+      `Moved "Ciphers" to Tuesday 15 December at ${start} and pinned it there. Nothing else moved.`,
+    );
+
+    const moved = lines(store);
+    expect(moved).toHaveLength(before.length);
+    expect(moved.filter((line) => line.startsWith('2026-12-08'))).toEqual([]);
+    store.undoMove();
+    expect(lines(store)).toEqual(before);
+    expect(store.canUndoMove()).toBe(false);
+
+    store.moveAndDescribe(id, '2026-12-15');
+    expect(lines(reload())).toEqual(moved);
+  });
+
+  it('forgets how to undo a move once something else changed the plan', () => {
+    const store = withData();
+    store.moveAndDescribe('2026-12-08-18:00', '2026-12-15');
+    expect(store.canUndoMove()).toBe(true);
+
+    store.togglePin('2026-12-15-18:00');
+
+    expect(store.canUndoMove()).toBe(false);
+  });
+
+  it('says why a session cannot move after its exam, and leaves the plan alone', () => {
+    const store = withData();
+
+    expect(store.moveAndDescribe('2026-12-08-18:00', '2026-12-22')).toBe(
+      '"Ciphers" can\'t move to Tuesday 22 December: it has to be done before its exam or deadline.',
+    );
+    expect(store.moveAndDescribe('no-such-session', '2026-12-15')).toBeNull();
+    expect(localStorage.getItem('cramless.v1.plan')).toBeNull();
+  });
+
   it('takes a mark back, and drops the session planned in its place', () => {
     const store = withData();
     const before = lines(store);

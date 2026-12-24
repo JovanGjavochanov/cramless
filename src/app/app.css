@@ -133,7 +133,7 @@ nav a.active {
   outline: none;
 }
 .app-footer {
-  padding: 0.875rem 1rem;
+  padding: 0.875rem 9rem 0.875rem 1rem; /* room for the Music button on the right */
   font-size: 0.875rem;
   color: var(--text-muted);
   border-top: 1px solid var(--border);
@@ -185,6 +185,6 @@ nav a.active {
     padding: 2rem 2rem 3rem;
   }
   .app-footer {
-    padding-inline: 2rem;
+    padding-left: 2rem;
   }
 }

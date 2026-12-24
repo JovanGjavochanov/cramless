@@ -15,6 +15,8 @@ import { routes } from './app.routes';
 import { TODAY } from './core/today';
 import { parsePreset } from './data/parse-preset';
 import { TimerService } from './focus/timer-service';
+import { STUDY_MUSIC } from './music/music';
+import { MusicStore } from './music/music-store';
 
 /** The preset with exam dates on three courses (the real ones aren't announced yet). */
 function seedPreset(): void {
@@ -52,6 +54,7 @@ function seedPreset(): void {
 /** AXE's findings as short lines, so a failure says what and where. */
 async function violations(): Promise<string[]> {
   const result = await axe.run(document, {
+    iframes: false, // the music player's content is Spotify's or YouTube's, not ours
     runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
     rules: { 'color-contrast': { enabled: false } },
   });
@@ -147,6 +150,19 @@ describe('Accessibility (axe-core)', () => {
     await open('/focus');
 
     expect(document.querySelector('#focus-minutes')).not.toBeNull();
+    expect(await violations()).toEqual([]);
+  });
+
+  it('finds nothing in the open music player', async () => {
+    seedPreset();
+    TestBed.inject(MusicStore).add(STUDY_MUSIC[0]);
+    TestBed.inject(MusicStore).play(STUDY_MUSIC[0]);
+    await open('/focus');
+    document.querySelector<HTMLButtonElement>('button[aria-controls="music-panel"]')?.click();
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(document.querySelector('app-music-panel iframe')).not.toBeNull();
+    });
     expect(await violations()).toEqual([]);
   });
 

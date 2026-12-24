@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
 import { ThemeStore } from './core/theme-store';
+import { MusicDock } from './music/music-dock';
 import { Icon, IconName } from './shared/icon';
 
 interface NavLink {
@@ -14,7 +15,7 @@ interface NavLink {
 /** Root component: the sidebar (a top bar on a phone) and the page every route renders inside. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, MusicDock],
   template: `
     <a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to content</a>
     <header class="sidebar" [class.open]="menuOpen()" (keydown.escape)="closeMenu()">
@@ -81,6 +82,7 @@ interface NavLink {
         Cramless: study smart, never cram. A student project, not an official UACS website.
       </footer>
     </div>
+    <app-music-dock />
   `,
   styleUrl: './app.css',
 })

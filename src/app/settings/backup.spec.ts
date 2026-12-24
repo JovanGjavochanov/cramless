@@ -7,6 +7,7 @@ import { CourseStore } from '../courses/course-store';
 import { parsePreset } from '../data/parse-preset';
 import { MinesweeperStore } from '../focus/minesweeper/minesweeper-store';
 import { TimerService } from '../focus/timer-service';
+import { MusicStore } from '../music/music-store';
 import { PlanStore } from '../plan/plan-store';
 import { ProjectStore } from '../projects/project-store';
 import { TimetableStore } from '../timetable/timetable-store';
@@ -110,6 +111,7 @@ describe('BackupService', () => {
     TestBed.inject(MinesweeperStore).updateSettings({ level: 'expert' });
 
     TestBed.inject(TimerService).useLength('long');
+    TestBed.inject(MusicStore).add({ name: 'A', url: 'https://youtu.be/jfKfPfyJRdk' });
 
     TestBed.inject(BackupService).deleteAll();
 
@@ -120,6 +122,7 @@ describe('BackupService', () => {
     expect(TestBed.inject(PlanStore).plan().sessions).toEqual([]);
     expect(TestBed.inject(MinesweeperStore).settings().level).toBe('beginner');
     expect(TestBed.inject(TimerService).length()).toBe('short');
+    expect(TestBed.inject(MusicStore).saved()).toEqual([]);
     expect(JSON.parse(localStorage.getItem('cramless.v1.courses') ?? 'null')).toEqual([]);
   });
 });

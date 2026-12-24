@@ -67,7 +67,6 @@
 // plan, and the input is never changed.
 import {
   Availability,
-  AvailabilityBlock,
   Course,
   IsoDate,
   Project,
@@ -76,7 +75,8 @@ import {
   StudySession,
   Topic,
 } from '../core/models';
-import { addDays, minutesOfDay, timeAfter, weekdayOf } from './dates';
+import { addDays, minutesOfDay, timeAfter } from './dates';
+import { firstFree, freeGaps, Interval, isFree, STEP, StudyDay, studyDays } from './free-time';
 
 export interface PlanInput {
   courses: readonly Course[];
@@ -109,8 +109,6 @@ export interface Plan {
 }
 
 const MAX_SESSION = 60;
-/** Sessions are whole multiples of this, and never shorter (see step 4). */
-const STEP = 30;
 
 /** One piece of work while it's being planned. `remaining` goes down as sessions are placed. */
 interface Task {
@@ -347,12 +345,6 @@ export function buildPlan(
   return { sessions: [...kept, ...sessions].sort(byTime), unplaced };
 }
 
-/** A stretch of one day, in minutes since midnight. */
-interface Interval {
-  start: number;
-  end: number;
-}
-
 function byTime(a: StudySession, b: StudySession): number {
   return a.date.localeCompare(b.date) || a.start.localeCompare(b.start);
 }
@@ -406,7 +398,7 @@ function targetExists(target: SessionTarget, input: PlanInput): boolean {
 }
 
 /** The course a session's work belongs to, for "hours a day" ('' for an unknown project). */
-function courseOf(target: SessionTarget, input: PlanInput): string {
+export function courseOf(target: SessionTarget, input: PlanInput): string {
   if (target.kind === 'project') {
     return input.projects.find((p) => p.id === target.projectId)?.courseId ?? '';
   }
@@ -416,74 +408,6 @@ function courseOf(target: SessionTarget, input: PlanInput): string {
 /** Rule 11: how many days earlier hard, little-known work starts, 0 to 4. */
 function urgency(rating: SelfAssessment): number {
   return Math.max(0, rating.difficulty - rating.knowledge);
-}
-
-/** The start (minutes since midnight) of the first free stretch of `minutes` in a day, or null. */
-function firstFree(day: StudyDay, taken: readonly Interval[], minutes: number): number | null {
-  return freeGaps(day, taken).find((gap) => gap.end - gap.start >= minutes)?.start ?? null;
-}
-
-/** Whether a session's whole time is free on this day. */
-function isFree(day: StudyDay, taken: readonly Interval[], session: StudySession): boolean {
-  const start = minutesOfDay(session.start);
-  const end = start + session.minutes;
-  return freeGaps(day, taken).some((gap) => gap.start <= start && end <= gap.end);
-}
-
-/**
- * The parts of a day's free blocks that no session takes, in time order.
- * E.g. a 16:00–20:00 block with a session at 17:00–18:00 has two gaps:
- * 16:00–17:00 and 18:00–20:00.
- */
-function freeGaps(day: StudyDay, taken: readonly Interval[]): Interval[] {
-  const inOrder = [...taken].sort((a, b) => a.start - b.start);
-  const gaps: Interval[] = [];
-  for (const block of day.blocks) {
-    let from = minutesOfDay(block.start);
-    const end = minutesOfDay(block.end);
-    for (const t of inOrder) {
-      if (t.end <= from || t.start >= end) {
-        continue; // not inside what's left of this block
-      }
-      if (t.start > from) {
-        gaps.push({ start: from, end: t.start });
-      }
-      from = t.end;
-    }
-    if (from < end) {
-      gaps.push({ start: from, end });
-    }
-  }
-  return gaps;
-}
-
-/** A day from today up to the last deadline that has room for at least one session. */
-interface StudyDay {
-  date: IsoDate;
-  /** That weekday's free blocks, in start order. */
-  blocks: AvailabilityBlock[];
-}
-
-/**
- * The days in [from, until) that aren't busy or a public holiday, and have a
- * block of at least STEP minutes.
- */
-function studyDays(availability: Availability, from: IsoDate, until: IsoDate): StudyDay[] {
-  const busy = new Set(availability.busyDays.map((day) => day.date));
-  // Rule 7. Periods are inclusive, and "YYYY-MM-DD" dates compare correctly as text.
-  const holidays = availability.calendar.filter((p) => p.kind === 'holiday');
-  const isHoliday = (date: IsoDate) => holidays.some((p) => p.start <= date && date <= p.end);
-  const days: StudyDay[] = [];
-  for (let date = from; date < until; date = addDays(date, 1)) {
-    const weekday = weekdayOf(date);
-    const blocks = availability.blocks
-      .filter((b) => b.weekday === weekday && minutesOfDay(b.end) - minutesOfDay(b.start) >= STEP)
-      .sort((a, b) => a.start.localeCompare(b.start));
-    if (!busy.has(date) && !isHoliday(date) && blocks.length > 0) {
-      days.push({ date, blocks });
-    }
-  }
-  return days;
 }
 
 /** Tasks of one course with the same deadline share a pace: a course's topics, or one project. */

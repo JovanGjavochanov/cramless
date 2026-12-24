@@ -1,6 +1,7 @@
 // The timer service, the relax-zone guard and the two pages, with the clock
 // moved by hand: `now` is the time in ms the app sees.
 import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app.routes';
@@ -50,7 +51,7 @@ describe('focus timer and relax zone', () => {
     await harness.navigateByUrl('/relax');
 
     expect(TestBed.inject(Router).url).toBe('/focus');
-    expect(text()).toContain('The relax zone opens during a running break.');
+    expect(text()).toContain('The relax zone opens during your breaks.');
   });
 
   it('runs a focus round on the page and opens the relax zone for the break', async () => {
@@ -68,7 +69,7 @@ describe('focus timer and relax zone', () => {
 
     await harness.navigateByUrl('/relax');
     expect(TestBed.inject(Router).url).toBe('/relax');
-    expect(text()).toContain('Break time left: 05:00');
+    expect(text()).toContain('Your break ends in 05:00');
   });
 
   it('closes the relax zone the moment the break ends, with no game begun', async () => {
@@ -98,12 +99,43 @@ describe('focus timer and relax zone', () => {
 
     expect(TestBed.inject(Router).url).toBe('/relax');
     expect(text()).toContain('Your break is over.');
-    expect(text()).not.toContain('Break time left');
+    expect(text()).not.toContain('Your break ends in');
     expect(cells()[40].getAttribute('aria-label')).toContain('no mines around'); // still the same game
 
     press('Beginner'); // any new board
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/focus');
+  });
+
+  it('links to the daily puzzles in a new tab, only during the break', async () => {
+    timer().start();
+    timer().skip();
+    await harness.navigateByUrl('/relax');
+    const page = harness.routeNativeElement as HTMLElement;
+    const links = [...page.querySelectorAll<HTMLAnchorElement>('app-daily-games a')];
+    expect(links[0].href).toBe('https://www.nytimes.com/games/wordle/index.html');
+    expect(links.every((a) => a.target === '_blank' && a.href.startsWith('https://'))).toBe(true);
+
+    page.querySelectorAll<HTMLButtonElement>('.cell')[40].click(); // keeps the page open
+    await wait(5);
+    expect(page.querySelector('app-daily-games')).toBeNull();
+  });
+
+  it('keeps "Break over" in the tab title until the student is back from a puzzle', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    timer().start();
+    timer().skip();
+    await harness.navigateByUrl('/relax');
+
+    await wait(5);
+    expect(TestBed.inject(Title).getTitle()).toBe('Break over · Cramless');
+    expect(TestBed.inject(Router).url).toBe('/relax');
+
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/focus');
+    hidden.mockRestore();
   });
 
   it('shuts the relax zone when the break is paused', async () => {

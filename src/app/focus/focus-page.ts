@@ -40,13 +40,13 @@ const PHASE_NAMES: Record<Phase, string> = {
     <p role="status">{{ status() }}</p>
 
     @if (timer.relaxOpen()) {
-      <p><a routerLink="/relax">Go to the relax zone</a> until the break ends.</p>
+      <p><a class="button" routerLink="/relax">Enter the relax zone</a></p>
     } @else {
-      <p class="hint">The relax zone opens during a running break.</p>
+      <p class="hint">The relax zone opens during your breaks.</p>
     }
 
     <fieldset class="card">
-      <legend>Length</legend>
+      <legend>Session length</legend>
       @for (option of lengths; track option.id) {
         <label class="choice">
           <input
@@ -62,7 +62,7 @@ const PHASE_NAMES: Record<Phase, string> = {
       @if (timer.length() === 'custom') {
         <app-custom-length />
       }
-      <p class="hint">Changing the length starts over from round 1.</p>
+      <p class="hint">Changing the length restarts the timer from round 1.</p>
     </fieldset>
 
     <label class="choice">
@@ -108,7 +108,7 @@ export class FocusPage {
   protected readonly lengths: { id: TimerLength; label: string }[] = [
     { id: 'short', label: '25 minutes of focus, 5-minute breaks' },
     { id: 'long', label: '50 minutes of focus, 10-minute breaks' },
-    { id: 'custom', label: 'My own times' },
+    { id: 'custom', label: 'Custom times' },
   ];
 
   protected readonly phaseName = computed(() => PHASE_NAMES[this.timer.phase()]);
@@ -126,7 +126,7 @@ export class FocusPage {
     if (!this.timer.running()) {
       return this.timer.phase() === 'focus'
         ? `Ready: ${minutes} of focus. Press Start.`
-        : `${this.phaseName()} paused.`;
+        : `${this.phaseName()} paused. Press Start to continue it.`;
     }
     return this.timer.phase() === 'focus'
       ? `Focus started: ${minutes}.`

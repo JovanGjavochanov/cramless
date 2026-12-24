@@ -691,3 +691,7 @@ I had Claude review the whole project before the deadline, and picked four of it
 **Not tested:** restoring a backup on a real phone.
 
 692 tests and the build pass.
+
+## 2026-12-24 (night, after the review): The backup on my phone
+
+Restoring a backup was the one thing not tested on a real phone after the review. I tried it on mine, and the backup works.

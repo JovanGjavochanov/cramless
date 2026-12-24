@@ -42,8 +42,8 @@ import { BackupService } from './backup';
     <section class="card" aria-labelledby="export-heading">
       <h2 id="export-heading">Back up your data</h2>
       <p>
-        Cramless keeps everything in this browser only. Download a backup file to keep it safe or to
-        move it to another device.
+        Your data is stored only in this browser. Download a backup to keep it safe or move it to
+        another device.
       </p>
       <button type="button" (click)="download()">Download a backup</button>
     </section>
@@ -77,7 +77,7 @@ import { BackupService } from './backup';
 
     <section class="card" aria-labelledby="delete-heading">
       <h2 id="delete-heading">Delete everything</h2>
-      <p>Removes all your data from this browser, back to the first run. It can't be undone.</p>
+      <p>Permanently removes all your data from this browser. This can't be undone.</p>
       @if (confirmingDelete()) {
         <p id="delete-question"><strong>Delete all your data?</strong></p>
         <div class="actions" role="group" aria-labelledby="delete-question">
@@ -113,7 +113,7 @@ import { BackupService } from './backup';
 export class SettingsPage {
   protected readonly theme = inject(ThemeStore);
   protected readonly themes: { id: Theme; label: string }[] = [
-    { id: 'system', label: 'Same as my device' },
+    { id: 'system', label: 'Use device setting' },
     { id: 'light', label: 'Light' },
     { id: 'dark', label: 'Dark' },
   ];

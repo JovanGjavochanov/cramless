@@ -200,7 +200,7 @@ describe('MinesweeperGame', () => {
     await openSmall();
     await click(4);
     await press('Hint');
-    expect(status()).toContain("can't find a cell that's certain");
+    expect(status()).toContain('No cell is certain here');
 
     await click(1);
     await click(2); // opens the right side: now the corner is certain

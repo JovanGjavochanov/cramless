@@ -142,7 +142,7 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
       </section>
 
       <section class="card" aria-labelledby="target-title">
-        <h2 id="target-title">What do I need for a target GPA?</h2>
+        <h2 id="target-title">Plan for a target GPA</h2>
         <form class="form" [formRoot]="targetForm">
           <div class="field">
             <label for="target-gpa">Target GPA</label>
@@ -158,7 +158,7 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
             <app-field-errors id="target-gpa-errors" [state]="targetForm.gpa()" />
           </div>
           <fieldset>
-            <legend>Count the GPA</legend>
+            <legend>GPA type</legend>
             <label class="choice">
               <input
                 type="radio"
@@ -179,14 +179,14 @@ const targetSchema = schema<{ gpa: number | null }>((value) => {
             </label>
           </fieldset>
           <div class="actions">
-            <button type="submit">Work it out</button>
+            <button type="submit">Calculate</button>
           </div>
         </form>
         <div role="status">
           @if (answer(); as text) {
             <p>{{ text }}</p>
             @if (openCourses().length > 0) {
-              <p>Where the most is still open, so your effort counts most:</p>
+              <p>Your effort counts most in these courses:</p>
               <ol>
                 @for (course of openCourses(); track course.id) {
                   <li>{{ course.code }}: {{ course.open }}% of the grade still to come</li>

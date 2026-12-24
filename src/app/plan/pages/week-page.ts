@@ -110,10 +110,10 @@ import { daysOfWeek, mondayOf, weekFromParam } from '../week';
 
     @if (!noCourses()) {
       <section class="card" aria-labelledby="calendar-heading">
-        <h2 id="calendar-heading">Use it in your own calendar</h2>
+        <h2 id="calendar-heading">Add it to your calendar</h2>
         <p class="muted">
-          The file has every session still to come and your exams, for Google Calendar, Outlook or
-          your phone. It's a copy: it doesn't follow later changes to the plan.
+          Download your upcoming sessions and exams for Google Calendar, Outlook or your phone. The
+          file is a copy, so download it again if your plan changes.
         </p>
         <button type="button" class="secondary" (click)="downloadCalendar()">
           Download calendar file (.ics)

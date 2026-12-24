@@ -26,8 +26,8 @@ export function parsePresetOrThrow(data: unknown): Preset {
     <section class="card" aria-labelledby="onboarding-title">
       <h2 id="onboarding-title">Start from a preset</h2>
       <p>
-        Load the courses of the UACS Computer Science 5th semester, with their topics, grading and
-        timetable. You can change all of it later.
+        Load the UACS Computer Science courses for the 5th semester, with their topics, grading and
+        timetable. You can change everything later.
       </p>
 
       <!-- One live region for every state, so screen readers hear each change. -->

@@ -68,10 +68,9 @@ import {
       </dl>
 
       <section class="card" aria-labelledby="feel-title">
-        <h2 id="feel-title">How do you feel about this course?</h2>
+        <h2 id="feel-title">Rate this course</h2>
         <p class="hint">
-          The study plan will use this to decide where your time goes. It's saved as soon as you
-          choose.
+          The plan uses your answers to decide what to study first. They're saved automatically.
         </p>
         <div class="ratings">
           <app-rating-input

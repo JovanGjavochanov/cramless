@@ -12,7 +12,7 @@ import { WeeklyBlocks } from './components/weekly-blocks';
   template: `
     <div>
       <h1>Availability</h1>
-      <p class="lead">Tell Cramless when you can study. Your changes are saved as you make them.</p>
+      <p class="lead">Set when you can study. Your changes are saved automatically.</p>
     </div>
 
     <!-- Problems with the saved data come first, so they're never missed. -->

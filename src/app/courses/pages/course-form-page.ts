@@ -65,9 +65,9 @@ import {
         </div>
 
         <div class="field">
-          <label for="course-pace">How many hours a day do you want to study this course?</label>
+          <label for="course-pace">Study hours a day</label>
           <p class="hint" id="course-pace-hint">
-            The plan won't give this course more than this on one day. 2 to 4 is a good range.
+            The most time the plan gives this course in one day. 2 to 4 is a good range.
           </p>
           <input
             id="course-pace"

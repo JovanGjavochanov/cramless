@@ -49,10 +49,10 @@ import { countdownText, nextExam } from './next-exam';
     @if (noCourses()) {
       <!-- First run: the onboarding offer lives on the Courses page. -->
       <div class="card welcome">
-        <h2>Welcome to Cramless.</h2>
+        <h2>Welcome to Cramless</h2>
         <p>
-          Your courses, exam dates and free time become a day-by-day study plan. Load the UACS
-          5th-semester preset or add your own courses.
+          Turn your courses, exam dates and free time into a day-by-day study plan. Start with the
+          UACS 5th-semester preset, or add your own courses.
         </p>
         <a class="button" routerLink="/courses">Add your courses</a>
       </div>

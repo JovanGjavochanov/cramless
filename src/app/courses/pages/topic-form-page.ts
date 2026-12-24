@@ -40,8 +40,8 @@ import { topicFormValue, topicFromForm, TopicFormValue, topicSchema } from '../f
         </div>
 
         <div class="field">
-          <label for="topic-hours">How many hours of work in total?</label>
-          <p class="hint" id="topic-hours-hint">A guess is fine; you can change it later.</p>
+          <label for="topic-hours">Total hours of work</label>
+          <p class="hint" id="topic-hours-hint">An estimate is fine. You can change it later.</p>
           <input
             id="topic-hours"
             type="number"
@@ -63,7 +63,7 @@ import { topicFormValue, topicFromForm, TopicFormValue, topicSchema } from '../f
         </div>
 
         <fieldset>
-          <legend>How do you feel about this topic? (optional)</legend>
+          <legend>Rate this topic (optional)</legend>
           <p class="hint">Answer both, or leave both empty.</p>
           <div class="field">
             <app-rating-input

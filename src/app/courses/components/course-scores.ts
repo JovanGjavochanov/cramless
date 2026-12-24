@@ -19,7 +19,7 @@ import { courseStanding, percentToGrade } from '../../grades/grades';
         <a [routerLink]="['/courses', course().id]">{{ course().name }}</a>
       </h3>
       @if (course().gradeComponents.length === 0) {
-        <p class="muted">Grading parts are not set yet.</p>
+        <p class="muted">No grading parts added yet.</p>
       } @else {
         <table class="table">
           <caption class="visually-hidden">

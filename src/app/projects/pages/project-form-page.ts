@@ -52,7 +52,7 @@ import { ProjectStore } from '../project-store';
         </div>
 
         <div class="field">
-          <label for="project-hours">How many hours of work in total?</label>
+          <label for="project-hours">Total hours of work</label>
           <input
             id="project-hours"
             type="number"

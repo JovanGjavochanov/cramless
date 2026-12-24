@@ -70,7 +70,7 @@ describe('TodayPage', () => {
 
     expect(page().querySelector('h1')?.textContent).toBe('Today');
     expect(text()).toContain('Tuesday 8 December 2026');
-    expect(text()).toContain('Welcome to Cramless.');
+    expect(text()).toContain('Welcome to Cramless');
     expect(page().querySelector('a[href="/courses"]')).not.toBeNull();
     expect(page().querySelectorAll('section').length).toBe(0);
   });

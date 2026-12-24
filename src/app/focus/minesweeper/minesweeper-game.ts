@@ -351,7 +351,7 @@ export class MinesweeperGame {
     const hint = this.session.hint();
     if (hint !== null) {
       if (hint.kind === 'unknown') {
-        return "I can't find a cell that's certain here, so you may have to guess.";
+        return 'No cell is certain here, so you may have to guess.';
       }
       const { cols } = this.session.board();
       const where = `Row ${Math.floor(hint.index / cols) + 1}, column ${(hint.index % cols) + 1}`;

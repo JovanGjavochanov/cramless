@@ -622,3 +622,22 @@ The proposal had a music dock, so students don't have to leave the site and go l
 **Not tested:** a real phone, where the music might stop when the screen locks.
 
 644 tests and the build pass.
+
+## 2026-12-24 (night, last): Searching for music inside Cramless
+
+I tried the music player on my phone. It worked, but Spotify only played previews, and the music stopped when I locked the phone. You also had to go to Spotify or YouTube to copy a link, which is the opposite of what I wanted: everything inside the site.
+
+**What changed**
+- Spotify is gone. It only plays whole songs if you're signed in to it.
+- You search YouTube by name, for songs or playlists, and play or save what you find.
+- Closing the panel leaves a small player on the screen, because YouTube doesn't allow a hidden one.
+
+**The first server code.** Searching YouTube needs a secret key, and anyone can read the code that runs in the browser. So one small function on Vercel does the search, and the key is stored in Vercel's settings. YouTube allows 100 searches a day for the whole site, so it only searches when you press Search, not while you type. Vercel also remembers each answer for a day.
+
+**What went wrong:** all the tests passed, but the search crashed on the live site. Vercel read the function as an older kind of JavaScript module. A one-line package.json in the `api` folder fixed it.
+
+**Left out:** playing while the phone is locked. YouTube's rules don't allow it.
+
+**Not tested:** the new version on a real phone.
+
+652 tests and the build pass.

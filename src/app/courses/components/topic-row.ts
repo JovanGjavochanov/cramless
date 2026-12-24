@@ -18,7 +18,13 @@ import { assessmentSummary, formatHours, statusLabel } from '../course-summary';
       @if (assessment()) {
         · {{ assessment() }}
       }
-      <!-- The hidden words make the link "Edit JavaScript basics" for screen readers. -->
+      <!-- The hidden words make the links "Read about JavaScript basics" and "Edit JavaScript
+           basics" for screen readers. -->
+      <a
+        class="button secondary small"
+        [routerLink]="['/courses', courseId(), 'topics', topic().id, 'articles']"
+        >Read<span class="visually-hidden"> about {{ topic().title }}</span></a
+      >
       <a
         class="button secondary small"
         [routerLink]="['/courses', courseId(), 'topics', topic().id, 'edit']"

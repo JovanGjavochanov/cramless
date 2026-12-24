@@ -15,6 +15,7 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Re-planning**: mark a session done or missed, and undo it if that was a mistake. Missed work is planned again in your free time, without moving the sessions you already have. Those only change when they're no longer possible, for example after you add a busy day or an exam moves. Pin a session to keep it at its time.
 - **Moving a session**: drag it to another day on the week page, or use its Move button (by keyboard, or to a day in another week). It gets the first free time there and stays pinned. If the day is full, as few sessions as possible make room and their work is planned again; everything else stays. A move can be undone.
 - **Calendar file**: download the sessions still to come and your exams as an `.ics` file from the Week page, for Google Calendar, Outlook or a phone.
+- **Reading**: the Read button next to a topic searches the English Wikipedia for it. It searches as you type, and needs no account or key.
 - **Readiness**: each course is on track, needs attention, or at risk, with the reason in words.
 - **Today** (`/`): today's sessions and classes, a countdown to the next exam, the courses at risk, a chart of the hours done and planned per course, and every course's scores.
 - **Timetable** (`/timetable`): your weekly classes, from the UACS preset or added by hand.
@@ -23,13 +24,13 @@ Internet Programming project, UACS 2026. See [PROPOSAL.md](PROPOSAL.md) for the 
 - **Look**: modelled on my.uacs.edu.mk, so it feels familiar to UACS students, with a light and a dark mode. It follows your device until you choose one. It's a student project, not an official UACS website.
 - **Settings**: choose light or dark, download a backup file of everything, restore from one, or delete all your data.
 
-Everything is saved in your browser (localStorage). There is no account and no server, so the backup file is how you keep your data safe or move it to another device.
+Everything is saved in your browser (localStorage). There is no account and no server (only an article search is sent to Wikipedia), so the backup file is how you keep your data safe or move it to another device.
 
 ## How it's built
 
 Angular 22 (standalone components, signals, zoneless), TypeScript in strict mode, the Angular CDK for drag and drop, Vitest for tests.
 
-- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `timetable`, `availability`, `plan`, `today`, `grades`, `focus`, `onboarding`, `settings`), each with its store, pages and components.
+- `src/app/<feature>/`: one folder per feature (`courses`, `projects`, `timetable`, `availability`, `plan`, `today`, `grades`, `focus`, `articles`, `onboarding`, `settings`), each with its store, pages and components.
 - `src/app/planner/`: the planning algorithm and the readiness model, as pure TypeScript functions with no Angular, tested on their own.
 - `src/app/core/`: the domain types and the one storage service everything is saved through.
 - `src/app/data/`: runtime validation of anything read from storage or files, because TypeScript types don't exist at runtime.

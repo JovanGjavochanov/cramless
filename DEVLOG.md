@@ -524,3 +524,32 @@ My first own change after the freeze (nothing on the 21st). The Minesweeper from
 **Checked:** 480 tests and the build pass. In the browser, three expert no-guessing games were won by only following hints, and AXE finds nothing in the light or dark theme.
 
 **Later the same day: a game may outlast the break.** An expert board can take longer than 5 minutes, and losing it halfway felt unfair. When the break ends, a game that has begun stays open until I leave its board; starting a new one sends me back to the timer.
+
+## 2026-12-22 (later): Fixes, and making it look like our school's sites
+
+**Fixes and small features**
+- Grades were lost to decimal errors: 72.49999999999999 is really 72.5 and should round up to a C.
+- A mistyped year like 20277 passed the form, but the saved data couldn't be read on the next load. The form refuses it now.
+- After marking a session, the planner could keep sessions that were no longer possible, for example after an exam. It has rules and tests for that now.
+- New: undo for Done and Missed, calendar export (.ics), a grading parts editor, deleting courses, topics and projects, and your own focus and break times.
+
+**The new look.** Cramless worked, but it looked like a black page with text and links on it. It's for my school, so it should feel like the sites we already use. I let the AI agent click through my.uacs and Moodle on my account and rebuild the look from that: a side menu, cards, UACS red, light and dark mode, and a new Timetable page. No UACS logo, and the footer says it's a student project.
+- Each colour is written once with CSS `light-dark()`, so switching the theme only changes `color-scheme` on the page.
+- Classes don't block study time. The planner still only uses the free time I enter, and the Timetable page says so.
+
+## 2026-12-24: Moving sessions, daily puzzles, and a chart
+
+**Moving a session.** The proposal promised that moving one session doesn't reshuffle the whole week. You can now drag a session to another day, or use its Move button, which also works by keyboard.
+- It takes the first free time on the new day and is pinned there.
+- If the day is full, as few sessions as possible make room, and the planner plans their work again. That work can come back as two half-hour sessions.
+- A moved session needs a new id. With the old one, two sessions could end up with the same id, and the saved plan would be unreadable.
+- The page used to jump to the message after every move. Only trying it in the browser showed that.
+
+**Hours per course.** A chart on Today shows the hours done, planned, and without a place. The bars are plain HTML elements with a width in percent, so it needed no chart library. Missed sessions aren't counted, because their work is planned again and would count twice.
+
+**Smaller things**
+- The relax zone links to six daily puzzles. Their pictures were SVG files at first, but hover animation didn't work from files, so they're drawn inline.
+- I didn't like the blue underlined links, so the ones that do something are buttons now. Course names stayed text with a small arrow, because a table full of buttons is hard to read.
+- Clearer wording across the pages.
+
+591 tests and the build pass. Not checked: dragging on a real phone.

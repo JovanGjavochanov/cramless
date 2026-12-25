@@ -11,7 +11,8 @@ import {
   StudySession,
   WorkStatus,
 } from '../core/models';
-import { buildPlan, Plan, PlanInput } from './plan';
+import { buildPlan } from './plan';
+import { Plan, PlanInput } from './plan-types';
 
 const MONDAY = '2026-12-07';
 

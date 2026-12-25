@@ -2,7 +2,7 @@
 // topics and its exam, so a project in trouble has to be found separately. Pure, so it
 // can be tested without rendering anything.
 import { IsoDate, Project } from '../core/models';
-import { Plan } from '../planner/plan';
+import { Plan } from '../planner/plan-types';
 
 export interface ProjectProblem {
   project: Project;

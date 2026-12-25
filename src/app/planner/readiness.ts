@@ -24,7 +24,7 @@
 // topics marked confident. Pure TypeScript, no Angular.
 import { Course, IsoDate, SessionTarget } from '../core/models';
 import { addDays, daysBetween } from './dates';
-import { Plan } from './plan';
+import { Plan } from './plan-types';
 
 export type ReadinessLevel = 'green' | 'yellow' | 'red';
 

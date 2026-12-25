@@ -80,11 +80,11 @@ It never reads the clock or changes its input, so the same input always gives th
 
 ### How a plan is made
 
-1. **Work becomes tasks.** Every topic that isn't marked "confident", and every project, gets a deadline and an amount of work. The work has to be done by the day before, so nothing is planned on the exam day itself. A topic marked "learning" needs only half of the hours it had left.
+1. **Work becomes tasks** ([tasks.ts](src/app/planner/tasks.ts)). Every topic that isn't marked "confident", and every project, gets a deadline and an amount of work. The work has to be done by the day before, so nothing is planned on the exam day itself. A topic marked "learning" needs only half of the hours it had left.
 2. **Tasks are put in order.** The earliest deadline goes first. Work rated hard and little known is moved forward by *difficulty − knowledge* days, from 0 to 4. That only changes the order; the real deadline still applies.
 3. **Study days are found** ([free-time.ts](src/app/planner/free-time.ts)). These are the days with free time, without busy days and public holidays.
-4. **Existing sessions are kept**, and their work is taken off the tasks (see re-planning below).
-5. **Reviews go in.** Each of the last 2 study days before an exam gets a review of up to an hour, at the first free time that day. They go in before new material, or there would be no room left for them.
+4. **Existing sessions are kept** ([keep-sessions.ts](src/app/planner/keep-sessions.ts)), and their work is taken off the tasks (see re-planning below).
+5. **Reviews go in** ([place-sessions.ts](src/app/planner/place-sessions.ts)). Each of the last 2 study days before an exam gets a review of up to an hour, at the first free time that day. They go in before new material, or there would be no room left for them.
 6. **The rest is filled in, day by day.** Every free gap is filled from its start with the first task in the order that's still allowed that day. Sessions are 30 or 60 minutes.
 7. **What's left over is reported**, with the reason.
 

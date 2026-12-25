@@ -13,7 +13,8 @@ import { AvailabilityBlock, Course, StudySession } from '../core/models';
 import { parsePreset } from '../data/parse-preset';
 import { blockMinutes } from '../availability/availability-rules';
 import { addDays, timeAfter, weekdayOf } from './dates';
-import { buildPlan, Plan, PlanInput } from './plan';
+import { buildPlan } from './plan';
+import { Plan, PlanInput } from './plan-types';
 
 const TODAY = '2026-12-06';
 

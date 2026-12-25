@@ -1,5 +1,5 @@
 import { Project, StudySession } from '../core/models';
-import { Plan } from '../planner/plan';
+import { Plan } from '../planner/plan-types';
 import { projectProblems } from './project-problems';
 
 const TODAY = '2026-12-08';

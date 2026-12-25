@@ -65,61 +65,17 @@
 //
 // Pure TypeScript with no Angular imports: the same input always gives the same
 // plan, and the input is never changed.
-import {
-  Availability,
-  Course,
-  IsoDate,
-  Project,
-  SelfAssessment,
-  SessionTarget,
-  StudySession,
-  Topic,
-} from '../core/models';
-import { addDays, minutesOfDay, timeAfter } from './dates';
-import { firstFree, freeGaps, Interval, isFree, STEP, StudyDay, studyDays } from './free-time';
-
-export interface PlanInput {
-  courses: readonly Course[];
-  projects: readonly Project[];
-  /** The blocks, busy days, public holidays and the daily limit are used. */
-  availability: Availability;
-  /**
-   * How many study days before each exam get a review session (rule 12).
-   * The app uses 2; left out, there are none, so the tests of the other rules
-   * stay small.
-   */
-  reviewDays?: number;
-}
-
-/** Why some work isn't in the plan. */
-export type UnplacedReason =
-  | 'no-exam-date' // the course has no exam date yet, so there's no deadline to plan towards
-  | 'out-of-time'; // there wasn't enough free time before the deadline
-
-export interface UnplacedWork {
-  target: SessionTarget;
-  minutes: number;
-  reason: UnplacedReason;
-}
-
-export interface Plan {
-  sessions: StudySession[];
-  /** Work that didn't fit, so the UI can warn instead of hiding it. */
-  unplaced: UnplacedWork[];
-}
-
-const MAX_SESSION = 60;
-
-/** One piece of work while it's being planned. `remaining` goes down as sessions are placed. */
-interface Task {
-  target: SessionTarget;
-  courseId: string;
-  /** The exam or deadline day: sessions must be on an earlier day. */
-  deadline: IsoDate;
-  /** The order tasks are worked on in (rule 11): the deadline, earlier for hard work. */
-  priority: IsoDate;
-  remaining: number;
-}
+//
+// buildPlan below only puts the steps in order. Each step has its own file:
+// tasks.ts, keep-sessions.ts and place-sessions.ts. bookings.ts remembers which
+// times are taken and how much of each daily limit is used.
+import { IsoDate, StudySession } from '../core/models';
+import { Bookings } from './bookings';
+import { studyDays } from './free-time';
+import { byTime, keepSessions } from './keep-sessions';
+import { placeReviews, placeWork } from './place-sessions';
+import { Plan, PlanInput, UnplacedWork } from './plan-types';
+import { collectTasks } from './tasks';
 
 /**
  * The plan from `today` on. `existing` is the plan so far, with what the user
@@ -130,333 +86,38 @@ export function buildPlan(
   today: IsoDate,
   existing: readonly StudySession[] = [],
 ): Plan {
-  const unplaced: UnplacedWork[] = [];
-  const tasks: Task[] = [];
-  const doneFor = (target: SessionTarget) =>
-    existing.filter((s) => s.status === 'done' && targetKey(s.target) === targetKey(target));
-
-  for (const course of input.courses) {
-    for (const topic of course.topics) {
-      if (topic.status === 'confident') {
-        continue;
-      }
-      const target: SessionTarget = { kind: 'topic', courseId: course.id, topicId: topic.id };
-      const minutes = topicMinutesLeft(topic, doneFor(target));
-      if (course.exam === null) {
-        if (minutes > 0) {
-          unplaced.push({ target, minutes, reason: 'no-exam-date' });
-        }
-      } else if (course.exam.date >= today) {
-        const deadline = course.exam.date;
-        const need = urgency(topic.assessment ?? course.assessment);
-        tasks.push({
-          target,
-          courseId: course.id,
-          deadline,
-          priority: addDays(deadline, -need),
-          remaining: minutes,
-        });
-      }
-    }
-  }
-  for (const project of input.projects) {
-    if (project.status !== 'confident' && project.deadline >= today) {
-      const target: SessionTarget = { kind: 'project', projectId: project.id };
-      const course = input.courses.find((c) => c.id === project.courseId);
-      const need = course === undefined ? 0 : urgency(course.assessment);
-      const full = wholeSteps(project.estimatedHours * 60);
-      tasks.push({
-        target,
-        courseId: project.courseId,
-        deadline: project.deadline,
-        priority: addDays(project.deadline, -need),
-        remaining: Math.max(0, full - totalMinutes(doneFor(target))),
-      });
-    }
-  }
-
-  // Earliest priority date first (rule 11), then the earliest deadline. With
-  // every rating the same, that's plain earliest deadline first. Array.sort is
-  // stable, so ties keep the input order (courses, their topics, then projects).
-  tasks.sort(
-    (a, b) => a.priority.localeCompare(b.priority) || a.deadline.localeCompare(b.deadline),
-  );
-
+  // 1. What still has to be studied, most urgent first.
+  const { tasks, undated } = collectTasks(input, today, existing);
   const lastDeadline = tasks.reduce((last, t) => (t.deadline > last ? t.deadline : last), today);
   const days = studyDays(input.availability, today, lastDeadline);
-  const courseLimit = new Map(input.courses.map((c) => [c.id, c.hoursPerDay * 60]));
-  // Rule 8: minutes a day for all courses together.
-  const dayLimit = (input.availability.dailyLimitHours ?? Infinity) * 60;
 
-  // What's booked so far, per date: the times taken, and each course's minutes.
-  const taken = new Map<IsoDate, Interval[]>();
-  const usedByDate = new Map<IsoDate, Map<string, number>>();
+  // The steps below share these two: each one books the time of its sessions,
+  // and takes the work they cover off the tasks.
+  const bookings = new Bookings(input);
 
-  function takeTime(session: StudySession): void {
-    const start = minutesOfDay(session.start);
-    const times = taken.get(session.date) ?? [];
-    taken.set(session.date, [...times, { start, end: start + session.minutes }]);
-  }
-  function useMinutes(session: StudySession): void {
-    const courseId = courseOf(session.target, input);
-    const used = usedByDate.get(session.date) ?? new Map<string, number>();
-    used.set(courseId, (used.get(courseId) ?? 0) + session.minutes);
-    usedByDate.set(session.date, used);
-  }
-  /** The minutes a course may still get on a date, under its own and the day's limit. */
-  function limitLeft(date: IsoDate, courseId: string): number {
-    const used = usedByDate.get(date) ?? new Map<string, number>();
-    const usedAll = [...used.values()].reduce((sum, m) => sum + m, 0);
-    // A project whose course isn't in the input has no limit of its own.
-    const ofCourse = (courseLimit.get(courseId) ?? Infinity) - (used.get(courseId) ?? 0);
-    return Math.min(ofCourse, dayLimit - usedAll);
-  }
+  // 2. Keep what's already in the plan and still possible (rules 6, 9, 13 and 14).
+  const kept = keepSessions(existing, input, today, tasks, days, bookings);
 
-  // Step 6: keep the sessions already in the plan, and take their work off.
-  // First the ones that never move: marked, pinned (rule 9) or in the past.
-  const taskOf = new Map(tasks.map((task) => [targetKey(task.target), task]));
-  const isFixed = (s: StudySession) => s.status !== 'planned' || s.pinned || s.date < today;
-  const kept = existing.filter(
-    (s) =>
-      isFixed(s) &&
-      targetExists(s.target, input) &&
-      // Never marked, and its work is no longer to do: nothing worth keeping.
-      (s.status !== 'planned' || s.pinned || taskOf.has(targetKey(s.target))),
-  );
-  for (const session of kept) {
-    takeTime(session);
-    if (session.status === 'missed') {
-      continue; // it used no study time, and its work stays in `remaining`
-    }
-    useMinutes(session);
-    const task = taskOf.get(targetKey(session.target));
-    // Done work was already taken off above. A pinned session covers its work
-    // if it can still happen in time (rule 14: a past one never marked can't).
-    if (
-      session.status === 'planned' &&
-      task !== undefined &&
-      session.date >= today &&
-      session.date < task.deadline
-    ) {
-      task.remaining = Math.max(0, task.remaining - session.minutes);
-    }
-  }
-  // Then the planned ones, earliest first, as long as they're still possible (rule 13).
-  const dayOf = new Map(days.map((day) => [day.date, day]));
-  for (const session of existing.filter((s) => !isFixed(s)).sort(byTime)) {
-    const task = taskOf.get(targetKey(session.target));
-    const day = dayOf.get(session.date);
-    if (
-      task !== undefined &&
-      day !== undefined &&
-      session.date < task.deadline &&
-      session.minutes <= task.remaining &&
-      session.minutes <= limitLeft(session.date, task.courseId) &&
-      isFree(day, taken.get(session.date) ?? [], session)
-    ) {
-      kept.push(session);
-      takeTime(session);
-      useMinutes(session);
-      task.remaining -= session.minutes;
-    }
-  }
+  // 3. Reviews go in before new material, which is planned around them (rule 12).
+  const reviews = placeReviews(input, days, kept, bookings);
 
-  const sessions: StudySession[] = [];
-  /** Adds a new session to the plan and books its time. */
-  function place(target: SessionTarget, date: IsoDate, startMinute: number, minutes: number): void {
-    const start = timeAfter('00:00', startMinute);
-    const session: StudySession = {
-      id: `${date}-${start}`, // no two sessions start at the same time, so this is unique
-      target,
-      date,
-      start,
-      minutes,
-      status: 'planned',
-      pinned: false,
-    };
-    sessions.push(session);
-    takeTime(session);
-    useMinutes(session);
-  }
+  // 4. The rest of the work: a paced run, then one without the pace for
+  // whatever is still left (rule 15).
+  const paced = placeWork(tasks, days, bookings, true);
+  const unpaced = placeWork(tasks, days, bookings, false);
 
-  // Rule 12: reviews go in first, so new material is planned around them.
-  const reviewDays = input.reviewDays ?? 0;
-  for (const course of reviewDays > 0 ? input.courses : []) {
-    const exam = course.exam?.date;
-    if (exam === undefined || course.topics.every((t) => t.status === 'confident')) {
-      continue;
-    }
-    // The last study days before the exam, from today on.
-    for (const day of days.filter((d) => d.date < exam).slice(-reviewDays)) {
-      const already = kept.some(
-        (s) => s.target.kind === 'review' && s.target.courseId === course.id && s.date === day.date,
-      );
-      const fits = Math.min(MAX_SESSION, limitLeft(day.date, course.id));
-      const minutes = Math.floor(fits / STEP) * STEP;
-      const start =
-        already || minutes <= 0 ? null : firstFree(day, taken.get(day.date) ?? [], minutes);
-      if (start !== null) {
-        place({ kind: 'review', courseId: course.id }, day.date, start, minutes);
-      } // else: a kept review, or no room left that day
-    }
-  }
+  // 5. Whatever is left now didn't fit.
+  const outOfTime = tasks
+    .filter((task) => task.remaining > 0)
+    .map((task): UnplacedWork => ({
+      target: task.target,
+      minutes: task.remaining,
+      reason: 'out-of-time',
+    }));
 
-  // Rule 15: a paced run, then one without the pace for whatever is still left.
-  for (const paced of [true, false]) {
-    if (!tasks.some((task) => task.remaining > 0)) {
-      break;
-    }
-    for (const [index, day] of days.entries()) {
-      const { date } = day;
-      const pace = paced ? todaysPace(tasks, days.slice(index)) : null;
-      // Minutes each course and deadline got today from this run, for its pace.
-      // Kept sessions don't count here, or left-over work could never be placed.
-      const pacedToday = new Map<string, number>();
-      const paceLeft = (task: Task) =>
-        pace === null
-          ? Infinity
-          : (pace.get(paceKey(task)) ?? 0) - (pacedToday.get(paceKey(task)) ?? 0);
-
-      for (const gap of freeGaps(day, taken.get(date) ?? [])) {
-        let start = gap.start;
-        while (gap.end - start >= STEP) {
-          const pick = pickTask(tasks, date, gap.end - start, (task) =>
-            Math.min(limitLeft(date, task.courseId), paceLeft(task)),
-          );
-          if (pick === null) {
-            break; // nothing fits in what's left of this gap
-          }
-          const { task, minutes } = pick;
-          place(task.target, date, start, minutes);
-          task.remaining -= minutes;
-          pacedToday.set(paceKey(task), (pacedToday.get(paceKey(task)) ?? 0) + minutes);
-          start += minutes;
-        }
-      }
-    }
-  }
-
-  for (const task of tasks) {
-    if (task.remaining > 0) {
-      unplaced.push({ target: task.target, minutes: task.remaining, reason: 'out-of-time' });
-    }
-  }
   // Kept and new sessions together, in time order ("HH:MM" sorts as text).
-  return { sessions: [...kept, ...sessions].sort(byTime), unplaced };
-}
-
-function byTime(a: StudySession, b: StudySession): number {
-  return a.date.localeCompare(b.date) || a.start.localeCompare(b.start);
-}
-
-function totalMinutes(sessions: readonly StudySession[]): number {
-  return sessions.reduce((sum, s) => sum + s.minutes, 0);
-}
-
-/** Rounded up to whole half hours, so no piece is left that's too short for a session. */
-function wholeSteps(minutes: number): number {
-  return Math.ceil(minutes / STEP) * STEP;
-}
-
-/** The work a topic still needs after its done sessions, with half off while learning (rule 10). */
-function topicMinutesLeft(topic: Topic, done: readonly StudySession[]): number {
-  const full = wholeSteps(topic.estimatedHours * 60);
-  if (topic.status !== 'learning') {
-    return Math.max(0, full - totalMinutes(done));
-  }
-  // Without a date it was "learning" from the start, so no session came before.
-  const since = topic.learningSince ?? '';
-  const before = done.filter((s) => s.date <= since);
-  const after = done.filter((s) => s.date > since);
-  const half = wholeSteps(Math.max(0, full - totalMinutes(before)) / 2);
-  return Math.max(0, half - totalMinutes(after));
-}
-
-/** One string per topic, project or course review, to match sessions with their task. */
-function targetKey(target: SessionTarget): string {
-  switch (target.kind) {
-    case 'topic':
-      return `topic ${target.courseId} ${target.topicId}`;
-    case 'project':
-      return `project ${target.projectId}`;
-    case 'review':
-      return `review ${target.courseId}`; // never a task, so a planned review is placed again
-  }
-}
-
-function targetExists(target: SessionTarget, input: PlanInput): boolean {
-  switch (target.kind) {
-    case 'topic': {
-      const course = input.courses.find((c) => c.id === target.courseId);
-      return course?.topics.some((t) => t.id === target.topicId) ?? false;
-    }
-    case 'project':
-      return input.projects.some((p) => p.id === target.projectId);
-    case 'review':
-      return input.courses.some((c) => c.id === target.courseId);
-  }
-}
-
-/** The course a session's work belongs to, for "hours a day" ('' for an unknown project). */
-export function courseOf(target: SessionTarget, input: PlanInput): string {
-  if (target.kind === 'project') {
-    return input.projects.find((p) => p.id === target.projectId)?.courseId ?? '';
-  }
-  return target.courseId;
-}
-
-/** Rule 11: how many days earlier hard, little-known work starts, 0 to 4. */
-function urgency(rating: SelfAssessment): number {
-  return Math.max(0, rating.difficulty - rating.knowledge);
-}
-
-/** Tasks of one course with the same deadline share a pace: a course's topics, or one project. */
-function paceKey(task: Task): string {
-  return `${task.courseId} ${task.deadline}`;
-}
-
-/**
- * The most minutes each course and deadline may get today: the work it has left
- * divided by the study days left before its deadline (today included), rounded
- * up to whole half hours. `daysAhead` starts with today.
- */
-function todaysPace(tasks: readonly Task[], daysAhead: readonly StudyDay[]): Map<string, number> {
-  const left = new Map<string, { minutes: number; deadline: IsoDate }>();
-  for (const task of tasks) {
-    const key = paceKey(task);
-    const minutes = (left.get(key)?.minutes ?? 0) + task.remaining;
-    left.set(key, { minutes, deadline: task.deadline });
-  }
-  const pace = new Map<string, number>();
-  for (const [key, { minutes, deadline }] of left) {
-    const daysLeft = daysAhead.filter((day) => day.date < deadline).length;
-    // daysLeft is 0 only once the deadline has passed, and then pickTask skips the task anyway.
-    pace.set(key, daysLeft === 0 ? 0 : Math.ceil(minutes / daysLeft / STEP) * STEP);
-  }
-  return pace;
-}
-
-/**
- * The first task, in priority order, that can get a session now, and how long
- * that session is. Null when none can. `allowed` gives the minutes a task may
- * still get today, from the daily limits and the pace.
- */
-function pickTask(
-  tasks: readonly Task[],
-  date: IsoDate,
-  free: number,
-  allowed: (task: Task) => number,
-): { task: Task; minutes: number } | null {
-  for (const task of tasks) {
-    if (task.remaining <= 0 || date >= task.deadline) {
-      continue;
-    }
-    const fits = Math.min(MAX_SESSION, task.remaining, free, allowed(task));
-    // Round down to whole half hours: 45 → 30, 20 → 0 (no session).
-    const minutes = Math.floor(fits / STEP) * STEP;
-    if (minutes > 0) {
-      return { task, minutes };
-    }
-  }
-  return null;
+  return {
+    sessions: [...kept, ...reviews, ...paced, ...unpaced].sort(byTime),
+    unplaced: [...undated, ...outOfTime],
+  };
 }

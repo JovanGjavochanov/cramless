@@ -2,7 +2,8 @@
 // whole plan looks like after the move. "Today" is Monday 7 December 2026.
 import { Course, StudySession } from '../core/models';
 import { movePlaces, moveSession } from './move';
-import { buildPlan, PlanInput } from './plan';
+import { buildPlan } from './plan';
+import { PlanInput } from './plan-types';
 
 const MONDAY = '2026-12-07';
 

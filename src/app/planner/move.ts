@@ -13,7 +13,8 @@
 import { IsoDate, LocalTime, SessionTarget, StudySession } from '../core/models';
 import { minutesOfDay, timeAfter } from './dates';
 import { firstFree, Interval, StudyDay, studyDays } from './free-time';
-import { courseOf, PlanInput } from './plan';
+import { courseOf } from './bookings';
+import { PlanInput } from './plan-types';
 
 /** A day a session can move to, and the time it would get there. */
 export interface MovePlace {
@@ -74,8 +75,9 @@ export function moveSession(
     return null;
   }
   const { start, kept } = room;
-  // The id is made from the date and time (see plan.ts), so a moved session gets a
-  // new one. With the old id, a session planned in the gap it left would get the same.
+  // The id is made from the date and time (see place-sessions.ts), so a moved
+  // session gets a new one. With the old id, a session planned in the gap it left
+  // would get the same.
   const moved: StudySession = { ...session, id: `${date}-${start}`, date, start, pinned: true };
   const otherDays = sessions.filter((s) => s.id !== session.id && s.date !== date);
   return { moved, others: [...otherDays, ...kept] };

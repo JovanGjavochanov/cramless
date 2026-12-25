@@ -1,5 +1,5 @@
 import { Course, Project, SessionTarget, StudySession } from '../core/models';
-import { Plan } from '../planner/plan';
+import { Plan } from '../planner/plan-types';
 import { courseProgress } from './course-progress';
 
 const TODAY = '2026-12-08';

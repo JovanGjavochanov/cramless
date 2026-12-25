@@ -2,7 +2,7 @@
 // done, how much has a place in the plan, and how much doesn't. Pure, so it can be
 // tested without rendering anything.
 import { Course, IsoDate, Project, SessionTarget } from '../core/models';
-import { Plan } from '../planner/plan';
+import { Plan } from '../planner/plan-types';
 
 export interface CourseProgress {
   id: string;

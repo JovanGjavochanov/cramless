@@ -1,7 +1,7 @@
 // The readiness rules, one small case each. "Today" is Thursday 10 December
 // 2026 and the exam is on Monday 21st unless a test says otherwise.
 import { Course, IsoDate, SessionStatus, StudySession, WorkStatus } from '../core/models';
-import { Plan, UnplacedWork } from './plan';
+import { Plan, UnplacedWork } from './plan-types';
 import { readiness } from './readiness';
 
 const TODAY = '2026-12-10';

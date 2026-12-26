@@ -729,3 +729,15 @@ I asked the professor what could be better, and got back an AI-generated report 
 **What I left out.** The report suggested making the plan twice, with and without the early start for hard courses, and keeping the one that fits more work. Claude tried it on 5,000 random weeks. It helped in 15 of them, by about an hour each, but in 5 the plan changed when it was made again. Sessions should stay where they are, so I left the planner alone. The countdown for every exam isn't built either, because the report said not to add anything new before the deadline.
 
 723 tests and the build pass.
+
+## 2026-12-26 (later): Small fixes for phones
+
+I had Claude go through the links and buttons once more before the deadline. On desktop there was nothing to fix, but at phone width there were two small things.
+
+**Topic buttons.** On a very narrow screen, "Edit" dropped to a new line without "Read". Now they stay together.
+
+**The grades table.** You only saw the course and its credits, and the grades were hidden to the right. Now a line above the table says you can scroll it sideways.
+
+**Not tested:** both fixes on a real phone.
+
+723 tests and the build pass.

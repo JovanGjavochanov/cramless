@@ -16,20 +16,22 @@ import { assessmentSummary, formatHours, statusLabel } from '../course-summary';
       {{ hours() }} ·
       <span class="badge" [class.ok]="topic().status === 'confident'">{{ status() }}</span>
       @if (assessment()) {
-        · {{ assessment() }}
+        <span>{{ assessment() }}</span>
       }
       <!-- The hidden words make the links "Read about JavaScript basics" and "Edit JavaScript
            basics" for screen readers. -->
-      <a
-        class="button secondary small"
-        [routerLink]="['/courses', courseId(), 'topics', topic().id, 'articles']"
-        >Read<span class="visually-hidden"> about {{ topic().title }}</span></a
-      >
-      <a
-        class="button secondary small"
-        [routerLink]="['/courses', courseId(), 'topics', topic().id, 'edit']"
-        >Edit<span class="visually-hidden"> {{ topic().title }}</span></a
-      >
+      <span class="buttons">
+        <a
+          class="button secondary small"
+          [routerLink]="['/courses', courseId(), 'topics', topic().id, 'articles']"
+          >Read<span class="visually-hidden"> about {{ topic().title }}</span></a
+        >
+        <a
+          class="button secondary small"
+          [routerLink]="['/courses', courseId(), 'topics', topic().id, 'edit']"
+          >Edit<span class="visually-hidden"> {{ topic().title }}</span></a
+        >
+      </span>
     </span>
   `,
   styles: `
@@ -43,6 +45,11 @@ import { assessmentSummary, formatHours, statusLabel } from '../course-summary';
       gap: 0.375rem;
       font-size: 0.9375rem;
       color: var(--text-muted);
+    }
+    /* One box for both, so on a narrow phone they move to the next line together. */
+    .buttons {
+      display: flex;
+      gap: 0.375rem;
     }
   `,
 })

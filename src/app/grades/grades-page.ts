@@ -58,10 +58,11 @@ import { CourseStanding, courseStanding, gpa, percentToGrade, wholePercent } fro
         <p class="muted">No course has all its grades yet, so there's no GPA.</p>
       }
 
-      <section class="card" aria-labelledby="courses-title">
+      <section class="card courses" aria-labelledby="courses-title">
         <div class="card-head">
           <h2 id="courses-title"><app-icon name="grades" />Your courses</h2>
         </div>
+        <p class="hint scroll-hint">Scroll the table sideways to see all your grades.</p>
         <!-- tabindex: keyboard users can scroll it sideways on a narrow phone. -->
         <div class="scroll" tabindex="0" role="region" aria-labelledby="courses-title">
           <table class="table">
@@ -135,6 +136,15 @@ import { CourseStanding, courseStanding, gpa, percentToGrade, wholePercent } fro
   styles: `
     .table {
       min-width: 44rem; /* narrower than this it scrolls instead of squeezing */
+    }
+    /* The hint is only there while the card is narrower than the table. */
+    .courses {
+      container-type: inline-size;
+    }
+    @container (min-width: 44rem) {
+      .scroll-hint {
+        display: none;
+      }
     }
     tbody .code {
       display: block;

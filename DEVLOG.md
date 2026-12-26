@@ -715,3 +715,17 @@ I tried the new GPA calculator on my phone, and it works. That was the one thing
 ## 2026-12-24 (night, after the calculator test): The calendar file
 
 I had missed one older test: opening the calendar file in a real calendar app. I tried it now, and it works.
+
+## 2026-12-26: Splitting two long files
+
+I asked the professor what could be better, and got back an AI-generated report on the project. Two things on its list mattered most to the professor: splitting the long files, and removing the last "any" type.
+
+**The long files.** Most of `plan.ts` was one very long function. Now each step has its own file, and `buildPlan` only runs them in order. It went from 462 lines to 123. `parse-preset.ts` is split by the kind of data it checks, and went from 578 lines to 126.
+
+**Checking that nothing changed.** Claude ran the old and new code on the same random data. All 24,000 plans and 24,144 data checks came out the same.
+
+**The hidden "any".** Searching the code for "any" found nothing, because nobody had written it. TypeScript adds it by itself in some places, for example to the items of a list after `Array.isArray`. Claude asked the TypeScript compiler for the types instead, and found three. They're "unknown" now, so a value has to be checked before it's used.
+
+**What I left out.** The report suggested making the plan twice, with and without the early start for hard courses, and keeping the one that fits more work. Claude tried it on 5,000 random weeks. It helped in 15 of them, by about an hour each, but in 5 the plan changed when it was made again. Sessions should stay where they are, so I left the planner alone. The countdown for every exam isn't built either, because the report said not to add anything new before the deadline.
+
+723 tests and the build pass.

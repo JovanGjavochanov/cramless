@@ -55,7 +55,7 @@ export function parseArticles(data: unknown): Article[] {
   // Left out: pages that only list what a word can mean ("Docker most often refers to:").
   // The rest come sorted by id; `index` is their place in the search results.
   return pages
-    .filter((page) => !isListOfMeanings(page))
+    .filter((page: unknown) => !isListOfMeanings(page))
     .map(readPage)
     .sort((a, b) => a.index - b.index)
     .map(({ article }) => article);

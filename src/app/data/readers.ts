@@ -97,7 +97,7 @@ export function readList<T>(
     return [];
   }
   return value
-    .map((item, index) => parseItem(item, `${at(path, key)}[${index}]`, errors))
+    .map((item: unknown, index) => parseItem(item, `${at(path, key)}[${index}]`, errors))
     .filter((item) => item !== null);
 }
 

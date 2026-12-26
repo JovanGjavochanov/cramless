@@ -1,6 +1,6 @@
 import { PathKind, SchemaPath, SchemaPathRules, validate } from '@angular/forms/signals';
 import { LIMITS } from '../../core/limits';
-import { isIsoDate } from '../../data/parse-preset';
+import { isIsoDate } from '../../data/formats';
 
 /**
  * Checks a date input with the same rule as the saved data. The browser accepts

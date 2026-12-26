@@ -1,11 +1,6 @@
 import presetFile from '../../../public/presets/uacs-cs-sem5.json';
-import {
-  isIsoDate,
-  isLocalTime,
-  parseAvailability,
-  parsePreset,
-  parseSessions,
-} from './parse-preset';
+import { isIsoDate, isLocalTime } from './formats';
+import { parseAvailability, parsePreset, parseSessions } from './parse-preset';
 
 /** A fresh copy of the real preset, so each test can break it in one place. */
 function copyPreset() {

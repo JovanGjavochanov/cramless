@@ -741,3 +741,7 @@ I had Claude go through the links and buttons once more before the deadline. On 
 **Not tested:** both fixes on a real phone.
 
 723 tests and the build pass.
+
+## 2026-12-26 (after the small fixes): Both fixes on my phone
+
+I tried the topic buttons and the grades table on my phone, and both work.
